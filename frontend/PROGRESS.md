@@ -199,3 +199,12 @@ git log --oneline HEAD..origin/main
 - 新增公司路由、Mock 会话解析和管理范围 E2E 测试；已有组织删除测试改为显式使用超级管理员会话。
 - 验证结果：`check:all` 通过（465 个源文件、63 个测试文件、187 项测试、898 个构建模块），Playwright 20/20 通过。
 - 当前仍为 `MOCK_E2E_VERIFIED`；真实后端是否严格执行相同租户过滤，需后续用两个公司、两个门店的真实账号矩阵验证。
+
+### 课堂媒体上传组件（2026-07-27）
+
+- 将课堂记录中的图片/视频上传拆分为 `MediaFilePicker`、`MediaUploadQueue`、`ClassMediaCard`、`ClassMediaGallery` 和页面级 `ClassMediaPanel`。
+- 新增集中上传规则、队列模型及单元测试，避免文件限制散落在页面中。
+- 教练可在草稿课堂记录中选择或拖放多个图片/视频，查看本地预览、上传状态、失败原因并重试。
+- 上传完成后支持图片预览、视频内嵌播放、说明和展示顺序编辑、确认移除；只读角色只展示媒体。
+- 正式 API 调用继续集中在 `class-media.adapter.ts`；未修改 `backend/**` 和 `contracts/**`。
+- `check:all` 通过：474 个源文件、66 个测试文件、195 项测试、911 个构建模块；课堂媒体上传专项 E2E 通过。
