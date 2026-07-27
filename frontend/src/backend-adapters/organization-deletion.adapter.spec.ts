@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { server } from '@/shared/mocks/server';
+import { tokenManager } from '@/shared/api';
 import { companiesHandlers } from '@/features/companies/mocks/companies.handlers';
 import { storesHandlers } from '@/features/stores/mocks/stores.handlers';
 import { roomsHandlers } from '@/features/rooms/mocks/rooms.handlers';
@@ -8,6 +9,14 @@ import { createStore, deleteStore, fetchStores } from './stores.adapter';
 import { createRoom, deleteRoom, fetchRooms } from './rooms.adapter';
 
 describe('organization deletion adapters', () => {
+  beforeEach(() => {
+    tokenManager.set('mock-access-token:1');
+  });
+
+  afterEach(() => {
+    tokenManager.clear();
+  });
+
   it('deletes companies through the frozen contract path', async () => {
     server.use(...companiesHandlers);
     const created = await createCompany({

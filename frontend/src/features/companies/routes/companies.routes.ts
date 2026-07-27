@@ -4,7 +4,7 @@ export const companiesRoutes: RouteRecordRaw[] = [
   {
     path: '/admin/companies',
     component: () => import('@/features/companies/pages/CompanyListPage.vue'),
-    meta: { roles: ['super_admin', 'company_admin'] },
+    meta: { roles: ['super_admin'] },
   },
   {
     path: '/admin/companies/new',

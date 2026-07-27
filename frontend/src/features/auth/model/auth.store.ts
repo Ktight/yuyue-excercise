@@ -23,7 +23,12 @@ export const useAuthStore = defineStore('auth', () => {
     const result = await loginApi({ phone, password });
     persistTokens(result.accessToken, result.refreshToken);
     user.value = result.user;
-    publishSession({ name: result.user.name, role: result.user.role });
+    publishSession({
+      name: result.user.name,
+      role: result.user.role,
+      companyId: result.user.companyId,
+      storeId: result.user.storeId,
+    });
     isInitialized.value = true;
   }
 
@@ -38,7 +43,12 @@ export const useAuthStore = defineStore('auth', () => {
     try {
       const result = await getProfile();
       user.value = result;
-      publishSession({ name: result.name, role: result.role });
+      publishSession({
+        name: result.name,
+        role: result.role,
+        companyId: result.companyId,
+        storeId: result.storeId,
+      });
     } catch {
       clearSession();
     } finally {

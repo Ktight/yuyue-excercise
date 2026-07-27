@@ -3,6 +3,8 @@ import { readonly, ref } from 'vue';
 export interface SessionSummary {
   name: string;
   role: string;
+  companyId?: number | null;
+  storeId?: number | null;
 }
 
 type LogoutHandler = () => void | Promise<void>;

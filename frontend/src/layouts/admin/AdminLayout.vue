@@ -64,11 +64,29 @@ const allNavItems = [
   { label: '提醒中心', key: 'reminders', to: '/admin/reminders' },
 ];
 const navItems = computed(() =>
-  allNavItems.filter(
-    (item) =>
-      !item.roles ||
-      (sessionSummary.value?.role ? item.roles.includes(sessionSummary.value.role) : false),
-  ),
+  allNavItems
+    .filter(
+      (item) =>
+        !item.roles ||
+        (sessionSummary.value?.role ? item.roles.includes(sessionSummary.value.role) : false),
+    )
+    .map((item) => {
+      if (item.key === 'companies' && sessionSummary.value?.role === 'company_admin') {
+        return {
+          ...item,
+          label: '公司资料',
+          to: `/admin/companies/${sessionSummary.value.companyId}`,
+        };
+      }
+      if (item.key === 'stores' && sessionSummary.value?.role === 'store_manager') {
+        return {
+          ...item,
+          label: '我的门店',
+          to: `/admin/stores/${sessionSummary.value.storeId}`,
+        };
+      }
+      return item;
+    }),
 );
 </script>
 
