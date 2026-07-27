@@ -1,6 +1,6 @@
 import { computed, onMounted, onUnmounted, ref, toValue } from 'vue';
 import type { ComputedRef, MaybeRefOrGetter } from 'vue';
-import { onBeforeRouteLeave } from 'vue-router';
+import { onBeforeRouteLeave, useRouter } from 'vue-router';
 import { confirmAction } from '../components/confirm.service';
 
 export interface UnsavedChangesGuardOptions {
@@ -21,29 +21,38 @@ function snapshot(source: () => unknown): string {
 }
 
 export function useUnsavedChangesGuard(options: UnsavedChangesGuardOptions): UnsavedChangesGuard {
+  const router = useRouter();
   const savedSnapshot = ref(snapshot(options.source));
-  const bypass = ref(false);
+  const submitting = ref(false);
+  const deferredDestination = ref<string | null>(null);
   const enabled = computed(() => (options.enabled === undefined ? true : toValue(options.enabled)));
-  const dirty = computed(
-    () => enabled.value && !bypass.value && snapshot(options.source) !== savedSnapshot.value,
-  );
+  const dirty = computed(() => enabled.value && snapshot(options.source) !== savedSnapshot.value);
 
   function markSaved(): void {
     savedSnapshot.value = snapshot(options.source);
   }
 
   async function runGuardedSubmit<Result>(action: () => Promise<Result>): Promise<Result> {
-    bypass.value = true;
+    submitting.value = true;
+    let succeeded = false;
     try {
       const result = await action();
       markSaved();
+      succeeded = true;
       return result;
     } finally {
-      bypass.value = false;
+      submitting.value = false;
+      const destination = deferredDestination.value;
+      deferredDestination.value = null;
+      if (succeeded && destination) void router.push(destination);
     }
   }
 
-  onBeforeRouteLeave(async () => {
+  onBeforeRouteLeave(async (to) => {
+    if (submitting.value) {
+      deferredDestination.value = to.fullPath;
+      return false;
+    }
     if (!dirty.value) return true;
     return confirmAction({
       title: options.title ?? '离开当前页面？',

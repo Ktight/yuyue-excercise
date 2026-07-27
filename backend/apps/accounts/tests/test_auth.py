@@ -1,6 +1,7 @@
 from datetime import timedelta
 
 import pytest
+from django.core.cache import cache
 from django.utils import timezone
 from rest_framework_simplejwt.tokens import AccessToken
 
@@ -37,6 +38,23 @@ def test_login_failure_rejects_invalid_password(api_client, company_admin_user):
 
     assert response.status_code == 401
     assert response.data['code'] == 'INVALID_CREDENTIALS'
+
+
+def test_login_is_rate_limited_by_phone(api_client):
+    cache.clear()
+    payload = {
+        'phone': '13919999999',
+        'password': 'incorrect-password',
+    }
+
+    responses = [
+        api_client.post('/api/auth/login/', payload, format='json')
+        for _ in range(6)
+    ]
+
+    assert [response.status_code for response in responses[:5]] == [401] * 5
+    assert responses[5].status_code == 429
+    cache.clear()
 
 
 def test_expired_access_token_is_rejected(api_client, company_admin_user):

@@ -2,13 +2,14 @@
 /**
  * 创建用户表单 — 基础字段，门店联动在 Phase 3 完成。
  */
-import { reactive, ref, watch } from 'vue';
+import { computed, reactive, ref, watch } from 'vue';
 import { useUnsavedChangesGuard } from '@/app/composables';
 import { validateUserCreateForm } from '@/features/users/model/user-create.schema';
-import { ROLE_LABELS, USER_ROLES } from '@/features/auth';
+import { ROLE_LABELS } from '@/features/auth';
 import type { UserRole } from '@/features/auth';
 import { ApiError } from '@/shared/api';
 import { StoreSelect, type Store } from '@/features/stores';
+import { getCreatableUserRoles } from '@/features/users/model';
 
 const props = defineProps<{
   onSubmit: (data: {
@@ -19,13 +20,19 @@ const props = defineProps<{
     storeId?: number | null;
   }) => Promise<void>;
   stores: Store[];
+  actorRole: UserRole | null;
 }>();
 
 const emit = defineEmits<{
   success: [];
 }>();
 
-const roles = USER_ROLES.map((value) => ({ value, label: ROLE_LABELS[value] }));
+const roles = computed(() =>
+  getCreatableUserRoles(props.actorRole).map((value) => ({
+    value,
+    label: ROLE_LABELS[value],
+  })),
+);
 
 const form = reactive({
   name: '',
@@ -44,6 +51,15 @@ watch(
   () => {
     if (!supportsStore()) form.storeId = null;
   },
+);
+watch(
+  roles,
+  (availableRoles) => {
+    if (!availableRoles.some(({ value }) => value === form.role)) {
+      form.role = availableRoles[0]?.value ?? 'trainer';
+    }
+  },
+  { immediate: true },
 );
 
 function clearErrors() {

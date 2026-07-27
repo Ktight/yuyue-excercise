@@ -1,20 +1,16 @@
 <script setup lang="ts">
 import { ref } from 'vue';
+import { addCalendarDays, countInclusiveCalendarDays, toLocalDateInputValue } from '@/shared/date';
 import type { ReportRequest } from '../model';
 const props = defineProps<{
   studentId: number;
   onSubmit: (value: ReportRequest) => Promise<void>;
 }>();
-const end = ref(new Date().toISOString().slice(0, 10)),
-  date = new Date(`${end.value}T00:00:00`);
-date.setDate(date.getDate() - 28);
-const start = ref(date.toISOString().slice(0, 10)),
+const end = ref(toLocalDateInputValue());
+const start = ref(addCalendarDays(end.value, -27)),
   error = ref('');
 async function submit() {
-  const days =
-    (new Date(`${end.value}T00:00:00`).getTime() - new Date(`${start.value}T00:00:00`).getTime()) /
-      86_400_000 +
-    1;
+  const days = countInclusiveCalendarDays(start.value, end.value);
   if (!props.studentId || !start.value || start.value > end.value || days > 366) {
     error.value = '请确认日期有效且范围不超过 366 天';
     return;

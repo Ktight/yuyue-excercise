@@ -2,7 +2,7 @@
   get:
     operationId: listCourseTemplates
     tags: [course-templates]
-    x-status: CONTRACT_READY
+    x-status: API_READY
     x-roles: [super_admin, company_admin, store_manager, trainer]
     x-tenant-scope: company
     description: Company-scoped templates only. Default ordering is category,name. Only active templates are eligible for new scheduling.
@@ -23,7 +23,7 @@
   post:
     operationId: createCourseTemplate
     tags: [course-templates]
-    x-status: CONTRACT_READY
+    x-status: API_READY
     x-roles: [super_admin, company_admin]
     x-tenant-scope: company
     description: Company is derived from the authenticated user. Private templates require max_capacity=1 and names are unique per company.
@@ -42,7 +42,7 @@
   get:
     operationId: retrieveCourseTemplate
     tags: [course-templates]
-    x-status: CONTRACT_READY
+    x-status: API_READY
     x-roles: [super_admin, company_admin, store_manager, trainer]
     x-tenant-scope: company
     responses:
@@ -53,7 +53,7 @@
   patch:
     operationId: updateCourseTemplate
     tags: [course-templates]
-    x-status: CONTRACT_READY
+    x-status: API_READY
     x-roles: [super_admin, company_admin]
     x-tenant-scope: company
     description: PATCH status is idempotent. Inactive templates remain visible in history but cannot be selected for new schedules.
@@ -70,7 +70,7 @@
   delete:
     operationId: deleteCourseTemplate
     tags: [course-templates]
-    x-status: CONTRACT_READY
+    x-status: API_READY
     x-roles: [super_admin, company_admin]
     x-tenant-scope: company
     description: Physical deletion is currently allowed because scheduling references are not implemented. Prefer PATCH status=inactive; future references will return 409.

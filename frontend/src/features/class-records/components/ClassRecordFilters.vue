@@ -3,6 +3,7 @@ import { onMounted, ref } from 'vue';
 import { fetchStudents, type Student } from '@/features/students';
 import { fetchUsers, type UserDto } from '@/features/users';
 import type { ClassRecordQuery } from '@/features/class-records/model';
+import { collectPaginatedItems } from '@/shared/api';
 
 defineProps<{ modelValue: ClassRecordQuery }>();
 const emit = defineEmits<{
@@ -21,12 +22,16 @@ function patch(value: Partial<ClassRecordQuery>) {
 
 onMounted(async () => {
   try {
-    const [studentResult, trainerResult] = await Promise.all([
-      fetchStudents({ pageSize: 100, status: 'active' }),
-      fetchUsers({ page_size: 100, role: 'trainer', is_active: true }),
+    const [studentItems, trainerItems] = await Promise.all([
+      collectPaginatedItems((page, pageSize) =>
+        fetchStudents({ page, pageSize, status: 'active' }),
+      ),
+      collectPaginatedItems((page, pageSize) =>
+        fetchUsers({ page, page_size: pageSize, role: 'trainer', is_active: true }),
+      ),
     ]);
-    students.value = studentResult.items;
-    trainers.value = trainerResult.items;
+    students.value = studentItems;
+    trainers.value = trainerItems;
   } catch {
     error.value = '筛选选项加载失败，仍可按日期筛选';
   }

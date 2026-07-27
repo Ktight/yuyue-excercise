@@ -24,6 +24,7 @@ test('student cannot enter management routes', async ({ page }) => {
   await page.getByLabel('手机号').fill('13800000003');
   await page.getByLabel('密码').fill('12345678');
   await page.getByRole('button', { name: '登录' }).click();
+  await expect(page).toHaveURL(/\/student$/);
   await page.goto('/admin/users');
   await expect(page).toHaveURL(/\/forbidden$/);
   await expect(page.getByText('没有访问权限')).toBeVisible();

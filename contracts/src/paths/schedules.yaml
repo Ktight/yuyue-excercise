@@ -2,7 +2,7 @@
   get:
     operationId: listSchedules
     tags: [schedules]
-    x-status: CONTRACT_READY
+    x-status: API_READY
     x-roles: [super_admin, company_admin, store_manager, trainer, student]
     x-tenant-scope: company
     description: Company-scoped schedules with active booking counts. Student requests are server-filtered to published, future, before-deadline schedules with remaining capacity, valid membership, no time conflict and no previous booking by the authenticated student. Personal booking status is intentionally read from GET /api/bookings/ and is not duplicated here.
@@ -24,7 +24,7 @@
   post:
     operationId: createSchedule
     tags: [schedules]
-    x-status: CONTRACT_READY
+    x-status: API_READY
     x-roles: [super_admin, company_admin, store_manager]
     x-tenant-scope: company
     description: Creates one schedule, or all ISO weekdays across the requested number of weeks when schedule_mode=recurring. The operation is atomic.
@@ -44,7 +44,7 @@
   get:
     operationId: retrieveSchedule
     tags: [schedules]
-    x-status: CONTRACT_READY
+    x-status: API_READY
     x-roles: [super_admin, company_admin, store_manager, trainer, student]
     x-tenant-scope: company
     description: Staff may retrieve any visible company schedule. Students may retrieve only schedules that satisfy the same discovery rules as the list endpoint.
@@ -56,7 +56,7 @@
   patch:
     operationId: updateSchedule
     tags: [schedules]
-    x-status: CONTRACT_READY
+    x-status: API_READY
     x-roles: [super_admin, company_admin, store_manager, trainer]
     x-tenant-scope: company
     requestBody:
@@ -72,7 +72,7 @@
   delete:
     operationId: deleteSchedule
     tags: [schedules]
-    x-status: CONTRACT_READY
+    x-status: API_READY
     x-roles: [super_admin, company_admin, store_manager, trainer]
     x-tenant-scope: company
     responses:
@@ -87,7 +87,7 @@
   post:
     operationId: bookSchedule
     tags: [bookings]
-    x-status: CONTRACT_READY
+    x-status: API_READY
     x-roles: [super_admin, company_admin, store_manager, trainer, student]
     x-tenant-scope: company
     description: Student self-booking or staff proxy booking. Validates publication, deadline, capacity, student time conflicts, and membership; count cards consume one use atomically.
@@ -109,7 +109,7 @@
   delete:
     operationId: cancelScheduleBooking
     tags: [bookings]
-    x-status: CONTRACT_READY
+    x-status: API_READY
     x-roles: [super_admin, company_admin, store_manager, trainer, student]
     x-tenant-scope: company
     description: Cancels an active booking and restores one use when the current membership is a count card.

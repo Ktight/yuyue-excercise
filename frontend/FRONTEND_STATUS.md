@@ -1,5 +1,16 @@
 # 瑜悦练前端工作状态
 
+## 商业化全栈审查加固（2026-07-24，下班记录）
+
+当前在独立工作树分支 `fix/commercial-readiness-audit` 上完成了一轮本地候选修复，尚未提交、
+推送或合并。前端 `check:all` 已通过：461 个源文件边界、60 个测试文件共 176 项测试、
+897 个模块生产构建；后端 65 项 pytest、迁移漂移和 production deploy check 通过；
+contracts 候选 1.9.1 的 67 条路径、105 个操作、12 组枚举和 268 个示例通过。
+
+Playwright 18 项 E2E 因项目所需 Chromium 尚未安装完成而未得到有效结果，不得标记为
+`E2E_TESTED / INTEGRATED / VERIFIED`。完整改动、证据和明日继续命令见仓库根目录
+`COMMERCIAL_READINESS_PROGRESS_2026-07-24.md`。
+
 ## 商业表单未保存保护（2026-07-24）
 
 当前状态：`IMPLEMENTED / UNIT_TESTED / E2E_TESTED / REAL_API_INDEPENDENT`。
@@ -549,3 +560,13 @@ Phase 3 的契约冻结要求已整理在 `PHASE_3_CONTRACT_FREEZE_REQUEST.md`�
 - HttpOnly Cookie、CSRF、CSP 和刷新撤销需要前后端及部署联合方案；
 - Android APK 因本机缺 Android SDK 环境阻塞，iOS Archive 需 macOS/Xcode，Docker 镜像需 Docker Engine；
 - 全部真实角色、双租户和异常码联调未执行，因此不标记全项目 `VERIFIED`。
+## 2026-07-27 商业就绪回归状态
+
+状态：`FRONTEND_STATIC_VERIFIED / MOCK_E2E_VERIFIED / REAL_API_NOT_FULLY_VERIFIED`
+
+- `check:all` 已通过：生成、TypeScript、ESLint、Prettier、461 个源文件模块边界、60 个 Vitest 文件/177 项测试、生产构建及包体门禁均通过。
+- Playwright 18/18 通过，包含超级管理员、公司管理员、店长、训练师和学员五角色入口与权限检查。
+- 修复演示排课固定日期跨周后从周视图消失的问题。
+- 公司、门店和场地操作已增加防重复提交和失败反馈；加载期间不再显示可操作的旧场地列表。
+- 用户角色编辑只暴露后端允许的安全转换；关联下拉已移除生产代码中的固定 100 条截断。
+- Mock 演示已验证，但真实 API 的五角色、双租户和异常矩阵仍未完成，不得标记全项目 `INTEGRATED / VERIFIED`。

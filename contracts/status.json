@@ -1,7 +1,7 @@
 {
-  "contract_version": "1.9.0",
+  "contract_version": "1.9.1",
   "modules": {
-    "system": {"contract": "CONTRACT_READY", "api": "API_READY"},
+    "system": {"contract": "DRAFT", "api": "IN_PROGRESS"},
     "auth": {"contract": "CONTRACT_READY", "api": "API_READY"},
     "users": {"contract": "CONTRACT_READY", "api": "API_READY"},
     "companies": {"contract": "CONTRACT_READY", "api": "API_READY"},

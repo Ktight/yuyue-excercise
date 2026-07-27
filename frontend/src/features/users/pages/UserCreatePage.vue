@@ -7,14 +7,19 @@ import { AppPage } from '@/app/components';
 import type { UserCreateRequestDto } from '@/features/users/model';
 import { fetchStores, type Store } from '@/features/stores';
 import { AppError, AppLoading } from '@/app/components';
+import { collectPaginatedItems } from '@/shared/api';
+import { useAuthStore } from '@/features/auth';
 
 const router = useRouter();
+const auth = useAuthStore();
 const stores = ref<Store[]>([]);
 const loading = ref(true);
 const error = ref('');
 onMounted(async () => {
   try {
-    stores.value = (await fetchStores({ status: 'active' })).items;
+    stores.value = await collectPaginatedItems((page, pageSize) =>
+      fetchStores({ page, pageSize, status: 'active' }),
+    );
   } catch {
     error.value = '加载门店选项失败';
   } finally {
@@ -33,6 +38,7 @@ async function submit(data: UserCreateRequestDto) {
     <UserCreateForm
       v-else
       :stores="stores"
+      :actor-role="auth.userRole"
       :on-submit="submit"
       @success="router.push({ name: 'users-list' })"
     />

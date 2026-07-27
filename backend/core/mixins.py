@@ -2,6 +2,7 @@
 
 from django.db import models
 from rest_framework import status
+from rest_framework.response import Response
 
 from apps.companies.models import Company
 from core.responses import success_payload, success_response
@@ -50,3 +51,12 @@ class ContractResponseMixin:
         instance = self.get_object()
         self.perform_destroy(instance)
         return success_response(data=None, status=status.HTTP_200_OK)
+
+
+class NoContentDestroyMixin:
+    """Return the HTTP 204 response used by organization contracts."""
+
+    def destroy(self, request, *args, **kwargs):
+        instance = self.get_object()
+        self.perform_destroy(instance)
+        return Response(status=status.HTTP_204_NO_CONTENT)

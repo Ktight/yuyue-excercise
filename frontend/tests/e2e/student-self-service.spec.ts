@@ -5,6 +5,7 @@ test.beforeEach(async ({ page }) => {
   await page.getByLabel('手机号').fill('13800000003');
   await page.getByLabel('密码').fill('12345678');
   await page.getByRole('button', { name: '登录' }).click();
+  await expect(page).toHaveURL(/\/student$/);
 });
 
 test('student can view own feedback history', async ({ page }) => {
@@ -24,7 +25,9 @@ test('student report uses the current session identity without a student selecto
   await expect(page.getByText('演示学员')).toBeVisible();
 });
 
-test('student self-service navigation covers home, history, plans and archive', async ({ page }) => {
+test('student self-service navigation covers home, history, plans and archive', async ({
+  page,
+}) => {
   await page.goto('/student');
   await expect(page.getByRole('heading', { name: '你好，李学员' })).toBeVisible();
   await expect(page.getByText('肩颈舒缓私教')).toBeVisible();

@@ -7,7 +7,14 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / 'src'
-RESPONSE_NAMES = {'BadRequest', 'Unauthorized', 'Forbidden', 'NotFound', 'Conflict', 'ServerError'}
+RESPONSE_NAMES = (
+    'BadRequest',
+    'Unauthorized',
+    'Forbidden',
+    'NotFound',
+    'Conflict',
+    'ServerError',
+)
 
 
 def rewrite_refs(value, source_kind):

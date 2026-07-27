@@ -1,13 +1,18 @@
 """Settings shared by all environments."""
 
+import os
 from datetime import timedelta
-
 from pathlib import Path
+
+from django.core.exceptions import ImproperlyConfigured
 
 
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 
-SECRET_KEY = 'django-insecure-va5qwo)ws+xven!-%^1^@=v%9e#t&#q2ctio(z7f0)k*u5z4by'
+SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY')
+if not SECRET_KEY:
+    raise ImproperlyConfigured('DJANGO_SECRET_KEY must be configured.')
+
 DEBUG = False
 ALLOWED_HOSTS = []
 
@@ -97,10 +102,7 @@ MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
-CORS_ALLOWED_ORIGINS = [
-    'http://localhost:5173',
-    'http://127.0.0.1:5173',
-]
+CORS_ALLOWED_ORIGINS = []
 
 AUTH_USER_MODEL = 'accounts.User'
 
@@ -114,6 +116,10 @@ REST_FRAMEWORK = {
     'DEFAULT_PAGINATION_CLASS': 'core.pagination.ContractPageNumberPagination',
     'PAGE_SIZE': 20,
     'EXCEPTION_HANDLER': 'core.exceptions.contract_exception_handler',
+    'DEFAULT_THROTTLE_RATES': {
+        'login_ip': '20/minute',
+        'login_phone': '5/minute',
+    },
 }
 
 SIMPLE_JWT = {

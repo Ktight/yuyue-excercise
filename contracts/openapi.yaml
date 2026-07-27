@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: 瑜悦练 API
-  version: 1.9.0
+  version: 1.9.1
   description: Project API contract. CONTRACT_READY/API_READY modules may be integrated; DRAFT modules are design and Mock
     only. See status.json.
 servers:
@@ -15,7 +15,7 @@ paths:
       operationId: listAttendances
       tags:
       - attendance
-      x-status: CONTRACT_READY
+      x-status: API_READY
       x-roles:
       - super_admin
       - company_admin
@@ -64,7 +64,7 @@ paths:
       operationId: retrieveAttendance
       tags:
       - attendance
-      x-status: CONTRACT_READY
+      x-status: API_READY
       x-roles:
       - super_admin
       - company_admin
@@ -99,7 +99,7 @@ paths:
       operationId: checkInAttendance
       tags:
       - attendance
-      x-status: CONTRACT_READY
+      x-status: API_READY
       x-roles:
       - super_admin
       - company_admin
@@ -129,7 +129,7 @@ paths:
       operationId: batchCheckInAttendances
       tags:
       - attendance
-      x-status: CONTRACT_READY
+      x-status: API_READY
       x-roles:
       - super_admin
       - company_admin
@@ -171,7 +171,7 @@ paths:
       operationId: markAttendanceLeave
       tags:
       - attendance
-      x-status: CONTRACT_READY
+      x-status: API_READY
       x-roles:
       - super_admin
       - company_admin
@@ -198,7 +198,7 @@ paths:
       operationId: autoCreateAttendances
       tags:
       - attendance
-      x-status: CONTRACT_READY
+      x-status: API_READY
       x-roles:
       - super_admin
       - company_admin
@@ -230,7 +230,7 @@ paths:
       operationId: getAttendanceStats
       tags:
       - attendance
-      x-status: CONTRACT_READY
+      x-status: API_READY
       x-roles:
       - super_admin
       - company_admin
@@ -447,7 +447,7 @@ paths:
       operationId: listBodyAssessments
       tags:
       - body-assessments
-      x-status: CONTRACT_READY
+      x-status: API_READY
       x-roles:
       - super_admin
       - company_admin
@@ -487,7 +487,7 @@ paths:
       operationId: createBodyAssessment
       tags:
       - body-assessments
-      x-status: CONTRACT_READY
+      x-status: API_READY
       x-roles:
       - super_admin
       - company_admin
@@ -530,7 +530,7 @@ paths:
       operationId: retrieveBodyAssessment
       tags:
       - body-assessments
-      x-status: CONTRACT_READY
+      x-status: API_READY
       x-roles:
       - super_admin
       - company_admin
@@ -554,7 +554,7 @@ paths:
       operationId: updateBodyAssessment
       tags:
       - body-assessments
-      x-status: CONTRACT_READY
+      x-status: API_READY
       x-roles:
       - super_admin
       - company_admin
@@ -586,7 +586,7 @@ paths:
       operationId: deleteBodyAssessment
       tags:
       - body-assessments
-      x-status: CONTRACT_READY
+      x-status: API_READY
       x-roles:
       - super_admin
       - company_admin
@@ -619,7 +619,7 @@ paths:
       operationId: retrieveBodyAssessmentTrend
       tags:
       - body-assessments
-      x-status: CONTRACT_READY
+      x-status: API_READY
       x-roles:
       - super_admin
       - company_admin
@@ -667,7 +667,7 @@ paths:
       operationId: listBookings
       tags:
       - bookings
-      x-status: CONTRACT_READY
+      x-status: API_READY
       x-roles:
       - super_admin
       - company_admin
@@ -695,7 +695,7 @@ paths:
       operationId: createBooking
       tags:
       - bookings
-      x-status: CONTRACT_READY
+      x-status: API_READY
       x-roles:
       - company_admin
       - store_manager
@@ -739,7 +739,7 @@ paths:
       operationId: retrieveBooking
       tags:
       - bookings
-      x-status: CONTRACT_READY
+      x-status: API_READY
       x-roles:
       - super_admin
       - company_admin
@@ -773,7 +773,7 @@ paths:
       operationId: cancelBooking
       tags:
       - bookings
-      x-status: CONTRACT_READY
+      x-status: API_READY
       x-roles:
       - super_admin
       - company_admin
@@ -805,7 +805,7 @@ paths:
       operationId: uploadClassMediaFile
       tags:
       - class-media
-      x-status: CONTRACT_READY
+      x-status: API_READY
       x-roles:
       - super_admin
       - company_admin
@@ -858,7 +858,7 @@ paths:
       operationId: listClassMedia
       tags:
       - class-media
-      x-status: CONTRACT_READY
+      x-status: API_READY
       x-roles:
       - super_admin
       - company_admin
@@ -885,7 +885,7 @@ paths:
       operationId: createClassMedia
       tags:
       - class-media
-      x-status: CONTRACT_READY
+      x-status: API_READY
       x-roles:
       - trainer
       x-tenant-scope: company
@@ -931,7 +931,7 @@ paths:
       operationId: retrieveClassMedia
       tags:
       - class-media
-      x-status: CONTRACT_READY
+      x-status: API_READY
       x-roles:
       - super_admin
       - company_admin
@@ -955,7 +955,7 @@ paths:
       operationId: updateClassMedia
       tags:
       - class-media
-      x-status: CONTRACT_READY
+      x-status: API_READY
       x-roles:
       - trainer
       x-tenant-scope: company
@@ -984,7 +984,7 @@ paths:
       operationId: deleteClassMedia
       tags:
       - class-media
-      x-status: CONTRACT_READY
+      x-status: API_READY
       x-roles:
       - trainer
       x-tenant-scope: company
@@ -1007,7 +1007,7 @@ paths:
       operationId: listClassRecords
       tags:
       - class-records
-      x-status: CONTRACT_READY
+      x-status: API_READY
       x-roles:
       - super_admin
       - company_admin
@@ -1067,7 +1067,7 @@ paths:
       operationId: createClassRecord
       tags:
       - class-records
-      x-status: CONTRACT_READY
+      x-status: API_READY
       x-roles:
       - trainer
       x-tenant-scope: company
@@ -1109,7 +1109,7 @@ paths:
       operationId: retrieveClassRecord
       tags:
       - class-records
-      x-status: CONTRACT_READY
+      x-status: API_READY
       x-roles:
       - super_admin
       - company_admin
@@ -1133,7 +1133,7 @@ paths:
       operationId: updateClassRecord
       tags:
       - class-records
-      x-status: CONTRACT_READY
+      x-status: API_READY
       x-roles:
       - trainer
       x-tenant-scope: company
@@ -1174,7 +1174,7 @@ paths:
       operationId: completeClassRecord
       tags:
       - class-records
-      x-status: CONTRACT_READY
+      x-status: API_READY
       x-roles:
       - trainer
       x-tenant-scope: company
@@ -1233,7 +1233,7 @@ paths:
       operationId: batchCreateClassRecords
       tags:
       - class-records
-      x-status: CONTRACT_READY
+      x-status: API_READY
       x-roles:
       - trainer
       x-tenant-scope: company
@@ -1267,7 +1267,7 @@ paths:
       operationId: listClassTemplates
       tags:
       - class-templates
-      x-status: CONTRACT_READY
+      x-status: API_READY
       x-roles:
       - super_admin
       - company_admin
@@ -1308,7 +1308,7 @@ paths:
       operationId: createClassTemplate
       tags:
       - class-templates
-      x-status: CONTRACT_READY
+      x-status: API_READY
       x-roles:
       - super_admin
       - company_admin
@@ -1346,7 +1346,7 @@ paths:
       operationId: retrieveClassTemplate
       tags:
       - class-templates
-      x-status: CONTRACT_READY
+      x-status: API_READY
       x-roles:
       - super_admin
       - company_admin
@@ -1370,7 +1370,7 @@ paths:
       operationId: updateClassTemplate
       tags:
       - class-templates
-      x-status: CONTRACT_READY
+      x-status: API_READY
       x-roles:
       - super_admin
       - company_admin
@@ -1400,7 +1400,7 @@ paths:
       operationId: deleteClassTemplate
       tags:
       - class-templates
-      x-status: CONTRACT_READY
+      x-status: API_READY
       x-roles:
       - super_admin
       - company_admin
@@ -1423,7 +1423,7 @@ paths:
       operationId: listCompanies
       tags:
       - companies
-      x-status: CONTRACT_READY
+      x-status: API_READY
       x-roles:
       - super_admin
       - company_admin
@@ -1446,7 +1446,7 @@ paths:
       operationId: createCompany
       tags:
       - companies
-      x-status: CONTRACT_READY
+      x-status: API_READY
       x-roles:
       - super_admin
       x-tenant-scope: global
@@ -1482,7 +1482,7 @@ paths:
       operationId: retrieveCompany
       tags:
       - companies
-      x-status: CONTRACT_READY
+      x-status: API_READY
       x-roles:
       - super_admin
       - company_admin
@@ -1504,7 +1504,7 @@ paths:
       operationId: updateCompany
       tags:
       - companies
-      x-status: CONTRACT_READY
+      x-status: API_READY
       x-roles:
       - super_admin
       - company_admin
@@ -1534,7 +1534,7 @@ paths:
       operationId: deleteCompany
       tags:
       - companies
-      x-status: CONTRACT_READY
+      x-status: API_READY
       x-roles:
       - super_admin
       x-tenant-scope: global
@@ -1552,7 +1552,7 @@ paths:
       operationId: listCourseTemplates
       tags:
       - course-templates
-      x-status: CONTRACT_READY
+      x-status: API_READY
       x-roles:
       - super_admin
       - company_admin
@@ -1609,7 +1609,7 @@ paths:
       operationId: createCourseTemplate
       tags:
       - course-templates
-      x-status: CONTRACT_READY
+      x-status: API_READY
       x-roles:
       - super_admin
       - company_admin
@@ -1650,7 +1650,7 @@ paths:
       operationId: retrieveCourseTemplate
       tags:
       - course-templates
-      x-status: CONTRACT_READY
+      x-status: API_READY
       x-roles:
       - super_admin
       - company_admin
@@ -1674,7 +1674,7 @@ paths:
       operationId: updateCourseTemplate
       tags:
       - course-templates
-      x-status: CONTRACT_READY
+      x-status: API_READY
       x-roles:
       - super_admin
       - company_admin
@@ -1708,7 +1708,7 @@ paths:
       operationId: deleteCourseTemplate
       tags:
       - course-templates
-      x-status: CONTRACT_READY
+      x-status: API_READY
       x-roles:
       - super_admin
       - company_admin
@@ -2054,7 +2054,7 @@ paths:
       operationId: listRooms
       tags:
       - rooms
-      x-status: CONTRACT_READY
+      x-status: API_READY
       x-roles:
       - super_admin
       - company_admin
@@ -2078,7 +2078,7 @@ paths:
       operationId: createRoom
       tags:
       - rooms
-      x-status: CONTRACT_READY
+      x-status: API_READY
       x-roles:
       - super_admin
       - company_admin
@@ -2116,7 +2116,7 @@ paths:
       operationId: retrieveRoom
       tags:
       - rooms
-      x-status: CONTRACT_READY
+      x-status: API_READY
       x-roles:
       - super_admin
       - company_admin
@@ -2139,7 +2139,7 @@ paths:
       operationId: updateRoom
       tags:
       - rooms
-      x-status: CONTRACT_READY
+      x-status: API_READY
       x-roles:
       - super_admin
       - company_admin
@@ -2170,7 +2170,7 @@ paths:
       operationId: deleteRoom
       tags:
       - rooms
-      x-status: CONTRACT_READY
+      x-status: API_READY
       x-roles:
       - super_admin
       - company_admin
@@ -2190,7 +2190,7 @@ paths:
       operationId: listSchedules
       tags:
       - schedules
-      x-status: CONTRACT_READY
+      x-status: API_READY
       x-roles:
       - super_admin
       - company_admin
@@ -2264,7 +2264,7 @@ paths:
       operationId: createSchedule
       tags:
       - schedules
-      x-status: CONTRACT_READY
+      x-status: API_READY
       x-roles:
       - super_admin
       - company_admin
@@ -2306,7 +2306,7 @@ paths:
       operationId: retrieveSchedule
       tags:
       - schedules
-      x-status: CONTRACT_READY
+      x-status: API_READY
       x-roles:
       - super_admin
       - company_admin
@@ -2333,7 +2333,7 @@ paths:
       operationId: updateSchedule
       tags:
       - schedules
-      x-status: CONTRACT_READY
+      x-status: API_READY
       x-roles:
       - super_admin
       - company_admin
@@ -2367,7 +2367,7 @@ paths:
       operationId: deleteSchedule
       tags:
       - schedules
-      x-status: CONTRACT_READY
+      x-status: API_READY
       x-roles:
       - super_admin
       - company_admin
@@ -2400,7 +2400,7 @@ paths:
       operationId: bookSchedule
       tags:
       - bookings
-      x-status: CONTRACT_READY
+      x-status: API_READY
       x-roles:
       - super_admin
       - company_admin
@@ -2453,7 +2453,7 @@ paths:
       operationId: cancelScheduleBooking
       tags:
       - bookings
-      x-status: CONTRACT_READY
+      x-status: API_READY
       x-roles:
       - super_admin
       - company_admin
@@ -2484,10 +2484,11 @@ paths:
       operationId: listStores
       tags:
       - stores
-      x-status: CONTRACT_READY
+      x-status: API_READY
       x-roles:
       - super_admin
       - company_admin
+      - store_manager
       x-tenant-scope: company
       parameters:
       - $ref: '#/components/parameters/PageParameter'
@@ -2507,7 +2508,7 @@ paths:
       operationId: createStore
       tags:
       - stores
-      x-status: CONTRACT_READY
+      x-status: API_READY
       x-roles:
       - super_admin
       - company_admin
@@ -2546,10 +2547,11 @@ paths:
       operationId: retrieveStore
       tags:
       - stores
-      x-status: CONTRACT_READY
+      x-status: API_READY
       x-roles:
       - super_admin
       - company_admin
+      - store_manager
       x-tenant-scope: company
       responses:
         '200':
@@ -2568,7 +2570,7 @@ paths:
       operationId: updateStore
       tags:
       - stores
-      x-status: CONTRACT_READY
+      x-status: API_READY
       x-roles:
       - super_admin
       - company_admin
@@ -2598,7 +2600,7 @@ paths:
       operationId: deleteStore
       tags:
       - stores
-      x-status: CONTRACT_READY
+      x-status: API_READY
       x-roles:
       - super_admin
       - company_admin
@@ -2868,7 +2870,7 @@ paths:
       operationId: listStudents
       tags:
       - students
-      x-status: CONTRACT_READY
+      x-status: API_READY
       x-roles:
       - super_admin
       - company_admin
@@ -2926,7 +2928,7 @@ paths:
       operationId: createStudent
       tags:
       - students
-      x-status: CONTRACT_READY
+      x-status: API_READY
       x-roles:
       - super_admin
       - company_admin
@@ -2969,7 +2971,7 @@ paths:
       operationId: retrieveStudent
       tags:
       - students
-      x-status: CONTRACT_READY
+      x-status: API_READY
       x-roles:
       - super_admin
       - company_admin
@@ -2995,7 +2997,7 @@ paths:
       operationId: updateStudent
       tags:
       - students
-      x-status: CONTRACT_READY
+      x-status: API_READY
       x-roles:
       - super_admin
       - company_admin
@@ -3040,7 +3042,7 @@ paths:
       operationId: retrieveStudentMembership
       tags:
       - students
-      x-status: CONTRACT_READY
+      x-status: API_READY
       x-roles:
       - super_admin
       - company_admin
@@ -3064,7 +3066,7 @@ paths:
       operationId: updateStudentMembership
       tags:
       - students
-      x-status: CONTRACT_READY
+      x-status: API_READY
       x-roles:
       - super_admin
       - company_admin
@@ -3106,7 +3108,7 @@ paths:
       operationId: retrieveStudentEligibility
       tags:
       - students
-      x-status: CONTRACT_READY
+      x-status: API_READY
       x-roles:
       - super_admin
       - company_admin
@@ -3132,7 +3134,7 @@ paths:
       operationId: getHealth
       tags:
       - system
-      x-status: CONTRACT_READY
+      x-status: API_READY
       x-roles:
       - public
       x-tenant-scope: none
@@ -3445,7 +3447,7 @@ paths:
       operationId: usersList
       tags:
       - Users
-      x-status: DRAFT
+      x-status: API_READY
       x-roles:
       - super_admin
       - company_admin
@@ -3497,7 +3499,7 @@ paths:
       operationId: usersCreate
       tags:
       - Users
-      x-status: DRAFT
+      x-status: API_READY
       x-roles:
       - super_admin
       - company_admin
@@ -3541,7 +3543,7 @@ paths:
       operationId: usersRetrieve
       tags:
       - Users
-      x-status: DRAFT
+      x-status: API_READY
       x-roles:
       - super_admin
       - company_admin
@@ -3565,11 +3567,12 @@ paths:
       operationId: usersUpdate
       tags:
       - Users
-      x-status: DRAFT
+      x-status: API_READY
       x-roles:
       - super_admin
       - company_admin
       x-tenant-scope: company
+      description: 公司管理员只能管理 store_manager/trainer；超级管理员仅可在这两个租户员工角色之间转换。涉及公司归属、超级管理员或学员档案的角色转换必须使用专用业务流程。
       requestBody:
         required: true
         content:
@@ -5447,6 +5450,11 @@ components:
       - phone
       - business_hours
       properties:
+        company:
+          type: integer
+          format: int64
+          minimum: 1
+          description: Required when the caller is a super administrator.
         name:
           type: string
           minLength: 1
@@ -8438,24 +8446,24 @@ components:
       schema:
         type: string
   responses:
-    Conflict:
-      description: 唯一性或资源状态冲突
+    BadRequest:
+      description: 请求参数或业务校验失败
       content: &id001
         application/json:
           schema:
             $ref: '#/components/schemas/ErrorResponse'
-    BadRequest:
-      description: 请求参数或业务校验失败
+    Unauthorized:
+      description: 未认证或令牌无效
+      content: *id001
+    Forbidden:
+      description: 权限不足
       content: *id001
     NotFound:
       description: 资源不存在或为避免跨租户枚举而隐藏
       content: *id001
-    Unauthorized:
-      description: 未认证或令牌无效
+    Conflict:
+      description: 唯一性或资源状态冲突
       content: *id001
     ServerError:
       description: 内部错误，不泄露 traceback 或配置
-      content: *id001
-    Forbidden:
-      description: 权限不足
       content: *id001

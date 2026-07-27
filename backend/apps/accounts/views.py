@@ -3,7 +3,7 @@
 from django.db import transaction
 from django.db.models import Q
 from rest_framework import status
-from rest_framework.exceptions import ValidationError
+from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.generics import ListCreateAPIView, RetrieveUpdateAPIView
 from rest_framework.permissions import AllowAny
 from rest_framework.views import APIView
@@ -25,12 +25,15 @@ from .serializers import (
     UserProfileSerializer,
     UserSerializer,
     UserUpdateSerializer,
+    token_lifetime_payload,
 )
+from .throttles import LoginIPRateThrottle, LoginPhoneRateThrottle
 
 
 class LoginView(APIView):
     authentication_classes = []
     permission_classes = [AllowAny]
+    throttle_classes = [LoginIPRateThrottle, LoginPhoneRateThrottle]
 
     def post(self, request):
         serializer = LoginSerializer(data=request.data, context={'request': request})
@@ -42,8 +45,7 @@ class LoginView(APIView):
                 'access_token': str(refresh.access_token),
                 'refresh_token': str(refresh),
                 'token_type': 'Bearer',
-                'expires_in': 1800,
-                'refresh_expires_in': 604800,
+                **token_lifetime_payload(),
                 'user': UserSerializer(user).data,
             }
         )
@@ -179,6 +181,7 @@ class UserDetailView(TenantUserQuerysetMixin, RetrieveUpdateAPIView):
     def update(self, request, *args, **kwargs):
         partial = kwargs.pop('partial', False)
         user = self.get_object()
+        self.ensure_target_is_manageable(request.user, user)
         serializer = UserUpdateSerializer(
             user,
             data=request.data,
@@ -190,19 +193,21 @@ class UserDetailView(TenantUserQuerysetMixin, RetrieveUpdateAPIView):
             serializer.save()
         return success_response(data=UserSerializer(user).data)
 
+    @staticmethod
+    def ensure_target_is_manageable(actor, target):
+        if (
+            actor.role == UserRole.COMPANY_ADMIN
+            and target.role not in {UserRole.STORE_MANAGER, UserRole.TRAINER}
+        ):
+            raise PermissionDenied('公司管理员只能管理门店经理或教练。')
+
 
 class UserResetPasswordView(UserDetailView):
     http_method_names = ['post', 'options']
 
     def post(self, request, *args, **kwargs):
         user = self.get_object()
-        if (
-            request.user.role == UserRole.COMPANY_ADMIN
-            and user.role not in {UserRole.STORE_MANAGER, UserRole.TRAINER}
-        ):
-            raise ValidationError(
-                {'role': ['公司管理员只能重置门店经理或教练的密码。']}
-            )
+        self.ensure_target_is_manageable(request.user, user)
         serializer = ResetPasswordSerializer(
             data=request.data,
             context={'target_user': user},

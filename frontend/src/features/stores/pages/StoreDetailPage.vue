@@ -22,6 +22,7 @@ import {
 import { AppPage, AppError, AppLoading, AppEmpty, confirmAction } from '@/app/components';
 import { useAuthStore } from '@/features/auth';
 import type { StoreWriteInput } from '@/features/stores/model';
+import { collectPaginatedItems, getErrorMessage } from '@/shared/api';
 const route = useRoute();
 const router = useRouter();
 const id = Number(route.params.id);
@@ -29,6 +30,8 @@ const store = ref<Store | null>(null);
 const rooms = ref<Room[]>([]);
 const loading = ref(true);
 const error = ref('');
+const actionError = ref('');
+const actionBusy = ref(false);
 const editingRoom = ref<Room | null>(null);
 const auth = useAuthStore();
 const canEditStore = ['super_admin', 'company_admin'].includes(auth.userRole ?? '');
@@ -44,7 +47,7 @@ async function submitStore(value: StoreWriteInput) {
   if (store.value) store.value = await updateStore(store.value.id, value);
 }
 async function toggleStore() {
-  if (!store.value) return;
+  if (!store.value || actionBusy.value) return;
   const enabling = store.value.status !== 'active';
   if (
     !(await confirmAction({
@@ -57,9 +60,18 @@ async function toggleStore() {
     }))
   )
     return;
-  store.value = await setStoreActive(store.value.id, store.value.status !== 'active');
+  actionBusy.value = true;
+  actionError.value = '';
+  try {
+    store.value = await setStoreActive(store.value.id, store.value.status !== 'active');
+  } catch (cause) {
+    actionError.value = getErrorMessage(cause, '门店状态更新失败，请稍后重试');
+  } finally {
+    actionBusy.value = false;
+  }
 }
 async function toggleRoom(room: Room) {
+  if (actionBusy.value) return;
   const enabling = room.status !== 'active';
   if (
     !(await confirmAction({
@@ -70,12 +82,21 @@ async function toggleRoom(room: Room) {
     }))
   )
     return;
-  await setRoomActive(room.id, room.status !== 'active');
-  await load();
+  actionBusy.value = true;
+  actionError.value = '';
+  try {
+    await setRoomActive(room.id, room.status !== 'active');
+    await load();
+  } catch (cause) {
+    actionError.value = getErrorMessage(cause, '场地状态更新失败，请稍后重试');
+  } finally {
+    actionBusy.value = false;
+  }
 }
 async function removeStore() {
   if (
     !store.value ||
+    actionBusy.value ||
     !(await confirmAction({
       title: '删除门店',
       message: '删除后门店将无法恢复，并可能影响所属场地与历史业务数据。',
@@ -84,10 +105,19 @@ async function removeStore() {
     }))
   )
     return;
-  await deleteStore(store.value.id);
-  await router.push('/admin/stores');
+  actionBusy.value = true;
+  actionError.value = '';
+  try {
+    await deleteStore(store.value.id);
+    await router.push('/admin/stores');
+  } catch (cause) {
+    actionError.value = getErrorMessage(cause, '门店删除失败，请检查关联业务数据');
+  } finally {
+    actionBusy.value = false;
+  }
 }
 async function removeRoom(room: Room) {
+  if (actionBusy.value) return;
   if (
     !(await confirmAction({
       title: '删除场地',
@@ -97,17 +127,28 @@ async function removeRoom(room: Room) {
     }))
   )
     return;
-  await deleteRoom(room.id);
-  if (editingRoom.value?.id === room.id) editingRoom.value = null;
-  await load();
+  actionBusy.value = true;
+  actionError.value = '';
+  try {
+    await deleteRoom(room.id);
+    if (editingRoom.value?.id === room.id) editingRoom.value = null;
+    await load();
+  } catch (cause) {
+    actionError.value = getErrorMessage(cause, '场地删除失败，请检查关联排课');
+  } finally {
+    actionBusy.value = false;
+  }
 }
 async function load() {
   loading.value = true;
   error.value = '';
   try {
-    const [s, r] = await Promise.all([fetchStore(id), fetchRooms({ storeId: id })]);
+    const [s, storeRooms] = await Promise.all([
+      fetchStore(id),
+      collectPaginatedItems((page, pageSize) => fetchRooms({ storeId: id, page, pageSize })),
+    ]);
     store.value = s;
-    rooms.value = r.items;
+    rooms.value = storeRooms;
   } catch {
     error.value = '加载门店详情失败';
   } finally {
@@ -124,18 +165,26 @@ onMounted(load);
       show-retry
       @retry="load" /><template v-else-if="store"
       ><p>{{ store.address }}</p>
+      <p v-if="actionError" class="danger" role="alert">{{ actionError }}</p>
       <StoreForm v-if="canEditStore" :initial="store" :on-submit="submitStore" />
-      <button v-if="canEditStore" type="button" @click="toggleStore">
+      <button v-if="canEditStore" type="button" :disabled="actionBusy" @click="toggleStore">
         {{ store.status === 'active' ? '停用门店' : '启用门店' }}
       </button>
-      <button v-if="canEditStore" class="danger" type="button" @click="removeStore">
-        删除门店
+      <button
+        v-if="canEditStore"
+        class="danger"
+        type="button"
+        :disabled="actionBusy"
+        @click="removeStore"
+      >
+        {{ actionBusy ? '处理中…' : '删除门店' }}
       </button>
       <h2>场地</h2>
       <AppEmpty v-if="rooms.length === 0" description="暂无场地" /><RoomList
         v-else
         :rooms="rooms"
         :manageable="canManageRooms"
+        :loading="actionBusy"
         @toggle="toggleRoom"
         @edit="editingRoom = $event"
         @remove="removeRoom" /><RoomForm

@@ -2,7 +2,7 @@
   post:
     operationId: uploadClassMediaFile
     tags: [class-media]
-    x-status: CONTRACT_READY
+    x-status: API_READY
     x-roles: [super_admin, company_admin, store_manager, trainer]
     x-tenant-scope: company
     description: Saves an image or video up to 10MB. Images receive a JPEG thumbnail bounded to 300x300 pixels.
@@ -29,7 +29,7 @@
   get:
     operationId: listClassMedia
     tags: [class-media]
-    x-status: CONTRACT_READY
+    x-status: API_READY
     x-roles: [super_admin, company_admin, store_manager, trainer]
     x-tenant-scope: company
     parameters:
@@ -43,7 +43,7 @@
   post:
     operationId: createClassMedia
     tags: [class-media]
-    x-status: CONTRACT_READY
+    x-status: API_READY
     x-roles: [trainer]
     x-tenant-scope: company
     description: The owning trainer attaches a previously uploaded file URL to a class record.
@@ -64,7 +64,7 @@
   get:
     operationId: retrieveClassMedia
     tags: [class-media]
-    x-status: CONTRACT_READY
+    x-status: API_READY
     x-roles: [super_admin, company_admin, store_manager, trainer]
     x-tenant-scope: company
     responses:
@@ -75,7 +75,7 @@
   patch:
     operationId: updateClassMedia
     tags: [class-media]
-    x-status: CONTRACT_READY
+    x-status: API_READY
     x-roles: [trainer]
     x-tenant-scope: company
     requestBody:
@@ -90,7 +90,7 @@
   delete:
     operationId: deleteClassMedia
     tags: [class-media]
-    x-status: CONTRACT_READY
+    x-status: API_READY
     x-roles: [trainer]
     x-tenant-scope: company
     description: Deletes the media metadata row. Uploaded-file lifecycle cleanup is deferred to the configured storage backend.

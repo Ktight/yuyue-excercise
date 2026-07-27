@@ -3,7 +3,7 @@
     operationId: getHealth
     tags:
     - system
-    x-status: CONTRACT_READY
+    x-status: API_READY
     x-roles:
     - public
     x-tenant-scope: none

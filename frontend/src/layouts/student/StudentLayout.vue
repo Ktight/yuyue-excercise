@@ -66,6 +66,12 @@ const primaryNavItems = [
         </RouterLink>
       </nav>
     </aside>
+    <button
+      v-if="sidebarOpen"
+      class="student-layout__backdrop"
+      aria-label="关闭导航菜单"
+      @click="sidebarOpen = false"
+    />
 
     <main class="student-layout__content">
       <RouterView />
@@ -237,7 +243,7 @@ const primaryNavItems = [
 
 @media (max-width: 640px) {
   .student-layout__menu-btn {
-    display: none;
+    display: flex;
   }
 
   .student-layout__tabs {
@@ -245,7 +251,18 @@ const primaryNavItems = [
   }
 
   .student-layout__drawer {
-    display: none;
+    z-index: calc(var(--z-overlay) + 1);
+    display: block;
+  }
+
+  .student-layout__backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: var(--z-overlay);
+    display: block;
+    padding: 0;
+    background: rgba(0, 0, 0, 0.3);
+    border: 0;
   }
 
   .student-layout__content {

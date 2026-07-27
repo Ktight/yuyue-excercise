@@ -1,7 +1,11 @@
 <script setup lang="ts">
 import { reactive, ref } from 'vue';
 import { useUnsavedChangesGuard } from '@/app/composables';
-import { toLocalDateInputValue } from '@/shared/date';
+import {
+  fromLocalDateTimeInputValue,
+  toLocalDateInputValue,
+  toLocalDateTimeInputValue,
+} from '@/shared/date';
 import { getErrorMessage } from '@/shared/api';
 import type { Schedule, ScheduleWriteInput } from '@/features/schedules/model';
 import ScheduleResourceSelects from './ScheduleResourceSelects.vue';
@@ -20,7 +24,7 @@ const form = reactive({
   startTime: props.initial?.startTime.slice(0, 5) ?? '10:00',
   endTime: props.initial?.endTime.slice(0, 5) ?? '11:00',
   capacity: props.initial?.capacity ?? 8,
-  bookingDeadline: props.initial?.bookingDeadline?.slice(0, 16) ?? '',
+  bookingDeadline: toLocalDateTimeInputValue(props.initial?.bookingDeadline),
   scheduleMode: props.initial?.scheduleMode ?? 'single',
   weekdays: props.initial?.recurringRule?.weekdays ?? [1],
   weeks: props.initial?.recurringRule?.weeks ?? 1,
@@ -57,7 +61,7 @@ async function submit() {
         startTime: `${form.startTime}:00`,
         endTime: `${form.endTime}:00`,
         capacity: Number(form.capacity),
-        bookingDeadline: form.bookingDeadline ? new Date(form.bookingDeadline).toISOString() : null,
+        bookingDeadline: fromLocalDateTimeInputValue(form.bookingDeadline),
         scheduleMode: form.scheduleMode,
         recurringRule:
           form.scheduleMode === 'recurring'

@@ -2,7 +2,7 @@
   get:
     operationId: listClassRecords
     tags: [class-records]
-    x-status: CONTRACT_READY
+    x-status: API_READY
     x-roles: [super_admin, company_admin, store_manager, trainer]
     x-tenant-scope: company
     description: Company-scoped history ordered by newest class date. Only super admins may select company_id.
@@ -23,7 +23,7 @@
   post:
     operationId: createClassRecord
     tags: [class-records]
-    x-status: CONTRACT_READY
+    x-status: API_READY
     x-roles: [trainer]
     x-tenant-scope: company
     description: Creates one draft record from a present/late attendance owned by the authenticated trainer. If plan is omitted, the student's active plan is linked and session_number becomes the existing linked-record count plus one.
@@ -44,7 +44,7 @@
   get:
     operationId: retrieveClassRecord
     tags: [class-records]
-    x-status: CONTRACT_READY
+    x-status: API_READY
     x-roles: [super_admin, company_admin, store_manager, trainer]
     x-tenant-scope: company
     responses:
@@ -55,7 +55,7 @@
   patch:
     operationId: updateClassRecord
     tags: [class-records]
-    x-status: CONTRACT_READY
+    x-status: API_READY
     x-roles: [trainer]
     x-tenant-scope: company
     description: The owning trainer may edit a draft record. Completed records are immutable.
@@ -76,7 +76,7 @@
   post:
     operationId: completeClassRecord
     tags: [class-records]
-    x-status: CONTRACT_READY
+    x-status: API_READY
     x-roles: [trainer]
     x-tenant-scope: company
     description: The owning trainer transitions a draft record to completed. Repeating the action returns conflict.
@@ -108,7 +108,7 @@
   post:
     operationId: batchCreateClassRecords
     tags: [class-records]
-    x-status: CONTRACT_READY
+    x-status: API_READY
     x-roles: [trainer]
     x-tenant-scope: company
     description: Atomically creates records for every present/late attendance in the trainer's schedule. Student overrides replace common values.

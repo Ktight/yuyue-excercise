@@ -3,6 +3,7 @@ import { onMounted, ref } from 'vue';
 import { createClassTemplate, fetchClassTemplates } from '../api';
 import type { ClassTemplate, ClassTemplateScope, PoseSequence } from '../model';
 import { fetchSchedule } from '@/features/schedules';
+import { collectPaginatedItems } from '@/shared/api';
 const props = defineProps<{
   trainerId: number;
   scheduleId?: number | null;
@@ -20,9 +21,9 @@ const items = ref<ClassTemplate[]>([]),
   message = ref('');
 async function load() {
   try {
-    items.value = (await fetchClassTemplates({ page: 1, pageSize: 100 })).items.filter(
-      (item) => item.isActive,
-    );
+    items.value = (
+      await collectPaginatedItems((page, pageSize) => fetchClassTemplates({ page, pageSize }))
+    ).filter((item) => item.isActive);
   } catch {
     error.value = '课时模板加载失败';
   }

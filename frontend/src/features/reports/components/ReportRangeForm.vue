@@ -1,27 +1,24 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue';
+import { addCalendarDays, countInclusiveCalendarDays, toLocalDateInputValue } from '@/shared/date';
 import { fetchStudents } from '@/features/students';
 import type { Student } from '@/features/students';
 import type { ReportRequest } from '../model';
+import { collectPaginatedItems } from '@/shared/api';
 const props = defineProps<{ onSubmit: (value: ReportRequest) => Promise<void> }>();
 const students = ref<Student[]>([]),
   studentId = ref(0),
   preset = ref<'4w' | '8w' | 'custom'>('4w');
 const start = ref(''),
-  end = ref(new Date().toISOString().slice(0, 10)),
+  end = ref(toLocalDateInputValue()),
   error = ref('');
 function applyPreset() {
   if (preset.value === 'custom') return;
-  const d = new Date(`${end.value}T00:00:00`);
-  d.setDate(d.getDate() - (preset.value === '4w' ? 28 : 56));
-  start.value = d.toISOString().slice(0, 10);
+  start.value = addCalendarDays(end.value, preset.value === '4w' ? -27 : -55);
 }
 async function submit() {
   applyPreset();
-  const days =
-    (new Date(`${end.value}T00:00:00`).getTime() - new Date(`${start.value}T00:00:00`).getTime()) /
-      86_400_000 +
-    1;
+  const days = countInclusiveCalendarDays(start.value, end.value);
   if (!studentId.value || !start.value || start.value > end.value || days > 366) {
     error.value = '请选择学员，并确认日期有效且范围不超过 366 天';
     return;
@@ -34,7 +31,9 @@ async function submit() {
   });
 }
 onMounted(async () => {
-  students.value = (await fetchStudents({ page: 1, pageSize: 100 })).items;
+  students.value = await collectPaginatedItems((page, pageSize) =>
+    fetchStudents({ page, pageSize }),
+  );
   studentId.value = students.value[0]?.user.id ?? 0;
   applyPreset();
 });

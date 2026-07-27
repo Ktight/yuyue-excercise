@@ -2,7 +2,7 @@
   get:
     operationId: usersList
     tags: [Users]
-    x-status: DRAFT
+    x-status: API_READY
     x-roles: [super_admin, company_admin]
     x-tenant-scope: company
     parameters:
@@ -22,7 +22,7 @@
   post:
     operationId: usersCreate
     tags: [Users]
-    x-status: DRAFT
+    x-status: API_READY
     x-roles: [super_admin, company_admin]
     x-tenant-scope: company
     description: company_id 由服务端权限范围确定；store_manager 必须有 store_id，trainer 可选，其余角色禁止非空 store_id。
@@ -41,7 +41,7 @@
   get:
     operationId: usersRetrieve
     tags: [Users]
-    x-status: DRAFT
+    x-status: API_READY
     x-roles: [super_admin, company_admin]
     x-tenant-scope: company
     responses:
@@ -53,9 +53,10 @@
   patch:
     operationId: usersUpdate
     tags: [Users]
-    x-status: DRAFT
+    x-status: API_READY
     x-roles: [super_admin, company_admin]
     x-tenant-scope: company
+    description: 公司管理员只能管理 store_manager/trainer；超级管理员仅可在这两个租户员工角色之间转换。涉及公司归属、超级管理员或学员档案的角色转换必须使用专用业务流程。
     requestBody: {required: true, content: {application/json: {schema: {$ref: '../schemas/auth.yaml#/UserUpdateRequest'}}}}
     responses:
       '200': {description: 更新后的用户, content: {application/json: {schema: {$ref: '../schemas/auth.yaml#/UserSuccessResponse'}}}}

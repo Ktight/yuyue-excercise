@@ -5,7 +5,10 @@ import { AppError, AppLoading, AppPage } from '@/app/components';
 import { fetchUser, resetUserPassword, updateUser } from '@/features/users/api';
 import { UserEditForm, UserPasswordResetForm } from '@/features/users/components';
 import type { UserDto, UserUpdateRequestDto } from '@/features/users/model';
+import { canEditUser, canResetUserPassword } from '@/features/users/model';
+import { useAuthStore } from '@/features/auth';
 const route = useRoute();
+const auth = useAuthStore();
 const userId = computed(() => Number(route.params.id));
 const user = ref<UserDto | null>(null),
   loading = ref(true),
@@ -42,11 +45,16 @@ onMounted(load);
     <template v-else-if="user"
       ><p v-if="notice" role="status">{{ notice }}</p>
       <UserEditForm
+        v-if="canEditUser(auth.userRole, user.role)"
         :key="`${user.id}-${user.role}-${user.storeId}-${user.isActive}`"
         :user="user"
+        :actor-role="auth.userRole"
         :on-submit="save"
       />
-      <UserPasswordResetForm :on-submit="resetPassword" />
+      <UserPasswordResetForm
+        v-if="canResetUserPassword(auth.userRole, user.role)"
+        :on-submit="resetPassword"
+      />
     </template>
   </AppPage>
 </template>

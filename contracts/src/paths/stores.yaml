@@ -2,8 +2,8 @@
   get:
     operationId: listStores
     tags: [stores]
-    x-status: CONTRACT_READY
-    x-roles: [super_admin, company_admin]
+    x-status: API_READY
+    x-roles: [super_admin, company_admin, store_manager]
     x-tenant-scope: company
     parameters:
       - {$ref: '../root.yaml#/components/parameters/PageParameter'}
@@ -15,7 +15,7 @@
   post:
     operationId: createStore
     tags: [stores]
-    x-status: CONTRACT_READY
+    x-status: API_READY
     x-roles: [super_admin, company_admin]
     x-tenant-scope: company
     requestBody:
@@ -36,8 +36,8 @@
   get:
     operationId: retrieveStore
     tags: [stores]
-    x-status: CONTRACT_READY
-    x-roles: [super_admin, company_admin]
+    x-status: API_READY
+    x-roles: [super_admin, company_admin, store_manager]
     x-tenant-scope: company
     responses:
       '200': {description: 门店详情, content: {application/json: {schema: {$ref: '../schemas/organization.yaml#/StoreSuccessResponse'}}}}
@@ -47,7 +47,7 @@
   patch:
     operationId: updateStore
     tags: [stores]
-    x-status: CONTRACT_READY
+    x-status: API_READY
     x-roles: [super_admin, company_admin]
     x-tenant-scope: company
     requestBody:
@@ -62,7 +62,7 @@
   delete:
     operationId: deleteStore
     tags: [stores]
-    x-status: CONTRACT_READY
+    x-status: API_READY
     x-roles: [super_admin, company_admin]
     x-tenant-scope: company
     responses:

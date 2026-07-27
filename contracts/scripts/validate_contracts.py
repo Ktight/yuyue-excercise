@@ -79,8 +79,10 @@ def json_schema_compatible_in_place(value):
 def main():
     spec = yaml.safe_load((ROOT / 'openapi.yaml').read_text(encoding='utf-8'))
     validate_spec(spec)
+    readiness = json.loads((ROOT / 'status.json').read_text(encoding='utf-8'))
 
     operation_ids = []
+    operations_by_module = {}
     for path, item in spec['paths'].items():
         if not path.startswith('/api/') or not path.endswith('/'):
             raise AssertionError(f'invalid API path: {path}')
@@ -89,8 +91,56 @@ def main():
                 operation_ids.append(operation['operationId'])
                 if 'x-roles' not in operation or 'x-tenant-scope' not in operation:
                     raise AssertionError(f'missing permission metadata: {method} {path}')
+                tag = operation['tags'][0]
+                module_name = {
+                    'Authentication': 'auth',
+                    'Users': 'users',
+                }.get(tag, tag.lower().replace('-', '_'))
+                operations_by_module.setdefault(module_name, []).append(
+                    (
+                        operation['operationId'],
+                        operation.get('x-status'),
+                    )
+                )
     if len(operation_ids) != len(set(operation_ids)):
         raise AssertionError('duplicate operationId')
+
+    allowed_contract_states = {'DRAFT', 'CONTRACT_READY'}
+    allowed_api_states = {'NOT_STARTED', 'IN_PROGRESS', 'API_READY'}
+    for module_name, module_status in readiness['modules'].items():
+        contract_state = module_status['contract']
+        api_state = module_status['api']
+        if contract_state not in allowed_contract_states:
+            raise AssertionError(
+                f'invalid contract readiness for {module_name}: {contract_state}'
+            )
+        if api_state not in allowed_api_states:
+            raise AssertionError(
+                f'invalid API readiness for {module_name}: {api_state}'
+            )
+        operations = operations_by_module.get(module_name, [])
+        if api_state == 'API_READY':
+            incomplete = [
+                operation_id
+                for operation_id, operation_status in operations
+                if operation_status != 'API_READY'
+            ]
+            if incomplete:
+                raise AssertionError(
+                    f'{module_name} is API_READY but operations are incomplete: '
+                    f'{incomplete}'
+                )
+        if api_state == 'NOT_STARTED':
+            started = [
+                operation_id
+                for operation_id, operation_status in operations
+                if operation_status == 'API_READY'
+            ]
+            if started:
+                raise AssertionError(
+                    f'{module_name} is NOT_STARTED but operations are API_READY: '
+                    f'{started}'
+                )
 
     def walk(value):
         if isinstance(value, dict):

@@ -27,6 +27,15 @@ PHONE_VALIDATOR = RegexValidator(PHONE_REGEX, '手机号格式不正确')
 STORE_ROLES = {UserRole.STORE_MANAGER, UserRole.TRAINER}
 
 
+def token_lifetime_payload():
+    return {
+        'expires_in': int(api_settings.ACCESS_TOKEN_LIFETIME.total_seconds()),
+        'refresh_expires_in': int(
+            api_settings.REFRESH_TOKEN_LIFETIME.total_seconds()
+        ),
+    }
+
+
 class UserSerializer(serializers.ModelSerializer):
     """Canonical public representation of a user."""
 
@@ -81,8 +90,7 @@ class ContractTokenRefreshSerializer(serializers.Serializer):
             'access_token': str(access_token),
             'refresh_token': str(refresh),
             'token_type': 'Bearer',
-            'expires_in': 1800,
-            'refresh_expires_in': 604800,
+            **token_lifetime_payload(),
         }
 
 
@@ -235,6 +243,22 @@ class UserUpdateSerializer(serializers.ModelSerializer):
         request_user = self.context['request'].user
         role = attrs.get('role', self.instance.role)
         store_id = attrs.get('store_id', self.instance.store_id)
+        if (
+            request_user.role == UserRole.SUPER_ADMIN
+            and role != self.instance.role
+            and not (
+                self.instance.role in STORE_ROLES
+                and role in STORE_ROLES
+                and self.instance.company_id is not None
+            )
+        ):
+            raise serializers.ValidationError(
+                {
+                    'role': [
+                        '该角色转换需要同时维护公司或学员档案，不能通过当前接口执行。'
+                    ]
+                }
+            )
         if request_user.role == UserRole.COMPANY_ADMIN and role not in STORE_ROLES:
             raise serializers.ValidationError(
                 {'role': ['公司管理员只能管理门店经理或教练角色。']}

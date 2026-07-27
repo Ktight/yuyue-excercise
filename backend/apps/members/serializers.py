@@ -4,6 +4,7 @@ from rest_framework import serializers
 
 from apps.accounts.models import User
 from core.constants import UserRole
+from core.validators import PHONE_VALIDATOR
 
 from .models import BodyAssessment, StudentProfile
 from .services import get_membership_status, validate_member_card
@@ -17,6 +18,7 @@ class StudentUserSerializer(serializers.ModelSerializer):
 
 
 class StudentAccountCreateSerializer(serializers.ModelSerializer):
+    phone = serializers.CharField(max_length=20, validators=[PHONE_VALIDATOR])
     password = serializers.CharField(
         write_only=True,
         required=False,

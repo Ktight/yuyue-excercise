@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue';
-import { getErrorMessage } from '@/shared/api';
+import { collectPaginatedItems, getErrorMessage } from '@/shared/api';
 import { fetchStudents, type Student } from '@/features/students';
 const props = defineProps<{
   scheduleId: number;
@@ -12,7 +12,9 @@ const students = ref<Student[]>([]),
   error = ref('');
 onMounted(async () => {
   try {
-    students.value = (await fetchStudents({ pageSize: 100 })).items;
+    students.value = await collectPaginatedItems((page, pageSize) =>
+      fetchStudents({ page, pageSize }),
+    );
   } catch {
     error.value = '学员列表加载失败';
   }

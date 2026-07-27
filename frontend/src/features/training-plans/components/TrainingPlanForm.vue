@@ -3,7 +3,7 @@ import { onMounted, reactive, ref } from 'vue';
 import { useUnsavedChangesGuard } from '@/app/composables';
 import { fetchStudents } from '@/features/students';
 import type { Student } from '@/features/students';
-import { getErrorMessage } from '@/shared/api';
+import { collectPaginatedItems, getErrorMessage } from '@/shared/api';
 import type { TrainingPlan, TrainingPlanWriteInput } from '../model';
 const p = defineProps<{
   initial?: TrainingPlan;
@@ -31,7 +31,9 @@ const { runGuardedSubmit } = useUnsavedChangesGuard({
 onMounted(async () => {
   if (p.readonly) return;
   try {
-    students.value = (await fetchStudents({ pageSize: 100 })).items;
+    students.value = await collectPaginatedItems((page, pageSize) =>
+      fetchStudents({ page, pageSize }),
+    );
   } catch {
     error.value = '学员选项加载失败';
   }

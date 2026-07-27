@@ -28,7 +28,7 @@ function userFromAuthorization(request: Request) {
     return MOCK_USER_TRAINER;
   }
   const userId = Number(token?.split(':')[1]);
-  return mockUsers.find((user) => user.id === userId) ?? MOCK_USER_TRAINER;
+  return mockUsers.find((user) => user.id === userId);
 }
 
 const errorBody = (code: string, message: string) => ({
@@ -68,6 +68,11 @@ export const authHandlers = [
       return HttpResponse.json(errorBody('REFRESH_TOKEN_INVALID', '刷新令牌无效'), { status: 401 });
     }
     const userId = Number(body.refresh_token.split(':')[1]);
+    if (Number.isFinite(userId) && !mockUsers.some((user) => user.id === userId)) {
+      return HttpResponse.json(errorBody('REFRESH_TOKEN_INVALID', '刷新令牌无效'), {
+        status: 401,
+      });
+    }
     return HttpResponse.json({
       code: 'OK',
       message: '刷新成功',
@@ -83,30 +88,37 @@ export const authHandlers = [
     });
   }),
 
-  http.post('/api/auth/logout/', () =>
-    HttpResponse.json({ code: 'OK', message: '退出成功', data: null }),
-  ),
+  http.post('/api/auth/logout/', ({ request }) => {
+    if (!userFromAuthorization(request)) {
+      return HttpResponse.json(errorBody('UNAUTHORIZED', '未登录'), { status: 401 });
+    }
+    return HttpResponse.json({ code: 'OK', message: '退出成功', data: null });
+  }),
 
   http.get('/api/auth/me/', ({ request }) => {
-    if (!request.headers.get('Authorization')) {
+    const user = userFromAuthorization(request);
+    if (!user) {
       return HttpResponse.json(errorBody('UNAUTHORIZED', '未登录'), { status: 401 });
     }
     return HttpResponse.json({
       code: 'OK',
       message: '查询成功',
-      data: userFromAuthorization(request),
+      data: user,
     });
   }),
 
   http.patch('/api/auth/me/', async ({ request }) => {
     const body = (await request.json()) as { name?: string; avatar?: string | null };
     const user = userFromAuthorization(request);
+    if (!user) {
+      return HttpResponse.json(errorBody('UNAUTHORIZED', '未登录'), { status: 401 });
+    }
     Object.assign(user, body);
     return HttpResponse.json({ code: 'OK', message: '保存成功', data: user });
   }),
 
   http.post('/api/auth/change-password/', async ({ request }) => {
-    if (!request.headers.get('Authorization')) {
+    if (!userFromAuthorization(request)) {
       return HttpResponse.json(errorBody('UNAUTHORIZED', '未登录'), { status: 401 });
     }
     const body = (await request.json()) as { old_password?: string };

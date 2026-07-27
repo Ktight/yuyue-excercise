@@ -5,6 +5,7 @@ test.beforeEach(async ({ page }) => {
   await page.getByLabel('手机号').fill('13800000002');
   await page.getByLabel('密码').fill('12345678');
   await page.getByRole('button', { name: '登录' }).click();
+  await expect(page).toHaveURL(/\/trainer$/);
 });
 
 test('trainer can switch schedules to week view and open a schedule', async ({ page }) => {

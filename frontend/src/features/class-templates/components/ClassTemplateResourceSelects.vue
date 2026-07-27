@@ -2,6 +2,7 @@
 import { onMounted, ref } from 'vue';
 import { fetchCourseTemplates, type CourseTemplate } from '@/features/course-templates';
 import { fetchUsers, type UserDto } from '@/features/users';
+import { collectPaginatedItems } from '@/shared/api';
 
 defineProps<{ trainerId: number; courseTemplateId: number | null; disabled?: boolean }>();
 defineEmits<{
@@ -15,12 +16,16 @@ const error = ref('');
 
 onMounted(async () => {
   try {
-    const [trainerResult, templateResult] = await Promise.all([
-      fetchUsers({ page_size: 100, role: 'trainer', is_active: true }),
-      fetchCourseTemplates({ pageSize: 100, status: 'active' }),
+    const [trainerItems, templateItems] = await Promise.all([
+      collectPaginatedItems((page, pageSize) =>
+        fetchUsers({ page, page_size: pageSize, role: 'trainer', is_active: true }),
+      ),
+      collectPaginatedItems((page, pageSize) =>
+        fetchCourseTemplates({ page, pageSize, status: 'active' }),
+      ),
     ]);
-    trainers.value = trainerResult.items;
-    templates.value = templateResult.items;
+    trainers.value = trainerItems;
+    templates.value = templateItems;
   } catch {
     error.value = '教练或课程模板选项加载失败';
   }

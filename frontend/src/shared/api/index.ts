@@ -10,3 +10,4 @@ export { getErrorMessage } from './error-message';
 export { tokenManager } from './token-manager';
 export type { TokenPair } from './token-manager';
 export { configureSessionRecovery } from './session-recovery';
+export { collectPaginatedItems } from './collect-paginated-items';

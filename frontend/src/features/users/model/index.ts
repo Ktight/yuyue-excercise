@@ -6,3 +6,9 @@ export type {
   UserResetPasswordRequestDto,
   UserListResult,
 } from './users.types';
+export {
+  canEditUser,
+  canResetUserPassword,
+  getCreatableUserRoles,
+  getEditableUserRoles,
+} from './user-capabilities';
