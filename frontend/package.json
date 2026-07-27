@@ -13,7 +13,7 @@
     "native:ios": "npm run native:sync && cap open ios",
     "lint": "eslint . --ext .vue,.ts,.tsx,.mjs",
     "lint:fix": "eslint . --ext .vue,.ts,.tsx,.mjs --fix",
-    "format": "prettier --write \"src/**/*.{vue,ts,tsx,css}\"",
+    "format": "prettier --write \"src/**/*.{vue,ts,tsx,css}\" \"tests/**/*.ts\" \"scripts/**/*.mjs\" \"public/sw.js\" \"*.config.{ts,mjs}\"",
     "typecheck": "vue-tsc -b",
     "test": "vitest run",
     "test:watch": "vitest",
@@ -24,7 +24,7 @@
     "generate": "npm run generate:api-types && npm run generate:enums",
     "check:boundaries": "node scripts/check-boundaries.mjs",
     "check:bundle": "node scripts/check-bundle-budget.mjs",
-    "check:all": "npm run generate && npm run typecheck && npm run lint && prettier --check \"src/**/*.{vue,ts,tsx,css}\" && npm run check:boundaries && npm run test && npm run build:verified"
+    "check:all": "npm run generate && npm run typecheck && npm run lint && prettier --check \"src/**/*.{vue,ts,tsx,css}\" \"tests/**/*.ts\" \"scripts/**/*.mjs\" \"public/sw.js\" \"*.config.{ts,mjs}\" && npm run check:boundaries && npm run test && npm run build:verified"
   },
   "dependencies": {
     "@capacitor/android": "^8.4.2",

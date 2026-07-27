@@ -13,6 +13,12 @@ describe('AppConfirm', () => {
     expect(document.querySelector('[role="dialog"]')).toBeNull();
   });
 
+  it('does not clear an application inert state before it has opened', () => {
+    document.body.innerHTML = '<div id="app" inert></div>';
+    mount(AppConfirm, { props: { visible: false } });
+    expect(document.querySelector('#app')?.hasAttribute('inert')).toBe(true);
+  });
+
   it('renders when visible is true', () => {
     mount(AppConfirm, { props: { visible: true, title: '确认删除' } });
     const dialog = document.querySelector('[role="dialog"]');
@@ -40,5 +46,17 @@ describe('AppConfirm', () => {
     const buttons = document.querySelectorAll('button');
     const confirmBtn = buttons[buttons.length - 1] as HTMLButtonElement | undefined;
     expect(confirmBtn?.className).toContain('app-confirm__btn--danger');
+  });
+
+  it('keeps keyboard focus inside the dialog', async () => {
+    mount(AppConfirm, { props: { visible: true } });
+    const buttons = Array.from(document.querySelectorAll('button'));
+    const first = buttons[0] as HTMLButtonElement;
+    const last = buttons[buttons.length - 1] as HTMLButtonElement;
+    last.focus();
+
+    last.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }));
+
+    expect(document.activeElement).toBe(first);
   });
 });

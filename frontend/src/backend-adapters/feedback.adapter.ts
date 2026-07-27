@@ -1,4 +1,4 @@
-import { httpClient } from '@/shared/api';
+import { collectPaginatedItems, httpClient } from '@/shared/api';
 import type { components } from '@/generated/api-types';
 import type { FeedbackWriteInput, StudentFeedback } from '@/features/feedback/model';
 type S = components['schemas'];
@@ -26,10 +26,15 @@ export async function fetchClassRecordFeedback(
 }
 
 export async function fetchMyFeedback(): Promise<StudentFeedback[]> {
-  const { data } = await httpClient.get<S['FeedbackListSuccessResponse']>('/feedback/', {
-    params: { page: 1, page_size: 100 },
+  return collectPaginatedItems(async (page, pageSize) => {
+    const { data } = await httpClient.get<S['FeedbackListSuccessResponse']>('/feedback/', {
+      params: { page, page_size: pageSize },
+    });
+    return {
+      items: data.data.items.map(map),
+      total: data.data.total,
+    };
   });
-  return data.data.items.map(map);
 }
 
 export async function createStudentFeedback(input: FeedbackWriteInput): Promise<StudentFeedback> {

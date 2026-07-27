@@ -1,5 +1,18 @@
 # 瑜悦练前端主动维护交接文档
 
+## 2026-07-24 下班交接：商业化审查加固
+
+- 当前工作树：`C:\Users\82759\Desktop\reporteveryday\projects\yoga\yuyue-commercial-fixes`
+- 当前分支：`fix/commercial-readiness-audit`
+- 基线：`2a1b881`
+- 当前改动全部仍在本地，未提交、未推送、未创建 PR。
+- 前端 `check:all` 已通过：461 个源文件、60 个测试文件、176 项测试、897 个构建模块。
+- 后端 65 项 pytest、迁移漂移检查和 production deploy check 已通过。
+- contracts 1.9.1 候选的 OpenAPI、枚举、示例及确定性生成已通过。
+- Playwright 18 项 E2E 尚未完成；Chromium 下载中断且目标可执行文件不存在，禁止记为通过。
+- 下次必须先完成 Chromium 安装和 E2E，再做最终差异审查、提交拆分与 PR 决策。
+- 完整事实记录：[`COMMERCIAL_READINESS_PROGRESS_2026-07-24.md`](../COMMERCIAL_READINESS_PROGRESS_2026-07-24.md)。
+
 更新时间：2026-07-24
 事实基线：`origin/main` 提交 `a7fba3a`，contracts `1.9.0`
 
@@ -158,3 +171,18 @@ git log --oneline HEAD..origin/main
 - 禁止在 Vue 页面中猜测接口字段或写入 Mock 数据。
 - 禁止为了通过演示绕过真实角色权限。
 - 禁止把草案接口、Mock 演示或自动化测试记录成真实 API 验收完成。
+## 2026-07-27 继续开发记录
+
+### 已完成并验证
+
+- 完成日期与时区、分页完整性、角色能力边界、确认弹窗、未保存表单、Mock 严格失败策略及管理页动作稳定性修复。
+- 修复教练周视图演示数据随日期过期的问题。
+- 前端门禁通过：461 个源文件、60 个测试文件、177 项测试、897 个构建模块。
+- Playwright 18 项全部通过，五角色入口和主要业务路径可用于 Mock 演示。
+- 当前独立工作树中的后端配套改动通过 67 项 pytest；contracts 通过 67 路径、105 操作、12 枚举和 268 示例校验。
+
+### 当前边界与下一步
+
+- 当前改动没有提交、推送或合入 `main`。
+- 未完成真实生产环境、五个真实账号、双租户及完整错误码矩阵联调，不虚报为完整真实 API 验收。
+- 下一步先审阅关键差异，再按“后端安全与业务规则 / contracts 1.9.1 / 前端正确性与 CI”拆分提交并创建 PR。

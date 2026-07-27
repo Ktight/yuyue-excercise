@@ -2,6 +2,7 @@
 import { ref, watch } from 'vue';
 import { fetchStudents } from '@/features/students';
 import { fetchTrainingPlans, type TrainingPlan } from '@/features/training-plans';
+import { collectPaginatedItems } from '@/shared/api';
 const props = defineProps<{
   modelValue?: number | null;
   studentUserId?: number;
@@ -17,12 +18,19 @@ watch(
     error.value = '';
     if (!userId) return;
     try {
-      const students = await fetchStudents({ pageSize: 100 });
-      const profile = students.items.find((item) => item.user.id === userId);
+      const students = await collectPaginatedItems((page, pageSize) =>
+        fetchStudents({ page, pageSize }),
+      );
+      const profile = students.find((item) => item.user.id === userId);
       if (profile)
-        items.value = (
-          await fetchTrainingPlans({ studentId: profile.id, status: 'active', pageSize: 100 })
-        ).items;
+        items.value = await collectPaginatedItems((page, pageSize) =>
+          fetchTrainingPlans({
+            studentId: profile.id,
+            status: 'active',
+            page,
+            pageSize,
+          }),
+        );
     } catch {
       error.value = '训练计划选项加载失败';
     }

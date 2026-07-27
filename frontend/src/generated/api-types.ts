@@ -1182,6 +1182,7 @@ export interface paths {
     delete?: never;
     options?: never;
     head?: never;
+    /** @description 公司管理员只能管理 store_manager/trainer；超级管理员仅可在这两个租户员工角色之间转换。涉及公司归属、超级管理员或学员档案的角色转换必须使用专用业务流程。 */
     patch: operations['usersUpdate'];
     trace?: never;
   };
@@ -1888,6 +1889,11 @@ export interface components {
       readonly rooms: components['schemas']['Room'][];
     };
     StoreCreateRequest: {
+      /**
+       * Format: int64
+       * @description Required when the caller is a super administrator.
+       */
+      company?: number;
       name: string;
       address: string;
       phone: string;
@@ -2998,26 +3004,8 @@ export interface components {
     };
   };
   responses: {
-    /** @description 唯一性或资源状态冲突 */
-    Conflict: {
-      headers: {
-        [name: string]: unknown;
-      };
-      content: {
-        'application/json': components['schemas']['ErrorResponse'];
-      };
-    };
     /** @description 请求参数或业务校验失败 */
     BadRequest: {
-      headers: {
-        [name: string]: unknown;
-      };
-      content: {
-        'application/json': components['schemas']['ErrorResponse'];
-      };
-    };
-    /** @description 资源不存在或为避免跨租户枚举而隐藏 */
-    NotFound: {
       headers: {
         [name: string]: unknown;
       };
@@ -3034,8 +3022,8 @@ export interface components {
         'application/json': components['schemas']['ErrorResponse'];
       };
     };
-    /** @description 内部错误，不泄露 traceback 或配置 */
-    ServerError: {
+    /** @description 权限不足 */
+    Forbidden: {
       headers: {
         [name: string]: unknown;
       };
@@ -3043,8 +3031,26 @@ export interface components {
         'application/json': components['schemas']['ErrorResponse'];
       };
     };
-    /** @description 权限不足 */
-    Forbidden: {
+    /** @description 资源不存在或为避免跨租户枚举而隐藏 */
+    NotFound: {
+      headers: {
+        [name: string]: unknown;
+      };
+      content: {
+        'application/json': components['schemas']['ErrorResponse'];
+      };
+    };
+    /** @description 唯一性或资源状态冲突 */
+    Conflict: {
+      headers: {
+        [name: string]: unknown;
+      };
+      content: {
+        'application/json': components['schemas']['ErrorResponse'];
+      };
+    };
+    /** @description 内部错误，不泄露 traceback 或配置 */
+    ServerError: {
       headers: {
         [name: string]: unknown;
       };

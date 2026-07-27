@@ -4,6 +4,7 @@ import { fetchCourseTemplates, type CourseTemplate } from '@/features/course-tem
 import { fetchRooms, type Room } from '@/features/rooms';
 import { fetchStores, type Store } from '@/features/stores';
 import { fetchUsers, type UserDto } from '@/features/users';
+import { collectPaginatedItems } from '@/shared/api';
 
 const props = defineProps<{
   storeId: number;
@@ -26,23 +27,27 @@ const stores = ref<Store[]>([]),
 
 async function loadShared() {
   try {
-    const [storeResult, templateResult, trainerResult] = await Promise.all([
-      fetchStores({ pageSize: 100, status: 'active' }),
-      fetchCourseTemplates({ pageSize: 100, status: 'active' }),
-      fetchUsers({ page_size: 100, role: 'trainer', is_active: true }),
+    const [storeItems, templateItems, trainerItems] = await Promise.all([
+      collectPaginatedItems((page, pageSize) => fetchStores({ page, pageSize, status: 'active' })),
+      collectPaginatedItems((page, pageSize) =>
+        fetchCourseTemplates({ page, pageSize, status: 'active' }),
+      ),
+      collectPaginatedItems((page, pageSize) =>
+        fetchUsers({ page, page_size: pageSize, role: 'trainer', is_active: true }),
+      ),
     ]);
-    stores.value = storeResult.items;
-    templates.value = templateResult.items;
-    trainers.value = trainerResult.items;
+    stores.value = storeItems;
+    templates.value = templateItems;
+    trainers.value = trainerItems;
   } catch {
     error.value = '排课选项加载失败';
   }
 }
 async function loadRooms(storeId: number) {
   try {
-    rooms.value = (await fetchRooms({ storeId, pageSize: 100 })).items.filter(
-      (room) => room.status === 'active',
-    );
+    rooms.value = (
+      await collectPaginatedItems((page, pageSize) => fetchRooms({ storeId, page, pageSize }))
+    ).filter((room) => room.status === 'active');
   } catch {
     error.value = '教室选项加载失败';
   }

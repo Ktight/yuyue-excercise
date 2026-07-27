@@ -4,7 +4,7 @@ import { AppEmpty, AppError, AppLoading, AppPage, confirmAction } from '@/app/co
 import { bookSchedule } from '@/features/bookings';
 import { fetchSchedules } from '@/features/schedules/api';
 import type { Schedule } from '@/features/schedules/model';
-import { getErrorMessage } from '@/shared/api';
+import { collectPaginatedItems, getErrorMessage } from '@/shared/api';
 import { toLocalDateInputValue } from '@/shared/date';
 const items = ref<Schedule[]>([]),
   loading = ref(true),
@@ -15,13 +15,14 @@ async function load() {
   loading.value = true;
   error.value = '';
   try {
-    items.value = (
-      await fetchSchedules({
+    items.value = await collectPaginatedItems((page, pageSize) =>
+      fetchSchedules({
         status: 'published',
-        pageSize: 100,
+        page,
+        pageSize,
         dateFrom: toLocalDateInputValue(),
-      })
-    ).items;
+      }),
+    );
   } catch {
     error.value = '可预约课程加载失败；真实接口尚未就绪时请启用演示 Mock。';
   } finally {

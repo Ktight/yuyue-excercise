@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import {
   autoCreateAttendances,
   batchCheckInAttendances,
@@ -39,6 +39,8 @@ async function load() {
     });
     items.value = result.items;
     total.value = result.total;
+    const visibleStudentIds = new Set(result.items.map((item) => item.studentId));
+    selected.value = selected.value.filter((id) => visibleStudentIds.has(id));
     if (auth.userRole === 'student' && auth.user?.id)
       stats.value = await fetchAttendanceStats({ studentId: auth.user.id });
     else if (scheduleId.value)
@@ -51,10 +53,12 @@ async function load() {
 }
 function applyFilter() {
   page.value = 1;
+  selected.value = [];
   void load();
 }
 function changePage(value: number) {
   page.value = value;
+  selected.value = [];
   void load();
 }
 function choose(id: number, checked: boolean) {
@@ -86,9 +90,15 @@ async function createRows() {
 }
 async function batch() {
   const targetScheduleId = scheduleId.value;
-  if (!targetScheduleId || !selected.value.length) return;
+  const eligibleStudentIds = new Set(
+    items.value
+      .filter((item) => item.scheduleId === targetScheduleId)
+      .map((item) => item.studentId),
+  );
+  const selectedStudentIds = selected.value.filter((id) => eligibleStudentIds.has(id));
+  if (!targetScheduleId || !selectedStudentIds.length) return;
   await runAction('batch', async () => {
-    const result = await batchCheckInAttendances(targetScheduleId, selected.value);
+    const result = await batchCheckInAttendances(targetScheduleId, selectedStudentIds);
     notice.value = `已批量签到 ${result.updatedCount} 人`;
     selected.value = [];
     await load();
@@ -107,6 +117,10 @@ async function runAction(key: string, action: () => Promise<void>) {
     pendingAction.value = '';
   }
 }
+watch(scheduleId, () => {
+  selected.value = [];
+  page.value = 1;
+});
 onMounted(load);
 </script>
 <template>

@@ -3,6 +3,7 @@ import { ref, watch } from 'vue';
 import { fetchAttendances } from '@/features/attendance';
 import type { Attendance } from '@/features/attendance';
 import type { BatchStudentOverride } from '@/features/class-records/model';
+import { collectPaginatedItems } from '@/shared/api';
 
 const props = defineProps<{
   scheduleId?: number;
@@ -42,9 +43,11 @@ watch(
     emit('update:modelValue', {});
     if (!scheduleId) return;
     try {
-      students.value = (await fetchAttendances({ scheduleId, pageSize: 100 })).items.filter(
-        (item) => ['present', 'late'].includes(item.status),
-      );
+      students.value = (
+        await collectPaginatedItems((page, pageSize) =>
+          fetchAttendances({ scheduleId, page, pageSize }),
+        )
+      ).filter((item) => ['present', 'late'].includes(item.status));
     } catch {
       error.value = '该排课的到课学员加载失败';
     }

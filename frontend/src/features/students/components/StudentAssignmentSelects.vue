@@ -2,6 +2,7 @@
 import { onMounted, ref } from 'vue';
 import { fetchStores, type Store } from '@/features/stores';
 import { fetchUsers, type UserDto } from '@/features/users';
+import { collectPaginatedItems } from '@/shared/api';
 
 defineProps<{
   storeId: number | null;
@@ -19,12 +20,14 @@ const error = ref('');
 
 onMounted(async () => {
   try {
-    const [storeResult, trainerResult] = await Promise.all([
-      fetchStores({ pageSize: 100 }),
-      fetchUsers({ page_size: 100, role: 'trainer' }),
+    const [storeItems, trainerItems] = await Promise.all([
+      collectPaginatedItems((page, pageSize) => fetchStores({ page, pageSize })),
+      collectPaginatedItems((page, pageSize) =>
+        fetchUsers({ page, page_size: pageSize, role: 'trainer' }),
+      ),
     ]);
-    stores.value = storeResult.items;
-    trainers.value = trainerResult.items;
+    stores.value = storeItems;
+    trainers.value = trainerItems;
   } catch {
     error.value = '门店或教练选项加载失败';
   }

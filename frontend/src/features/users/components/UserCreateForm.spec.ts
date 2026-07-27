@@ -14,9 +14,11 @@ const stores = [
   },
 ];
 describe('UserCreateForm store relation', () => {
-  it('clears store when role no longer supports it', async () => {
+  it('shows only roles the company administrator can create', async () => {
     const onSubmit = vi.fn().mockResolvedValue(undefined);
-    const wrapper = mount(UserCreateForm, { props: { stores, onSubmit } });
+    const wrapper = mount(UserCreateForm, {
+      props: { stores, onSubmit, actorRole: 'company_admin' },
+    });
     const inputs = wrapper.findAll('input');
     const selects = wrapper.findAll('select');
     expect(inputs).toHaveLength(3);
@@ -28,10 +30,12 @@ describe('UserCreateForm store relation', () => {
     const roleSelect = selects.find((item) => item.attributes('aria-label') !== '所属门店');
     if (!storeSelect || !roleSelect) throw new Error('角色或门店选择器不存在');
     await storeSelect.setValue('1');
-    await roleSelect.setValue('student');
+    expect(roleSelect.findAll('option').map((option) => option.attributes('value'))).toEqual([
+      'store_manager',
+      'trainer',
+    ]);
+    await roleSelect.setValue('trainer');
     await wrapper.get('form').trigger('submit');
-    expect(onSubmit).toHaveBeenCalledWith(
-      expect.objectContaining({ role: 'student', storeId: null }),
-    );
+    expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ role: 'trainer', storeId: 1 }));
   });
 });

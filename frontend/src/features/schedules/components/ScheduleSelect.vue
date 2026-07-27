@@ -2,13 +2,16 @@
 import { onMounted, ref } from 'vue';
 import { fetchSchedules } from '@/features/schedules/api';
 import type { Schedule } from '@/features/schedules/model';
+import { collectPaginatedItems } from '@/shared/api';
 defineProps<{ modelValue?: number; disabled?: boolean }>();
 defineEmits<{ 'update:modelValue': [number | undefined] }>();
 const items = ref<Schedule[]>([]),
   error = ref('');
 onMounted(async () => {
   try {
-    items.value = (await fetchSchedules({ pageSize: 100 })).items;
+    items.value = await collectPaginatedItems((page, pageSize) =>
+      fetchSchedules({ page, pageSize }),
+    );
   } catch {
     error.value = '排课选项加载失败';
   }

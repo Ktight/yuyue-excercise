@@ -49,6 +49,12 @@ const mobileNavItems = [
         </RouterLink>
       </nav>
     </aside>
+    <button
+      v-if="sidebarOpen"
+      class="trainer-layout__backdrop"
+      aria-label="关闭导航菜单"
+      @click="sidebarOpen = false"
+    />
 
     <div class="trainer-layout__main">
       <header class="trainer-layout__header">
@@ -207,11 +213,32 @@ const mobileNavItems = [
 
 @media (max-width: 768px) {
   .trainer-layout__menu-btn {
-    display: none;
+    display: block;
   }
 
   .trainer-layout__sidebar {
-    display: none;
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: calc(var(--z-overlay) + 1);
+    display: flex;
+    width: min(84vw, 320px);
+    padding-top: var(--space-16);
+    transform: translateX(-100%);
+    transition: transform var(--transition-normal);
+  }
+
+  .trainer-layout__sidebar.is-open {
+    transform: translateX(0);
+  }
+
+  .trainer-layout__backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: var(--z-overlay);
+    display: block;
+    padding: 0;
+    background: rgba(0, 0, 0, 0.3);
+    border: 0;
   }
 
   .trainer-layout__header {

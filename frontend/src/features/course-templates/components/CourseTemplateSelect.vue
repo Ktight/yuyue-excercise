@@ -2,6 +2,7 @@
 import { onMounted, ref } from 'vue';
 import { fetchCourseTemplates } from '../api';
 import type { CourseTemplate } from '../model';
+import { collectPaginatedItems } from '@/shared/api';
 
 const props = withDefaults(
   defineProps<{
@@ -19,13 +20,14 @@ const error = ref('');
 
 onMounted(async () => {
   try {
-    const result = await fetchCourseTemplates({
-      page: 1,
-      pageSize: 100,
-      companyId: props.companyId,
-      status: props.includeInactive ? undefined : 'active',
-    });
-    options.value = result.items;
+    options.value = await collectPaginatedItems((page, pageSize) =>
+      fetchCourseTemplates({
+        page,
+        pageSize,
+        companyId: props.companyId,
+        status: props.includeInactive ? undefined : 'active',
+      }),
+    );
   } catch {
     error.value = '课程模板加载失败';
   } finally {

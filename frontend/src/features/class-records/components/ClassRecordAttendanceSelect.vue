@@ -2,6 +2,7 @@
 import { onMounted, ref } from 'vue';
 import { fetchAttendances, type Attendance } from '@/features/attendance';
 import { fetchClassRecords } from '@/features/class-records/api';
+import { collectPaginatedItems } from '@/shared/api';
 
 defineProps<{ modelValue?: number; disabled?: boolean }>();
 const emit = defineEmits<{
@@ -20,16 +21,14 @@ function change(event: globalThis.Event) {
 
 onMounted(async () => {
   try {
-    const [attendanceResult, recordResult] = await Promise.all([
-      fetchAttendances({ pageSize: 100 }),
-      fetchClassRecords({ pageSize: 100 }),
+    const [attendances, records] = await Promise.all([
+      collectPaginatedItems((page, pageSize) => fetchAttendances({ page, pageSize })),
+      collectPaginatedItems((page, pageSize) => fetchClassRecords({ page, pageSize })),
     ]);
     const usedAttendanceIds = new Set(
-      recordResult.items.flatMap((record) =>
-        record.attendanceId === null ? [] : [record.attendanceId],
-      ),
+      records.flatMap((record) => (record.attendanceId === null ? [] : [record.attendanceId])),
     );
-    items.value = attendanceResult.items.filter(
+    items.value = attendances.filter(
       (item) => ['present', 'late'].includes(item.status) && !usedAttendanceIds.has(item.id),
     );
   } catch {

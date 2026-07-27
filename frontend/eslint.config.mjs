@@ -32,6 +32,9 @@ export default tseslint.config(
         parser: tseslint.parser,
       },
       globals: {
+        document: 'readonly',
+        HTMLElement: 'readonly',
+        KeyboardEvent: 'readonly',
         structuredClone: 'readonly',
       },
     },

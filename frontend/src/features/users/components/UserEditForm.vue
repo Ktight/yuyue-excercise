@@ -1,15 +1,18 @@
 <script setup lang="ts">
-import { onMounted, reactive, ref } from 'vue';
+import { computed, onMounted, reactive, ref } from 'vue';
 import { useUnsavedChangesGuard } from '@/app/composables';
-import { ROLE_LABELS, USER_ROLES, type UserRole } from '@/features/auth';
+import { ROLE_LABELS, type UserRole } from '@/features/auth';
 import { fetchStores, StoreSelect, type Store } from '@/features/stores';
 import type { UserDto, UserUpdateRequestDto } from '@/features/users/model';
-import { getErrorMessage } from '@/shared/api';
+import { collectPaginatedItems, getErrorMessage } from '@/shared/api';
+import { getEditableUserRoles } from '@/features/users/model';
 
 const props = defineProps<{
   user: UserDto;
   onSubmit: (value: UserUpdateRequestDto) => Promise<void>;
+  actorRole: UserRole | null;
 }>();
+const editableRoles = computed(() => getEditableUserRoles(props.actorRole, props.user.role));
 const saving = ref(false);
 const error = ref('');
 const stores = ref<Store[]>([]);
@@ -23,7 +26,7 @@ const { runGuardedSubmit } = useUnsavedChangesGuard({ source: () => form });
 const storeRoles: UserRole[] = ['store_manager', 'trainer'];
 onMounted(async () => {
   try {
-    stores.value = (await fetchStores({ pageSize: 100 })).items;
+    stores.value = await collectPaginatedItems((page, pageSize) => fetchStores({ page, pageSize }));
   } catch {
     error.value = '门店选项加载失败';
   }
@@ -59,7 +62,7 @@ async function submit() {
     <label>姓名<input v-model="form.name" :disabled="saving" required /></label>
     <label
       >角色<select v-model="form.role" :disabled="saving">
-        <option v-for="role in USER_ROLES" :key="role" :value="role">
+        <option v-for="role in editableRoles" :key="role" :value="role">
           {{ ROLE_LABELS[role] }}
         </option>
       </select></label

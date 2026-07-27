@@ -44,5 +44,12 @@ const worker = setupWorker(
 );
 
 export async function startMocks(): Promise<void> {
-  await worker.start({ onUnhandledRequest: 'bypass' });
+  await worker.start({
+    onUnhandledRequest(request) {
+      const url = new URL(request.url);
+      if (url.pathname.startsWith('/api/')) {
+        throw new Error(`[MSW] 未实现的 API Mock：${request.method} ${url.pathname}`);
+      }
+    },
+  });
 }
