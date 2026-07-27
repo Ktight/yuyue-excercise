@@ -138,6 +138,7 @@ StoreCreateRequest:
   additionalProperties: false
   required: [name, address, phone, business_hours]
   properties:
+    company: {type: integer, format: int64, minimum: 1, description: Required when the caller is a super administrator.}
     name: {type: string, minLength: 1, maxLength: 100}
     address: {type: string, minLength: 1}
     phone: {type: string, minLength: 1, maxLength: 20}

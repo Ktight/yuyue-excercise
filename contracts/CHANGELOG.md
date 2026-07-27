@@ -1,5 +1,14 @@
 # Contract Changelog
 
+## CONTRACT-20260724-13
+
+- Released contract version `1.9.1` as a backward-compatible correctness and readiness patch.
+- Added the conditional `company` field required when a super administrator creates a store.
+- Aligned implemented operation-level `x-status` values with the existing module `API_READY` declarations.
+- Marked the partially implemented system module as `DRAFT / IN_PROGRESS`: health is API-ready while the draft version endpoint remains unavailable.
+- Added validation that prevents a module from being marked `API_READY` while one of its published operations is not API-ready.
+- Made bundled OpenAPI response ordering deterministic.
+
 ## CONTRACT-20260724-12
 
 - Released contract version `1.9.0` for the Phase 11 management dashboard and reminders.

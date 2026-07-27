@@ -2,7 +2,7 @@
   get:
     operationId: listClassTemplates
     tags: [class-templates]
-    x-status: CONTRACT_READY
+    x-status: API_READY
     x-roles: [super_admin, company_admin, store_manager, trainer]
     x-tenant-scope: company
     description: Trainers see company-shared templates and their own personal templates. Administrators see company templates.
@@ -19,7 +19,7 @@
   post:
     operationId: createClassTemplate
     tags: [class-templates]
-    x-status: CONTRACT_READY
+    x-status: API_READY
     x-roles: [super_admin, company_admin]
     x-tenant-scope: company
     description: Company administrators create personal or company-shared templates for a trainer in the same company.
@@ -38,7 +38,7 @@
   get:
     operationId: retrieveClassTemplate
     tags: [class-templates]
-    x-status: CONTRACT_READY
+    x-status: API_READY
     x-roles: [super_admin, company_admin, store_manager, trainer]
     x-tenant-scope: company
     responses:
@@ -49,7 +49,7 @@
   patch:
     operationId: updateClassTemplate
     tags: [class-templates]
-    x-status: CONTRACT_READY
+    x-status: API_READY
     x-roles: [super_admin, company_admin]
     x-tenant-scope: company
     requestBody:
@@ -64,7 +64,7 @@
   delete:
     operationId: deleteClassTemplate
     tags: [class-templates]
-    x-status: CONTRACT_READY
+    x-status: API_READY
     x-roles: [super_admin, company_admin]
     x-tenant-scope: company
     responses:

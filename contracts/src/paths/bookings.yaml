@@ -2,7 +2,7 @@
   get:
     operationId: listBookings
     tags: [bookings]
-    x-status: CONTRACT_READY
+    x-status: API_READY
     x-roles: [super_admin, company_admin, store_manager, trainer, student]
     x-tenant-scope: company
     description: Students see their own bookings; trainers see bookings for their schedules; managers and company administrators see company bookings.
@@ -16,7 +16,7 @@
   post:
     operationId: createBooking
     tags: [bookings]
-    x-status: CONTRACT_READY
+    x-status: API_READY
     x-roles: [company_admin, store_manager, trainer, student]
     x-tenant-scope: company
     description: Student self-booking or staff proxy booking using schedule_id and optional student_id.
@@ -37,7 +37,7 @@
   get:
     operationId: retrieveBooking
     tags: [bookings]
-    x-status: CONTRACT_READY
+    x-status: API_READY
     x-roles: [super_admin, company_admin, store_manager, trainer, student]
     x-tenant-scope: company
     responses:
@@ -52,7 +52,7 @@
   delete:
     operationId: cancelBooking
     tags: [bookings]
-    x-status: CONTRACT_READY
+    x-status: API_READY
     x-roles: [super_admin, company_admin, store_manager, trainer, student]
     x-tenant-scope: company
     description: Cancels an active booking. Students may cancel only their own; trainers only bookings for their schedules. Count-card use is restored once.

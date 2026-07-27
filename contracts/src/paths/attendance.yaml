@@ -2,7 +2,7 @@
   get:
     operationId: listAttendances
     tags: [attendance]
-    x-status: CONTRACT_READY
+    x-status: API_READY
     x-roles: [super_admin, company_admin, store_manager, trainer, student]
     x-tenant-scope: company
     description: Company-scoped attendance list. Students see only their own records.
@@ -23,7 +23,7 @@
   get:
     operationId: retrieveAttendance
     tags: [attendance]
-    x-status: CONTRACT_READY
+    x-status: API_READY
     x-roles: [super_admin, company_admin, store_manager, trainer, student]
     x-tenant-scope: company
     description: Students may retrieve only their own attendance records.
@@ -39,7 +39,7 @@
   post:
     operationId: checkInAttendance
     tags: [attendance]
-    x-status: CONTRACT_READY
+    x-status: API_READY
     x-roles: [super_admin, company_admin, store_manager, trainer, student]
     x-tenant-scope: company
     description: Students may check in only themselves. Check-in at or before schedule start is present; later check-in is late.
@@ -54,7 +54,7 @@
   post:
     operationId: batchCheckInAttendances
     tags: [attendance]
-    x-status: CONTRACT_READY
+    x-status: API_READY
     x-roles: [super_admin, company_admin, store_manager, trainer]
     x-tenant-scope: company
     description: Atomically checks in selected students for one schedule.
@@ -74,7 +74,7 @@
   post:
     operationId: markAttendanceLeave
     tags: [attendance]
-    x-status: CONTRACT_READY
+    x-status: API_READY
     x-roles: [super_admin, company_admin, store_manager, trainer]
     x-tenant-scope: company
     responses:
@@ -88,7 +88,7 @@
   post:
     operationId: autoCreateAttendances
     tags: [attendance]
-    x-status: CONTRACT_READY
+    x-status: API_READY
     x-roles: [super_admin, company_admin, store_manager, trainer]
     x-tenant-scope: company
     description: Idempotently creates absent attendance rows for active bookings in one schedule.
@@ -105,7 +105,7 @@
   get:
     operationId: getAttendanceStats
     tags: [attendance]
-    x-status: CONTRACT_READY
+    x-status: API_READY
     x-roles: [super_admin, company_admin, store_manager, trainer, student]
     x-tenant-scope: company
     description: At least one dimension is required. Students may request only their own student dimension and cannot request course statistics.

@@ -2,7 +2,7 @@
   get:
     operationId: listCompanies
     tags: [companies]
-    x-status: CONTRACT_READY
+    x-status: API_READY
     x-roles: [super_admin, company_admin]
     x-tenant-scope: company_or_global
     parameters:
@@ -15,7 +15,7 @@
   post:
     operationId: createCompany
     tags: [companies]
-    x-status: CONTRACT_READY
+    x-status: API_READY
     x-roles: [super_admin]
     x-tenant-scope: global
     requestBody:
@@ -35,7 +35,7 @@
   get:
     operationId: retrieveCompany
     tags: [companies]
-    x-status: CONTRACT_READY
+    x-status: API_READY
     x-roles: [super_admin, company_admin]
     x-tenant-scope: company_or_global
     responses:
@@ -46,7 +46,7 @@
   patch:
     operationId: updateCompany
     tags: [companies]
-    x-status: CONTRACT_READY
+    x-status: API_READY
     x-roles: [super_admin, company_admin]
     x-tenant-scope: company_or_global
     requestBody:
@@ -61,7 +61,7 @@
   delete:
     operationId: deleteCompany
     tags: [companies]
-    x-status: CONTRACT_READY
+    x-status: API_READY
     x-roles: [super_admin]
     x-tenant-scope: global
     responses:

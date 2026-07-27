@@ -2,7 +2,7 @@
   get:
     operationId: listBodyAssessments
     tags: [body-assessments]
-    x-status: CONTRACT_READY
+    x-status: API_READY
     x-roles: [super_admin, company_admin, store_manager, trainer]
     x-tenant-scope: company
     parameters:
@@ -18,7 +18,7 @@
   post:
     operationId: createBodyAssessment
     tags: [body-assessments]
-    x-status: CONTRACT_READY
+    x-status: API_READY
     x-roles: [super_admin, company_admin, store_manager, trainer]
     x-tenant-scope: company
     description: Trainers may create only for assigned students; managers for their store; admins for their company. Photos are read-only and uploads are deferred.
@@ -37,7 +37,7 @@
   get:
     operationId: retrieveBodyAssessment
     tags: [body-assessments]
-    x-status: CONTRACT_READY
+    x-status: API_READY
     x-roles: [super_admin, company_admin, store_manager, trainer]
     x-tenant-scope: company
     responses:
@@ -48,7 +48,7 @@
   patch:
     operationId: updateBodyAssessment
     tags: [body-assessments]
-    x-status: CONTRACT_READY
+    x-status: API_READY
     x-roles: [super_admin, company_admin, store_manager, trainer]
     x-tenant-scope: company
     requestBody:
@@ -63,7 +63,7 @@
   delete:
     operationId: deleteBodyAssessment
     tags: [body-assessments]
-    x-status: CONTRACT_READY
+    x-status: API_READY
     x-roles: [super_admin, company_admin]
     x-tenant-scope: company
     description: Physical delete is restricted to administrators. Phase 5 has no audit-log model; clients must confirm explicitly and no sensitive content may enter logs. Audit retention is required before broadening this operation.
@@ -78,7 +78,7 @@
   get:
     operationId: retrieveBodyAssessmentTrend
     tags: [body-assessments]
-    x-status: CONTRACT_READY
+    x-status: API_READY
     x-roles: [super_admin, company_admin, store_manager, trainer]
     x-tenant-scope: company
     parameters:

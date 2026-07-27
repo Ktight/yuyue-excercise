@@ -2,7 +2,7 @@
   get:
     operationId: listStudents
     tags: [students]
-    x-status: CONTRACT_READY
+    x-status: API_READY
     x-roles: [super_admin, company_admin, store_manager, trainer]
     x-tenant-scope: company
     description: Super admins see all tenants; company admins see their company; store managers see their store; trainers see only students assigned as primary_trainer. Historical attendance expansion is deferred.
@@ -24,7 +24,7 @@
   post:
     operationId: createStudent
     tags: [students]
-    x-status: CONTRACT_READY
+    x-status: API_READY
     x-roles: [super_admin, company_admin, store_manager, trainer]
     x-tenant-scope: company
     description: Atomically creates a role=student User and StudentProfile. Company is derived from the token. Phone is globally unique. Trainers are automatically assigned when primary_trainer is omitted.
@@ -43,7 +43,7 @@
   get:
     operationId: retrieveStudent
     tags: [students]
-    x-status: CONTRACT_READY
+    x-status: API_READY
     x-roles: [super_admin, company_admin, store_manager, trainer]
     x-tenant-scope: company
     description: Cross-tenant or out-of-role-scope access is hidden as 404. Sensitive fields are available only on this staff-only endpoint and must never be logged in error payloads.
@@ -55,7 +55,7 @@
   patch:
     operationId: updateStudent
     tags: [students]
-    x-status: CONTRACT_READY
+    x-status: API_READY
     x-roles: [super_admin, company_admin, store_manager, trainer]
     x-tenant-scope: company
     description: Health/profile fields may be updated by visible staff. Only super/company admins may transfer stores or reassign trainers. Membership fields use the membership endpoint.
@@ -75,7 +75,7 @@
   get:
     operationId: retrieveStudentMembership
     tags: [students]
-    x-status: CONTRACT_READY
+    x-status: API_READY
     x-roles: [super_admin, company_admin, store_manager, trainer]
     x-tenant-scope: company
     responses:
@@ -86,7 +86,7 @@
   patch:
     operationId: updateStudentMembership
     tags: [students]
-    x-status: CONTRACT_READY
+    x-status: API_READY
     x-roles: [super_admin, company_admin, store_manager]
     x-tenant-scope: company
     description: Status is computed, not submitted. Count cards use remaining_count; stored cards use balance_minor. Renewal, payment and consumption ledgers are outside Phase 5.
@@ -105,7 +105,7 @@
   get:
     operationId: retrieveStudentEligibility
     tags: [students]
-    x-status: CONTRACT_READY
+    x-status: API_READY
     x-roles: [super_admin, company_admin, store_manager, trainer]
     x-tenant-scope: company
     description: Current general membership eligibility only; no schedule/store parameters are evaluated in Phase 5.

@@ -2,7 +2,7 @@
   get:
     operationId: listRooms
     tags: [rooms]
-    x-status: CONTRACT_READY
+    x-status: API_READY
     x-roles: [super_admin, company_admin, store_manager]
     x-tenant-scope: role_based
     parameters:
@@ -15,7 +15,7 @@
   post:
     operationId: createRoom
     tags: [rooms]
-    x-status: CONTRACT_READY
+    x-status: API_READY
     x-roles: [super_admin, company_admin, store_manager]
     x-tenant-scope: role_based
     requestBody:
@@ -35,7 +35,7 @@
   get:
     operationId: retrieveRoom
     tags: [rooms]
-    x-status: CONTRACT_READY
+    x-status: API_READY
     x-roles: [super_admin, company_admin, store_manager]
     x-tenant-scope: role_based
     responses:
@@ -46,7 +46,7 @@
   patch:
     operationId: updateRoom
     tags: [rooms]
-    x-status: CONTRACT_READY
+    x-status: API_READY
     x-roles: [super_admin, company_admin, store_manager]
     x-tenant-scope: role_based
     requestBody:
@@ -61,7 +61,7 @@
   delete:
     operationId: deleteRoom
     tags: [rooms]
-    x-status: CONTRACT_READY
+    x-status: API_READY
     x-roles: [super_admin, company_admin, store_manager]
     x-tenant-scope: role_based
     responses:
