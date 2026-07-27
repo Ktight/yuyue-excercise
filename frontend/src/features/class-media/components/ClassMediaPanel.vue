@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from 'vue';
-import { confirmAction } from '@/app/components';
+import { AppFileDropzone, AppUploadQueue, confirmAction } from '@/app/components';
 import { getErrorMessage } from '@/shared/api';
 import {
   attachClassMedia,
@@ -10,9 +10,9 @@ import {
   uploadClassMedia,
 } from '@/features/class-media/api';
 import ClassMediaGallery from './ClassMediaGallery.vue';
-import MediaFilePicker from './MediaFilePicker.vue';
-import MediaUploadQueue from './MediaUploadQueue.vue';
 import {
+  CLASS_MEDIA_ACCEPT,
+  formatMediaFileSize,
   validateClassMediaFile,
   type ClassMedia,
   type ClassMediaUpdateInput,
@@ -175,8 +175,20 @@ onBeforeUnmount(() => {
           :disabled="busy"
         />
       </label>
-      <MediaFilePicker :disabled="busy" @select="select" />
-      <MediaUploadQueue :items="queue" @retry="retry" @remove="removeFromQueue" />
+      <AppFileDropzone
+        :accept="CLASS_MEDIA_ACCEPT"
+        title="添加图片或视频"
+        :disabled="busy"
+        @select="select"
+      >
+        <template #rules>JPG、PNG、WebP、MP4、WebM，单个文件不超过 10MB</template>
+      </AppFileDropzone>
+      <AppUploadQueue
+        :items="queue"
+        :format-size="formatMediaFileSize"
+        @retry="retry"
+        @remove="removeFromQueue"
+      />
     </div>
 
     <ClassMediaGallery

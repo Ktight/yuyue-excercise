@@ -16,3 +16,7 @@ export { default as AppCard } from './AppCard.vue';
 export { default as AppFormField } from './AppFormField.vue';
 export { default as AppToolbar } from './AppToolbar.vue';
 export { default as AppImageUploader } from './AppImageUploader.vue';
+export { default as AppFileDropzone } from './AppFileDropzone.vue';
+export { default as AppMediaPreview } from './AppMediaPreview.vue';
+export { default as AppUploadQueue } from './AppUploadQueue.vue';
+export type * from './upload.types';

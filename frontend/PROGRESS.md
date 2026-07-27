@@ -208,3 +208,11 @@ git log --oneline HEAD..origin/main
 - 上传完成后支持图片预览、视频内嵌播放、说明和展示顺序编辑、确认移除；只读角色只展示媒体。
 - 正式 API 调用继续集中在 `class-media.adapter.ts`；未修改 `backend/**` 和 `contracts/**`。
 - `check:all` 通过：474 个源文件、66 个测试文件、195 项测试、911 个构建模块；课堂媒体上传专项 E2E 通过。
+
+### 后续 Phase 组件先行（2026-07-27）
+
+- 将文件拖放、媒体预览和上传队列从课堂媒体模块下沉至 `app/components`，避免课程封面、体测照片等后续能力复制实现。
+- 新增 `BatchOperationResult`，组件只接收领域化失败项并发出重试 key；BE-FE-22 正式 Schema 未交付前不接入当前原子批量流程。
+- 新增 `ReportDeliveryPanel` 并接入阶段报告页面：打印/保存 PDF 可用，后台导出和分享以禁用状态如实展示。
+- 后续服务端能力通过 props、事件和 adapter 注入，组件不导入生成类型、不调用 `httpClient`。
+- 验证结果：`check:all` 通过（480 个源文件、68 个测试文件、197 项测试、920 个构建模块），Playwright 21/21 通过。

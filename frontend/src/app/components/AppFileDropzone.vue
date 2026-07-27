@@ -1,8 +1,22 @@
 <script setup lang="ts">
 import { ref } from 'vue';
-import { CLASS_MEDIA_ACCEPT } from '@/features/class-media/model';
 
-withDefaults(defineProps<{ disabled?: boolean }>(), { disabled: false });
+withDefaults(
+  defineProps<{
+    accept?: string;
+    disabled?: boolean;
+    multiple?: boolean;
+    title?: string;
+    hint?: string;
+  }>(),
+  {
+    accept: undefined,
+    disabled: false,
+    multiple: true,
+    title: '添加文件',
+    hint: '点击选择，或把文件拖到这里',
+  },
+);
 const emit = defineEmits<{ select: [globalThis.File[]] }>();
 const dragging = ref(false);
 
@@ -25,21 +39,21 @@ function drop(event: globalThis.DragEvent) {
 
 <template>
   <label
-    class="media-picker"
-    :class="{ 'media-picker--dragging': dragging, 'media-picker--disabled': disabled }"
+    class="file-dropzone"
+    :class="{ 'file-dropzone--dragging': dragging, 'file-dropzone--disabled': disabled }"
     @dragenter.prevent="dragging = true"
     @dragover.prevent="dragging = true"
     @dragleave.prevent="dragging = false"
     @drop.prevent="drop"
   >
-    <span class="media-picker__icon" aria-hidden="true">＋</span>
-    <strong>添加图片或视频</strong>
-    <span>点击选择，或把文件拖到这里</span>
-    <small>JPG、PNG、WebP、MP4、WebM，单个文件不超过 10MB</small>
+    <span class="file-dropzone__icon" aria-hidden="true">＋</span>
+    <strong>{{ title }}</strong>
+    <span>{{ hint }}</span>
+    <small><slot name="rules" /></small>
     <input
-      :accept="CLASS_MEDIA_ACCEPT"
+      :accept="accept"
       type="file"
-      multiple
+      :multiple="multiple"
       :disabled="disabled"
       @change="change"
     />
@@ -47,7 +61,7 @@ function drop(event: globalThis.DragEvent) {
 </template>
 
 <style scoped>
-.media-picker {
+.file-dropzone {
   display: grid;
   min-height: 152px;
   place-items: center;
@@ -65,18 +79,18 @@ function drop(event: globalThis.DragEvent) {
     border-color 160ms ease,
     transform 160ms ease;
 }
-.media-picker:hover,
-.media-picker--dragging {
+.file-dropzone:hover,
+.file-dropzone--dragging {
   color: var(--color-text);
   background: color-mix(in srgb, var(--color-primary) 8%, white);
   border-color: var(--color-primary);
   transform: translateY(-1px);
 }
-.media-picker--disabled {
+.file-dropzone--disabled {
   cursor: not-allowed;
   opacity: 0.6;
 }
-.media-picker__icon {
+.file-dropzone__icon {
   display: grid;
   width: 42px;
   height: 42px;
@@ -87,10 +101,10 @@ function drop(event: globalThis.DragEvent) {
   place-items: center;
   font-size: 1.5rem;
 }
-.media-picker strong {
+.file-dropzone strong {
   color: var(--color-text);
 }
-.media-picker input {
+.file-dropzone input {
   position: absolute;
   width: 1px;
   height: 1px;

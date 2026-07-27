@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { formatMediaFileSize, type MediaUploadQueueItem } from '@/features/class-media/model';
+import AppMediaPreview from './AppMediaPreview.vue';
+import type { AppUploadQueueItem } from './upload.types';
 
-defineProps<{ items: MediaUploadQueueItem[] }>();
+defineProps<{ items: AppUploadQueueItem[]; formatSize: (bytes: number) => string }>();
 defineEmits<{ remove: [string]; retry: [string] }>();
 
-const statusText: Record<MediaUploadQueueItem['status'], string> = {
+const statusText: Record<AppUploadQueueItem['status'], string> = {
   queued: '等待上传',
   uploading: '上传中…',
   attached: '已上传',
@@ -19,11 +20,15 @@ const statusText: Record<MediaUploadQueueItem['status'], string> = {
       <small>{{ items.length }} 个文件</small>
     </header>
     <article v-for="item in items" :key="item.id">
-      <img v-if="item.kind === 'image'" :src="item.previewUrl" alt="" />
-      <video v-else :src="item.previewUrl" muted preload="metadata" />
+      <AppMediaPreview
+        :kind="item.kind"
+        :src="item.previewUrl"
+        :alt="item.file.name"
+        :controls="false"
+      />
       <div class="upload-queue__meta">
         <strong :title="item.file.name">{{ item.file.name }}</strong>
-        <small>{{ formatMediaFileSize(item.file.size) }} · {{ statusText[item.status] }}</small>
+        <small>{{ formatSize(item.file.size) }} · {{ statusText[item.status] }}</small>
         <p v-if="item.error" role="alert">{{ item.error }}</p>
       </div>
       <button
@@ -71,12 +76,9 @@ article {
   border: 1px solid var(--color-border);
   border-radius: var(--radius-control);
 }
-img,
-video {
+article :deep(.media-preview) {
   width: 56px;
   height: 56px;
-  object-fit: cover;
-  background: #171717;
   border-radius: calc(var(--radius-control) - 2px);
 }
 .upload-queue__meta {

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue';
+import { AppMediaPreview } from '@/app/components';
 import type { ClassMedia, ClassMediaUpdateInput } from '@/features/class-media/model';
 
 const props = withDefaults(
@@ -40,20 +41,12 @@ function save() {
 <template>
   <article class="media-card">
     <div class="media-card__preview">
-      <img
-        v-if="item.mediaType === 'image'"
-        :src="item.thumbnailUrl || item.fileUrl"
-        :alt="item.caption || '课堂图片'"
-      />
-      <video
-        v-else
+      <AppMediaPreview
+        :kind="item.mediaType"
         :src="item.fileUrl"
-        :poster="item.thumbnailUrl || undefined"
-        controls
-        preload="metadata"
-      >
-        当前浏览器不支持视频播放。
-      </video>
+        :thumbnail="item.thumbnailUrl"
+        :alt="item.caption || '课堂媒体'"
+      />
       <span>{{ item.mediaType === 'image' ? '图片' : '视频' }}</span>
     </div>
     <form v-if="editing" @submit.prevent="save">
@@ -96,8 +89,7 @@ function save() {
   aspect-ratio: 16/10;
   background: #171717;
 }
-.media-card__preview img,
-.media-card__preview video {
+.media-card__preview :deep(.media-preview) {
   width: 100%;
   height: 100%;
   object-fit: cover;
