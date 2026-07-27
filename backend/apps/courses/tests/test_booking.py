@@ -70,6 +70,37 @@ def _book(api_client, student, schedule):
     )
 
 
+def test_schedule_rejects_non_trainer_user(
+    api_client,
+    company_admin_user,
+    student_user,
+    test_store,
+    room,
+    course_template,
+):
+    api_client.force_authenticate(company_admin_user)
+
+    response = api_client.post(
+        '/api/schedules/',
+        {
+            'store': test_store.id,
+            'room': room.id,
+            'course_template': course_template.id,
+            'trainer': student_user.id,
+            'course_date': str(timezone.localdate() + timedelta(days=7)),
+            'start_time': '10:00:00',
+            'end_time': '11:00:00',
+            'capacity': 2,
+            'schedule_mode': 'single',
+            'status': 'published',
+        },
+        format='json',
+    )
+
+    assert response.status_code == 400
+    assert 'trainer' in response.data['errors']
+
+
 def test_normal_booking_creates_booking_and_consumes_count_card(
     api_client,
     student_user,

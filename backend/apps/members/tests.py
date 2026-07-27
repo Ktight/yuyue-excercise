@@ -111,6 +111,16 @@ class MemberTenantAPITests(APITestCase):
         self.assertEqual(assessments.status_code, 404)
         self.assertEqual(detail.data['code'], 'NOT_FOUND')
 
+    def test_student_phone_must_match_contract_format(self):
+        self.client.force_authenticate(self.trainer_a)
+        payload = self.student_payload()
+        payload['user']['phone'] = '12345'
+
+        response = self.client.post('/api/students/', payload, format='json')
+
+        self.assertEqual(response.status_code, 400)
+        self.assertIn('user', response.data['errors'])
+
     def test_membership_eligibility_and_manager_update(self):
         self.client.force_authenticate(self.trainer_a)
         self.client.post('/api/students/', self.student_payload(), format='json')

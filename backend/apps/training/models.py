@@ -1,5 +1,6 @@
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
+from django.db.models import Q
 
 from core.mixins import TenantModelMixin
 
@@ -37,6 +38,13 @@ class TrainingPlan(TenantModelMixin):
     class Meta:
         db_table = 'training_plans'
         ordering = ['-created_at']
+        constraints = [
+            models.UniqueConstraint(
+                fields=['student'],
+                condition=Q(status='active'),
+                name='unique_active_training_plan_per_student',
+            ),
+        ]
 
     def __str__(self):
         return self.title
@@ -111,6 +119,29 @@ class ClassRecord(TenantModelMixin):
         return f'{self.student.name} - {self.class_date} - {self.theme}'
 
 
+class UploadedMediaAsset(TenantModelMixin):
+    """Tenant-owned upload that may be attached to one class record."""
+
+    MEDIA_TYPE_CHOICES = (
+        ('image', '图片'),
+        ('video', '视频'),
+    )
+
+    uploader = models.ForeignKey(
+        'accounts.User',
+        on_delete=models.PROTECT,
+        related_name='uploaded_training_assets',
+    )
+    media_type = models.CharField(max_length=10, choices=MEDIA_TYPE_CHOICES)
+    storage_name = models.CharField(max_length=500, unique=True)
+    file_url = models.URLField(max_length=1000, unique=True)
+    thumbnail_url = models.URLField(max_length=1000, blank=True)
+
+    class Meta:
+        db_table = 'uploaded_media_assets'
+        ordering = ['-created_at']
+
+
 class ClassMedia(models.Model):
     MEDIA_TYPE_CHOICES = (
         ('image', '图片'),
@@ -121,6 +152,13 @@ class ClassMedia(models.Model):
         ClassRecord,
         on_delete=models.CASCADE,
         related_name='media',
+    )
+    upload_asset = models.OneToOneField(
+        UploadedMediaAsset,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name='attachment',
     )
     media_type = models.CharField(max_length=10, choices=MEDIA_TYPE_CHOICES)
     file_url = models.URLField()

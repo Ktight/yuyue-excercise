@@ -18,9 +18,19 @@ from core.exceptions import ConflictError
 from core.mixins import ContractResponseMixin
 from core.permissions import IsCompanyAdmin, IsTrainer
 from core.responses import success_response
+from utils.media_validation import (
+    validate_image_content,
+    validate_video_signature,
+)
 from utils.storage import generate_thumbnail, get_media_storage, get_upload_path
 
-from .models import ClassMedia, ClassRecord, ClassTemplate, TrainingPlan
+from .models import (
+    ClassMedia,
+    ClassRecord,
+    ClassTemplate,
+    TrainingPlan,
+    UploadedMediaAsset,
+)
 from .serializers import (
     BatchClassRecordSerializer,
     ClassMediaSerializer,
@@ -233,6 +243,10 @@ class ClassMediaViewSet(ContractResponseMixin, viewsets.ModelViewSet):
         return super().get_queryset().filter(class_record=record).order_by(
             'sort_order', 'id'
         )
+
+    def create(self, request, *args, **kwargs):
+        self._get_record()
+        return super().create(request, *args, **kwargs)
 
     def perform_create(self, serializer):
         serializer.save(class_record=self._get_record())
@@ -453,6 +467,16 @@ class FileUploadView(APIView):
                 {'file': ['文件扩展名与媒体类型不匹配或不受支持。']}
             )
 
+        try:
+            if media_type == 'image':
+                validate_image_content(uploaded_file, extension)
+            else:
+                validate_video_signature(uploaded_file, extension)
+        except ValueError:
+            raise serializers.ValidationError(
+                {'file': ['文件内容与声明的媒体类型或扩展名不一致。']}
+            ) from None
+
         company_id = getattr(request.user, 'company_id', None)
         if company_id is None:
             raise serializers.ValidationError(
@@ -481,6 +505,18 @@ class FileUploadView(APIView):
             ) from None
 
         file_url = request.build_absolute_uri(storage.url(saved_name))
+        try:
+            UploadedMediaAsset.objects.create(
+                company_id=company_id,
+                uploader=request.user,
+                media_type=media_type,
+                storage_name=saved_name,
+                file_url=file_url,
+                thumbnail_url=thumbnail_url,
+            )
+        except Exception:
+            storage.delete(saved_name)
+            raise
         return success_response(
             data={
                 'file_url': file_url,

@@ -197,6 +197,44 @@ class UserManagementAPITests(APITestCase):
         manager.refresh_from_db()
         self.assertIsNone(manager.store_id)
 
+    def test_company_admin_cannot_modify_unmanaged_roles(self):
+        student = self.make_user(
+            '13800000005',
+            UserRole.STUDENT,
+            company_id=self.company.id,
+            store_id=self.store.id,
+        )
+        self.authenticate(self.company_admin)
+        update = self.client.patch(
+            f'/api/users/{student.id}/',
+            {'name': 'Forbidden update'},
+            format='json',
+        )
+        reset = self.client.post(
+            f'/api/users/{student.id}/reset-password/',
+            {'new_password': 'ResetPass456!'},
+            format='json',
+        )
+        self.assertEqual(update.status_code, 403)
+        self.assertEqual(reset.status_code, 403)
+
+    def test_super_admin_cannot_create_incomplete_role_transitions(self):
+        super_admin = self.make_user('13900000009', UserRole.SUPER_ADMIN)
+        self.authenticate(super_admin)
+        unsafe = self.client.patch(
+            f'/api/users/{self.same_company.id}/',
+            {'role': UserRole.SUPER_ADMIN},
+            format='json',
+        )
+        safe = self.client.patch(
+            f'/api/users/{self.same_company.id}/',
+            {'name': 'Updated trainer'},
+            format='json',
+        )
+        self.assertEqual(unsafe.status_code, 400)
+        self.assertIn('role', unsafe.data['errors'])
+        self.assertEqual(safe.status_code, 200)
+
     def test_super_admin_can_see_all_tenants(self):
         super_admin = self.make_user('13900000009', UserRole.SUPER_ADMIN)
         self.authenticate(super_admin)

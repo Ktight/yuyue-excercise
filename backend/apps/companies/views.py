@@ -2,14 +2,18 @@ from rest_framework import serializers, viewsets
 from rest_framework.exceptions import PermissionDenied
 
 from core.constants import UserRole
-from core.mixins import ContractResponseMixin
+from core.mixins import ContractResponseMixin, NoContentDestroyMixin
 from core.permissions import IsCompanyAdmin, IsStoreManager, IsSuperAdmin
 
 from .models import Company, Room, Store
 from .serializers import CompanySerializer, RoomSerializer, StoreSerializer
 
 
-class CompanyViewSet(ContractResponseMixin, viewsets.ModelViewSet):
+class CompanyViewSet(
+    NoContentDestroyMixin,
+    ContractResponseMixin,
+    viewsets.ModelViewSet,
+):
     queryset = Company.objects.all()
     serializer_class = CompanySerializer
 
@@ -28,26 +32,60 @@ class CompanyViewSet(ContractResponseMixin, viewsets.ModelViewSet):
         return queryset.filter(pk=self.request.user.company_id)
 
 
-class StoreViewSet(ContractResponseMixin, viewsets.ModelViewSet):
+class StoreViewSet(
+    NoContentDestroyMixin,
+    ContractResponseMixin,
+    viewsets.ModelViewSet,
+):
     queryset = Store.objects.select_related('company').prefetch_related('rooms')
     serializer_class = StoreSerializer
-    permission_classes = [IsCompanyAdmin]
+
+    def get_permissions(self):
+        permission_classes = (
+            [IsStoreManager]
+            if self.action in {'list', 'retrieve'}
+            else [IsCompanyAdmin]
+        )
+        return [permission() for permission in permission_classes]
 
     def get_queryset(self):
         queryset = super().get_queryset()
-        if self.request.user.role == UserRole.SUPER_ADMIN:
+        user = self.request.user
+        if user.role == UserRole.SUPER_ADMIN:
             return queryset
-        return queryset.filter(company_id=self.request.user.company_id)
+        if user.role == UserRole.STORE_MANAGER:
+            return queryset.filter(
+                company_id=user.company_id,
+                pk=user.store_id,
+            )
+        return queryset.filter(company_id=user.company_id)
 
     def perform_create(self, serializer):
-        if self.request.user.company_id is None:
+        user = self.request.user
+        selected_company = serializer.validated_data.get('company')
+        if user.role == UserRole.SUPER_ADMIN:
+            if selected_company is None:
+                raise serializers.ValidationError(
+                    {'company': ['超级管理员创建门店时必须指定公司。']}
+                )
+            serializer.save()
+            return
+        if user.company_id is None:
             raise serializers.ValidationError(
                 {'company': ['当前操作者未关联公司。']}
             )
-        serializer.save(company_id=self.request.user.company_id)
+        if selected_company is not None and selected_company.id != user.company_id:
+            raise serializers.ValidationError(
+                {'company': ['不能为其他公司创建门店。']}
+            )
+        serializer.save(company_id=user.company_id)
 
 
-class RoomViewSet(ContractResponseMixin, viewsets.ModelViewSet):
+class RoomViewSet(
+    NoContentDestroyMixin,
+    ContractResponseMixin,
+    viewsets.ModelViewSet,
+):
     queryset = Room.objects.select_related('store', 'store__company')
     serializer_class = RoomSerializer
     permission_classes = [IsStoreManager]

@@ -4,7 +4,13 @@ from apps.attendance.models import Attendance
 from apps.courses.models import CourseSchedule
 from core.constants import UserRole
 
-from .models import ClassMedia, ClassRecord, ClassTemplate, TrainingPlan
+from .models import (
+    ClassMedia,
+    ClassRecord,
+    ClassTemplate,
+    TrainingPlan,
+    UploadedMediaAsset,
+)
 from .services import (
     calculate_plan_progress,
     create_class_record_from_attendance,
@@ -76,6 +82,54 @@ class ClassMediaSerializer(serializers.ModelSerializer):
         if value is not None and not isinstance(value, dict):
             raise serializers.ValidationError('必须为 JSON 对象或 null。')
         return value
+
+    def validate(self, attrs):
+        attrs = super().validate(attrs)
+        instance = self.instance
+        request = self.context.get('request')
+        user = getattr(request, 'user', None)
+        file_url = attrs.get('file_url', getattr(instance, 'file_url', None))
+        media_type = attrs.get(
+            'media_type',
+            getattr(instance, 'media_type', None),
+        )
+        provenance_fields = {'file_url', 'thumbnail_url', 'media_type'}
+        must_resolve_asset = instance is None or provenance_fields & set(attrs)
+        if not must_resolve_asset:
+            return attrs
+        if user is None or user.company_id is None:
+            raise serializers.ValidationError(
+                {'file_url': ['当前用户没有可验证的媒体租户。']}
+            )
+
+        asset = UploadedMediaAsset.objects.filter(
+            company_id=user.company_id,
+            file_url=file_url,
+        ).first()
+        if asset is None:
+            raise serializers.ValidationError(
+                {'file_url': ['媒体必须来自当前公司的上传接口。']}
+            )
+        if asset.media_type != media_type:
+            raise serializers.ValidationError(
+                {'media_type': ['媒体类型与已上传文件不一致。']}
+            )
+        attached_media = ClassMedia.objects.filter(upload_asset=asset).first()
+        if attached_media is not None and (
+            instance is None or attached_media.pk != instance.pk
+        ):
+            raise serializers.ValidationError(
+                {'file_url': ['该上传文件已经关联到其他课时记录。']}
+            )
+
+        supplied_thumbnail = attrs.get('thumbnail_url')
+        if supplied_thumbnail is not None and supplied_thumbnail != asset.thumbnail_url:
+            raise serializers.ValidationError(
+                {'thumbnail_url': ['缩略图必须使用上传接口返回的地址。']}
+            )
+        attrs['thumbnail_url'] = asset.thumbnail_url
+        attrs['upload_asset'] = asset
+        return attrs
 
 
 class ClassRecordPlanSerializer(serializers.ModelSerializer):

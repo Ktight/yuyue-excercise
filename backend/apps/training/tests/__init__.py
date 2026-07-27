@@ -136,6 +136,10 @@ class PhaseEightAPITests(APITestCase):
             checked_by=self.trainer,
         )
 
+    @override_settings(
+        MEDIA_ROOT=TEST_MEDIA_ROOT,
+        ALLOWED_HOSTS=['testserver', 'api.example.com'],
+    )
     def test_single_record_media_history_and_completion(self):
         attendance = self._attendance(self.schedule, self.students[0])
         self.client.force_authenticate(self.trainer)
@@ -154,21 +158,50 @@ class PhaseEightAPITests(APITestCase):
         self.assertEqual(response.data['data']['attendance_status'], 'present')
         self.assertEqual(response.data['data']['pose_sequence'], self.poses)
 
+        untrusted_media = self.client.post(
+            f'/api/class-records/{record_id}/media/',
+            {
+                'media_type': 'image',
+                'file_url': 'https://example.com/untrusted.jpg',
+            },
+            format='json',
+        )
+        self.assertEqual(untrusted_media.status_code, 400)
+
+        image = Image.new('RGB', (64, 64), 'blue')
+        payload = BytesIO()
+        image.save(payload, format='PNG')
+        upload = self.client.post(
+            '/api/upload/',
+            {
+                'file': SimpleUploadedFile(
+                    'class.png',
+                    payload.getvalue(),
+                    content_type='image/png',
+                ),
+                'media_type': 'image',
+            },
+            format='multipart',
+            HTTP_HOST='api.example.com',
+        )
+        self.assertEqual(upload.status_code, 201)
+
         media = self.client.post(
             f'/api/class-records/{record_id}/media/',
             {
                 'media_type': 'image',
-                'file_url': 'https://example.com/class.jpg',
+                'file_url': upload.data['data']['file_url'],
+                'thumbnail_url': upload.data['data']['thumbnail_url'],
                 'annotations': {'points': []},
             },
             format='json',
         )
-        self.assertEqual(media.status_code, 201)
+        self.assertEqual(media.status_code, 201, media.data)
         invalid_media = self.client.post(
             f'/api/class-records/{record_id}/media/',
             {
                 'media_type': 'image',
-                'file_url': 'https://example.com/class.jpg',
+                'file_url': upload.data['data']['file_url'],
                 'annotations': ['not-an-object'],
             },
             format='json',
@@ -444,6 +477,32 @@ class PhaseEightAPITests(APITestCase):
             self.client.post(
                 '/api/upload/',
                 {'file': oversized, 'media_type': 'video'},
+                format='multipart',
+            ).status_code,
+            400,
+        )
+        invalid_video = SimpleUploadedFile(
+            'fake.mp4',
+            b'not-a-real-video',
+            content_type='video/mp4',
+        )
+        self.assertEqual(
+            self.client.post(
+                '/api/upload/',
+                {'file': invalid_video, 'media_type': 'video'},
+                format='multipart',
+            ).status_code,
+            400,
+        )
+        invalid_image = SimpleUploadedFile(
+            'fake.png',
+            b'not-a-real-image',
+            content_type='image/png',
+        )
+        self.assertEqual(
+            self.client.post(
+                '/api/upload/',
+                {'file': invalid_image, 'media_type': 'image'},
                 format='multipart',
             ).status_code,
             400,

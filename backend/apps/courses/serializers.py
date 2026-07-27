@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from core.constants import CourseCategory
+from core.constants import CourseCategory, UserRole
 
 from .models import CourseBooking, CourseSchedule, CourseTemplate
 
@@ -107,6 +107,11 @@ class CourseScheduleCreateSerializer(serializers.ModelSerializer):
         if attrs['room'].store_id != attrs['store'].id:
             raise serializers.ValidationError(
                 {'room': ['教室必须属于所选门店。']}
+            )
+
+        if attrs['trainer'].role != UserRole.TRAINER:
+            raise serializers.ValidationError(
+                {'trainer': ['排课教练必须具有训练师角色。']}
             )
 
         if attrs.get('schedule_mode') == 'recurring':
