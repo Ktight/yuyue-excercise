@@ -18,7 +18,22 @@ describe('AdminLayout', () => {
 
   it('renders brand name', () => {
     const wrapper = mount(AdminLayout, { global });
-    expect(wrapper.text()).toContain('瑜悦练 · 管理');
+    expect(wrapper.text()).toContain('瑜悦练 · 平台总控');
+    expect(wrapper.text()).toContain('平台运营中心');
+  });
+
+  it('renders a company-specific shell', () => {
+    publishSession({ name: '公司管理员', role: 'company_admin' });
+    const wrapper = mount(AdminLayout, { global });
+    expect(wrapper.text()).toContain('瑜悦练 · 企业运营');
+    expect(wrapper.text()).toContain('本公司视角');
+  });
+
+  it('renders a store-specific shell', () => {
+    publishSession({ name: '店长', role: 'store_manager' });
+    const wrapper = mount(AdminLayout, { global });
+    expect(wrapper.text()).toContain('瑜悦练 · 门店工作台');
+    expect(wrapper.text()).toContain('门店经营中心');
   });
 
   it('renders navigation items', () => {

@@ -1,21 +1,113 @@
 <script setup lang="ts">
-const shortcuts = [
-  { title: '学员管理', description: '维护档案、会员与身体评估', to: '/admin/students', mark: '学' },
-  { title: '排课管理', description: '创建单次或周期课程', to: '/admin/schedules', mark: '课' },
-  { title: '预约管理', description: '查看预约并处理取消', to: '/admin/bookings', mark: '约' },
-  { title: '签到考勤', description: '自动建档、签到与统计', to: '/admin/attendance', mark: '勤' },
-];
+import { computed } from 'vue';
+import { sessionSummary } from '@/shared/session';
+
+const dashboardContent = {
+  super_admin: {
+    eyebrow: 'PLATFORM CONTROL',
+    title: '平台总控台',
+    lead: '关注企业增长、账号治理与全平台运营健康度。',
+    shortcuts: [
+      {
+        title: '公司管理',
+        description: '管理租户、合同与服务状态',
+        to: '/admin/companies',
+        mark: '企',
+      },
+      { title: '用户治理', description: '维护平台及企业管理账号', to: '/admin/users', mark: '权' },
+      {
+        title: '门店全景',
+        description: '查看各企业门店与运营范围',
+        to: '/admin/stores',
+        mark: '店',
+      },
+      {
+        title: '平台数据',
+        description: '查看跨组织经营指标与提醒',
+        to: '/admin/analytics',
+        mark: '数',
+      },
+    ],
+  },
+  company_admin: {
+    eyebrow: 'COMPANY OPERATIONS',
+    title: '企业运营台',
+    lead: '统筹旗下门店、员工、课程与会员服务质量。',
+    shortcuts: [
+      {
+        title: '团队管理',
+        description: '维护公司管理员、店长与教练',
+        to: '/admin/users',
+        mark: '人',
+      },
+      {
+        title: '门店管理',
+        description: '查看门店、场地与经营状态',
+        to: '/admin/stores',
+        mark: '店',
+      },
+      {
+        title: '排课统筹',
+        description: '协调跨门店课程与教练资源',
+        to: '/admin/schedules',
+        mark: '课',
+      },
+      {
+        title: '经营报告',
+        description: '跟踪训练服务与阶段成果',
+        to: '/admin/reports',
+        mark: '报',
+      },
+    ],
+  },
+  store_manager: {
+    eyebrow: 'STORE OPERATIONS',
+    title: '今日门店工作台',
+    lead: '快速处理今日课程、预约、签到与学员服务。',
+    shortcuts: [
+      {
+        title: '今日排课',
+        description: '检查课程、教练与场地安排',
+        to: '/admin/schedules',
+        mark: '课',
+      },
+      {
+        title: '预约管理',
+        description: '查看预约与处理临时变更',
+        to: '/admin/bookings',
+        mark: '约',
+      },
+      {
+        title: '签到考勤',
+        description: '处理到店签到与出勤异常',
+        to: '/admin/attendance',
+        mark: '勤',
+      },
+      {
+        title: '学员服务',
+        description: '维护会员、档案与训练安排',
+        to: '/admin/students',
+        mark: '学',
+      },
+    ],
+  },
+} as const;
+
+const content = computed(() => {
+  const role = sessionSummary.value?.role as keyof typeof dashboardContent | undefined;
+  return role ? dashboardContent[role] : dashboardContent.store_manager;
+});
 </script>
 
 <template>
   <div class="placeholder-page">
     <div class="hero">
-      <p class="eyebrow">YUYUELIAN MANAGEMENT</p>
-      <h1>管理工作台</h1>
-      <p>把门店、课程、学员与服务记录集中在一个清晰的工作空间。</p>
+      <p class="eyebrow">{{ content.eyebrow }}</p>
+      <h1>{{ content.title }}</h1>
+      <p>{{ content.lead }}</p>
     </div>
     <section class="shortcut-grid" aria-label="快捷功能">
-      <RouterLink v-for="item in shortcuts" :key="item.to" class="shortcut" :to="item.to">
+      <RouterLink v-for="item in content.shortcuts" :key="item.to" class="shortcut" :to="item.to">
         <span class="shortcut__mark">{{ item.mark }}</span>
         <span
           ><strong>{{ item.title }}</strong

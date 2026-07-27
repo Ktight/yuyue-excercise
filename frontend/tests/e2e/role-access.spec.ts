@@ -1,10 +1,10 @@
 import { expect, test } from '@playwright/test';
 
 const roles = [
-  { phone: '13800000001', home: '/admin', marker: '瑜悦练 · 管理' },
-  { phone: '13800000004', home: '/admin', marker: '瑜悦练 · 管理' },
-  { phone: '13800000005', home: '/admin', marker: '瑜悦练 · 管理' },
-  { phone: '13800000002', home: '/trainer', marker: '瑜悦练 · 训练师' },
+  { phone: '13800000001', home: '/admin', marker: '瑜悦练 · 平台总控' },
+  { phone: '13800000004', home: '/admin', marker: '瑜悦练 · 企业运营' },
+  { phone: '13800000005', home: '/admin', marker: '瑜悦练 · 门店工作台' },
+  { phone: '13800000002', home: '/trainer', marker: '瑜悦练 · 教练端' },
   { phone: '13800000003', home: '/student', marker: '瑜悦练' },
 ] as const;
 

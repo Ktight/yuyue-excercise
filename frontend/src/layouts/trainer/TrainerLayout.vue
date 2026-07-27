@@ -36,7 +36,10 @@ const mobileNavItems = [
     </button>
 
     <aside class="trainer-layout__sidebar" :class="{ 'is-open': sidebarOpen }">
-      <div class="trainer-layout__brand">瑜悦练 · 训练师</div>
+      <div class="trainer-layout__brand">
+        <span>瑜悦练 · 教练端</span>
+        <small>专注授课与学员成长</small>
+      </div>
       <nav class="trainer-layout__nav">
         <RouterLink
           v-for="item in navItems"
@@ -58,7 +61,10 @@ const mobileNavItems = [
 
     <div class="trainer-layout__main">
       <header class="trainer-layout__header">
-        <h2 class="trainer-layout__title">训练师工作台</h2>
+        <div>
+          <p class="trainer-layout__eyebrow">COACHING STUDIO</p>
+          <h2 class="trainer-layout__title">今日授课工作台</h2>
+        </div>
         <div class="trainer-layout__user-area">
           <slot name="header-extra" />
           <AccountActions />
@@ -87,7 +93,7 @@ const mobileNavItems = [
 .trainer-layout {
   display: flex;
   min-height: 100vh;
-  background: #fbfaf8;
+  background: #f4f8f5;
 }
 
 .trainer-layout__menu-btn {
@@ -132,8 +138,9 @@ const mobileNavItems = [
 .trainer-layout__sidebar {
   width: 240px;
   flex-shrink: 0;
-  background: var(--color-surface);
-  border-right: 1px solid var(--color-border);
+  color: #f7fffc;
+  background: #173f38;
+  border-right: 0;
   display: flex;
   flex-direction: column;
   padding: var(--space-6) 0;
@@ -141,26 +148,36 @@ const mobileNavItems = [
 }
 
 .trainer-layout__brand {
+  display: grid;
+  gap: var(--space-1);
   padding: 0 var(--space-6) var(--space-6);
   font-size: var(--text-lg);
   font-weight: var(--font-semibold);
-  color: var(--color-brand);
-  border-bottom: 1px solid var(--color-border);
+  color: #fff;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
   margin-bottom: var(--space-4);
+}
+.trainer-layout__brand small {
+  color: rgba(255, 255, 255, 0.65);
+  font-size: var(--text-xs);
+  font-weight: var(--font-normal);
 }
 
 .trainer-layout__nav {
   display: flex;
+  flex: 1;
   flex-direction: column;
   gap: var(--space-1);
+  min-height: 0;
   padding: 0 var(--space-3);
+  overflow-y: auto;
 }
 
 .trainer-layout__nav-item {
   display: block;
   padding: var(--space-2) var(--space-3);
   font-size: var(--text-sm);
-  color: var(--color-text-secondary);
+  color: rgba(255, 255, 255, 0.72);
   text-decoration: none;
   border-radius: var(--radius-md);
   transition:
@@ -169,12 +186,12 @@ const mobileNavItems = [
 }
 
 .trainer-layout__nav-item:hover {
-  background: var(--color-brand-light);
-  color: var(--color-text-primary);
+  color: #fff;
+  background: rgba(255, 255, 255, 0.1);
 }
 .trainer-layout__nav-item.router-link-active {
-  color: var(--color-brand);
-  background: linear-gradient(90deg, var(--color-brand-light), #fffaf6);
+  color: #173f38;
+  background: #d9f2e8;
   font-weight: var(--font-semibold);
 }
 .trainer-layout__main {
@@ -200,6 +217,13 @@ const mobileNavItems = [
   margin: 0;
   font-size: var(--text-xl);
   font-weight: var(--font-semibold);
+}
+.trainer-layout__eyebrow {
+  margin: 0 0 2px;
+  color: #247b72;
+  font-size: var(--text-xs);
+  font-weight: var(--font-semibold);
+  letter-spacing: 0.12em;
 }
 
 .trainer-layout__content {

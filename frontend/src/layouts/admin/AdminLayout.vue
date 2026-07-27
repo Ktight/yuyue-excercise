@@ -5,6 +5,38 @@ import { sessionSummary } from '@/shared/session';
 
 const sidebarOpen = ref(false);
 
+const roleShells = {
+  super_admin: {
+    brand: '瑜悦练 · 平台总控',
+    title: '平台运营中心',
+    scope: '全平台视角',
+    accent: '#6750a4',
+    accentSoft: '#f1edff',
+  },
+  company_admin: {
+    brand: '瑜悦练 · 企业运营',
+    title: '公司管理中心',
+    scope: '本公司视角',
+    accent: '#247b72',
+    accentSoft: '#e9f6f3',
+  },
+  store_manager: {
+    brand: '瑜悦练 · 门店工作台',
+    title: '门店经营中心',
+    scope: '本门店视角',
+    accent: '#b86432',
+    accentSoft: '#fff1e8',
+  },
+} as const;
+const roleShell = computed(() => {
+  const role = sessionSummary.value?.role as keyof typeof roleShells | undefined;
+  return role ? roleShells[role] : undefined;
+});
+const shellStyle = computed(() => ({
+  '--role-accent': roleShell.value?.accent ?? 'var(--color-brand)',
+  '--role-accent-soft': roleShell.value?.accentSoft ?? 'var(--color-brand-light)',
+}));
+
 const allNavItems = [
   { label: '首页', key: 'dashboard', to: '/admin' },
   {
@@ -41,7 +73,7 @@ const navItems = computed(() =>
 </script>
 
 <template>
-  <div class="admin-layout">
+  <div class="admin-layout" :style="shellStyle">
     <button
       class="admin-layout__menu-btn"
       aria-label="切换菜单"
@@ -51,7 +83,10 @@ const navItems = computed(() =>
     </button>
 
     <aside class="admin-layout__sidebar" :class="{ 'is-open': sidebarOpen }">
-      <div class="admin-layout__brand">瑜悦练 · 管理</div>
+      <div class="admin-layout__brand">
+        <span>{{ roleShell?.brand ?? '瑜悦练 · 管理' }}</span>
+        <small>{{ roleShell?.scope ?? '管理视角' }}</small>
+      </div>
       <nav class="admin-layout__nav">
         <RouterLink
           v-for="item in navItems"
@@ -67,7 +102,10 @@ const navItems = computed(() =>
 
     <div class="admin-layout__main">
       <header class="admin-layout__header">
-        <h2 class="admin-layout__title">管理后台</h2>
+        <div>
+          <p class="admin-layout__scope">{{ roleShell?.scope }}</p>
+          <h2 class="admin-layout__title">{{ roleShell?.title ?? '管理后台' }}</h2>
+        </div>
         <div class="admin-layout__user-area">
           <slot name="header-extra" />
           <AccountActions />
@@ -140,19 +178,29 @@ const navItems = computed(() =>
 }
 
 .admin-layout__brand {
+  display: grid;
+  gap: var(--space-1);
   padding: var(--space-1) var(--space-5) var(--space-6);
   font-size: var(--text-xl);
   font-weight: var(--font-bold);
-  color: var(--color-brand);
+  color: var(--role-accent);
   border-bottom: 0;
   margin-bottom: var(--space-2);
+}
+.admin-layout__brand small {
+  color: var(--color-text-tertiary);
+  font-size: var(--text-xs);
+  font-weight: var(--font-medium);
 }
 
 .admin-layout__nav {
   display: flex;
+  flex: 1;
   flex-direction: column;
   gap: var(--space-1);
+  min-height: 0;
   padding: 0 var(--space-3);
+  overflow-y: auto;
 }
 
 .admin-layout__nav-item {
@@ -168,12 +216,12 @@ const navItems = computed(() =>
 }
 
 .admin-layout__nav-item:hover {
-  background: var(--color-brand-light);
-  color: var(--color-brand);
+  background: var(--role-accent-soft);
+  color: var(--role-accent);
 }
 .admin-layout__nav-item.router-link-active {
-  background: linear-gradient(90deg, var(--color-brand-light), #fffaf6);
-  color: var(--color-brand);
+  background: linear-gradient(90deg, var(--role-accent-soft), #fff);
+  color: var(--role-accent);
   font-weight: var(--font-semibold);
 }
 .admin-layout__main {
@@ -199,6 +247,12 @@ const navItems = computed(() =>
 .admin-layout__title {
   margin: 0;
   font-size: var(--text-base);
+  font-weight: var(--font-semibold);
+}
+.admin-layout__scope {
+  margin: 0 0 2px;
+  color: var(--role-accent);
+  font-size: var(--text-xs);
   font-weight: var(--font-semibold);
 }
 
