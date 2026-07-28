@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { AppCard } from '@/app/components';
+import studentWelcomeArtwork from '@/app/assets/illustrations/student-welcome.webp';
 import type { StudentHomeSummary } from '../model';
 
 const props = defineProps<{ summary: StudentHomeSummary }>();
@@ -32,9 +33,17 @@ const metrics = computed(() => [
 <template>
   <div class="student-home-dashboard">
     <section class="hero">
-      <p class="hero__eyebrow">MY YUYUELIAN</p>
-      <h1>你好，{{ summary.studentName }}</h1>
-      <p>保持耐心，也保持热爱。每一次练习都算数。</p>
+      <div class="hero__copy">
+        <h1>你好，{{ summary.studentName }}</h1>
+        <p>保持耐心，也保持热爱。每一次练习都算数。</p>
+      </div>
+      <img
+        class="hero__illustration"
+        :src="studentWelcomeArtwork"
+        alt="晨光中进行侧伸展练习的瑜伽学员"
+        width="720"
+        height="1440"
+      />
     </section>
 
     <section class="metrics" aria-label="训练概览">
@@ -110,6 +119,11 @@ const metrics = computed(() => [
   gap: var(--space-5);
 }
 .hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 280px;
+  align-items: center;
+  position: relative;
+  overflow: hidden;
   padding: var(--space-8);
   color: var(--color-text-inverse);
   background:
@@ -117,7 +131,20 @@ const metrics = computed(() => [
     linear-gradient(135deg, var(--color-primary-700), var(--color-primary-400));
   border-radius: var(--radius-2xl);
 }
-.hero__eyebrow,
+.hero > * {
+  position: relative;
+  z-index: 1;
+}
+.hero__illustration {
+  width: 260px;
+  height: 180px;
+  max-width: 100%;
+  justify-self: end;
+  object-fit: cover;
+  object-position: 50% 62%;
+  border-radius: var(--radius-xl);
+  opacity: 0.78;
+}
 .section-label {
   margin: 0 0 var(--space-2);
   font-size: var(--text-xs);
@@ -222,8 +249,108 @@ const metrics = computed(() => [
     grid-template-columns: 1fr;
   }
   .hero {
-    padding: var(--space-6);
+    grid-template-columns: minmax(0, 1.1fr) minmax(132px, 0.9fr);
+    min-height: 210px;
+    padding: 28px 20px 22px;
+    color: var(--color-text-primary);
+    background: linear-gradient(145deg, #fff 20%, #fffaf7);
     border-radius: 0;
+    text-align: left;
+  }
+  .hero__illustration {
+    width: 150px;
+    height: 180px;
+    max-width: 100%;
+    object-position: 50% 57%;
+    border-radius: 72px 72px 16px 16px;
+    opacity: 1;
+  }
+  .hero h1 {
+    font-size: 27px;
+    line-height: 1.2;
+    color: var(--color-text-primary);
+  }
+  .hero p:last-child {
+    max-width: 190px;
+    margin-top: 12px;
+    font-size: 13px;
+    line-height: 1.7;
+    color: var(--color-text-secondary);
+  }
+  .student-home-dashboard {
+    gap: 12px;
+    padding-bottom: 12px;
+  }
+  .metrics {
+    order: 3;
+    gap: 10px;
+    padding: 0 16px;
+  }
+  .metrics article {
+    min-height: 92px;
+    padding: 15px;
+    border-color: #eee9e4;
+    box-shadow: none;
+  }
+  .metrics strong {
+    font-size: 24px;
+  }
+  .overview {
+    order: 2;
+  }
+  .next-class {
+    position: relative;
+    overflow: hidden;
+    color: #fff;
+    background: linear-gradient(135deg, #bd3607, #e35a1d);
+    border: 0;
+  }
+  .next-class::after {
+    content: '下一次练习';
+    position: absolute;
+    top: 18px;
+    right: -25px;
+    padding: 5px 30px;
+    color: rgba(255, 255, 255, 0.8);
+    font-size: 9px;
+    letter-spacing: 0.08em;
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    transform: rotate(38deg);
+  }
+  .next-class .section-label,
+  .next-class p,
+  .next-class a {
+    color: #fff !important;
+  }
+  .next-class .accent {
+    display: inline-block;
+    padding: 4px 8px;
+    color: #bd3607 !important;
+    background: #fff;
+    border-radius: 999px;
+  }
+  .active-plan {
+    border-color: #eee9e4;
+    box-shadow: none;
+  }
+  .recent-record {
+    order: 4;
+  }
+  .shortcuts {
+    order: 5;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .shortcuts a {
+    padding: 12px 4px;
+    font-size: 11px;
+    border-color: #eee9e4;
+  }
+  .overview,
+  .recent-record,
+  .shortcuts {
+    margin-right: 16px;
+    margin-left: 16px;
   }
   .recent-record {
     align-items: flex-start;

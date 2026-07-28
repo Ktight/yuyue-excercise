@@ -1,7 +1,10 @@
 # 前端—后端最终替换总台账
 
-更新日期：2026-07-24
-契约基线：contracts 1.9.0
+更新日期：2026-07-28
+契约基线：contracts 1.9.1
+
+Phase 12 及全项目后端缺口的逐路径核对、GitHub 缓存基线和后端回传模板见
+`PHASE_12_BACKEND_HANDOFF.md`。
 
 ## 替换原则
 
@@ -46,6 +49,7 @@
 | BE-FE-23 | 媒体/图片上传 | `AppImageUploader`、`ClassMediaPanel` | 上传凭证、MIME/大小、缩略图、病毒扫描、删除与保留规则 | 实现上传 service 并注入组件；业务页面不直接上传 |
 | BE-FE-24 | 报告保存/分享/后端导出 | 当前仅实时预览与浏览器打印 | 若后续支持，冻结保存、发布、导出任务和分享链接生命周期 | 新增 report delivery adapter；当前禁用入口保持不变 |
 | BE-FE-25 | 安全会话升级 | `auth.adapter.ts`、`token-storage.ts` | HttpOnly Cookie、CSRF、CSP、刷新撤销与兼容发布方案 | 按联合方案替换 token 存储；不可单方面修改 |
+| BE-FE-26 | 学员账号停用与恢复 | 学员详情已有档案、会员资格和 `user.isActive` 只读状态；当前只能停用会员卡 | 冻结学员账号停用/恢复路径、角色权限、对预约/排课的影响和完整响应；不得复用永久删除 | 新增独立 student lifecycle adapter 与确认操作；不把员工用户管理接口强行用于学员 |
 
 ## Phase 11 正式交接状态（2026-07-24）
 

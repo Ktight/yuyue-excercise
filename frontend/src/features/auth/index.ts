@@ -5,7 +5,12 @@
  */
 export { login, refreshToken, getProfile, changePassword } from './api';
 export { useAuthStore, tokenStorage } from './model';
-export { LoginForm, ChangePasswordForm, DemoAccountPicker } from './components';
+export {
+  LoginForm,
+  ChangePasswordForm,
+  DemoAccountPicker,
+  ProfileSessionActions,
+} from './components';
 export { authRoutes } from './routes';
 export type {
   UserRole,
@@ -18,5 +23,14 @@ export type {
   AuthTokens,
   UserProfile,
 } from './model';
-export { USER_ROLES, MANAGEMENT_ROLES, STAFF_ROLES, ROLE_LABELS, ROLE_HOME } from './model';
+export {
+  USER_ROLES,
+  MANAGEMENT_ROLES,
+  PLATFORM_ADMIN_ROLES,
+  TENANT_ADMIN_ROLES,
+  ORGANIZATION_ADMIN_ROLES,
+  STAFF_ROLES,
+  ROLE_LABELS,
+  ROLE_HOME,
+} from './model';
 export { authHandlers } from './mocks/auth.handlers';

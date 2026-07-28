@@ -102,8 +102,9 @@ async function handleLogin(phone: string, password: string) {
 @media (max-width: 640px) {
   .login-page {
     align-items: flex-start;
-    padding: var(--space-5);
+    padding: 56px 20px 28px;
     overflow: auto;
+    background: #fff;
   }
   .login-page__shell,
   .login-page__shell--demo {
@@ -112,9 +113,35 @@ async function handleLogin(phone: string, password: string) {
   }
   .login-page__card {
     margin: 0;
-    padding: var(--space-8) var(--space-5);
+    padding: 58px 0 0;
     border: 0;
     box-shadow: none;
+  }
+  .login-page__card::before {
+    content: '瑜';
+    position: absolute;
+    top: 0;
+    right: 18px;
+    display: grid;
+    width: 92px;
+    height: 92px;
+    place-items: center;
+    color: #d5ccc5;
+    border: 1px solid #e9e2dc;
+    border-radius: 50% 50% 45% 55%;
+    font-family: Georgia, 'Noto Serif SC', serif;
+    font-size: 38px;
+  }
+  .login-page__title,
+  .login-page__subtitle {
+    text-align: left;
+  }
+  .login-page__title {
+    color: #25211e;
+    font-size: 30px;
+  }
+  .login-page__subtitle {
+    margin-bottom: 46px;
   }
 }
 </style>

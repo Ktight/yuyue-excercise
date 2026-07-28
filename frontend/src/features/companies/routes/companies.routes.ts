@@ -14,6 +14,6 @@ export const companiesRoutes: RouteRecordRaw[] = [
   {
     path: '/admin/companies/:id',
     component: () => import('@/features/companies/pages/CompanyDetailPage.vue'),
-    meta: { roles: ['super_admin', 'company_admin'] },
+    meta: { roles: ['super_admin', 'company_admin'], resourceScope: 'own-company' },
   },
 ];

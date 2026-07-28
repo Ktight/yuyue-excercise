@@ -6,3 +6,4 @@ export type {
   ResourceStatus,
 } from './companies.types';
 export { validateCompany, type CompanyFieldError } from './company.schema';
+export { canEditCompany, canDeleteCompany } from './company-capabilities';

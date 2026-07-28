@@ -1,15 +1,15 @@
 import type { RouteRecordRaw } from 'vue-router';
-import { MANAGEMENT_ROLES } from '@/features/auth';
+import { TENANT_ADMIN_ROLES } from '@/features/auth';
 export const classRecordsRoutes: RouteRecordRaw[] = [
   {
     path: '/admin/class-records',
     component: () => import('@/features/class-records/pages/ClassRecordListPage.vue'),
-    meta: { roles: MANAGEMENT_ROLES },
+    meta: { roles: TENANT_ADMIN_ROLES },
   },
   {
     path: '/admin/class-records/:id',
     component: () => import('@/features/class-records/pages/ClassRecordDetailPage.vue'),
-    meta: { roles: MANAGEMENT_ROLES },
+    meta: { roles: TENANT_ADMIN_ROLES },
   },
   {
     path: '/trainer/class-records',

@@ -57,6 +57,15 @@ defineEmits<{ select: [company: Company] }>();
   .company-list__item {
     padding-inline: 0;
   }
+  .company-list__item::after {
+    content: '›';
+    margin-left: 10px;
+    color: #aaa39e;
+    font-size: 22px;
+  }
+  .company-list__status {
+    margin-left: auto;
+  }
 }
 .company-list__name {
   font-weight: var(--font-medium);

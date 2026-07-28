@@ -1,10 +1,10 @@
 import type { RouteRecordRaw } from 'vue-router';
-import { MANAGEMENT_ROLES } from '@/features/auth';
+import { TENANT_ADMIN_ROLES } from '@/features/auth';
 export const attendanceRoutes: RouteRecordRaw[] = [
   {
     path: '/admin/attendance',
     component: () => import('@/features/attendance/pages/AttendanceListPage.vue'),
-    meta: { roles: MANAGEMENT_ROLES },
+    meta: { roles: TENANT_ADMIN_ROLES },
   },
   {
     path: '/trainer/attendance',

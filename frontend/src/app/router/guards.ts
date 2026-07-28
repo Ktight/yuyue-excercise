@@ -45,6 +45,22 @@ export function registerGuards(router: Router) {
       return { name: 'forbidden' };
     }
 
+    const resourceId = Number(to.params.id);
+    if (
+      to.meta.resourceScope === 'own-company' &&
+      authStore.userRole === 'company_admin' &&
+      (!Number.isInteger(resourceId) || resourceId !== authStore.user?.companyId)
+    ) {
+      return { name: 'forbidden' };
+    }
+    if (
+      to.meta.resourceScope === 'own-store' &&
+      authStore.userRole === 'store_manager' &&
+      (!Number.isInteger(resourceId) || resourceId !== authStore.user?.storeId)
+    ) {
+      return { name: 'forbidden' };
+    }
+
     return true;
   });
 }

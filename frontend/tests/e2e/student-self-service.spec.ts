@@ -14,6 +14,37 @@ test('student can view own feedback history', async ({ page }) => {
   await expect(page.getByText('核心动作仍需要继续练习。')).toBeVisible();
 });
 
+test('student can filter courses, inspect details and book without entering a management page', async ({
+  page,
+}) => {
+  await page.goto('/student/courses');
+  await expect(page.getByRole('heading', { name: '发现课程' })).toBeVisible();
+  await expect(page.getByRole('form', { name: '课程筛选' })).toBeVisible();
+  await expect(page.getByText('流瑜伽基础')).toBeVisible();
+
+  await page.getByRole('button', { name: '查看详情' }).click();
+  await expect(page).toHaveURL(/\/student\/courses\/1$/);
+  await expect(page.getByRole('heading', { name: '课程详情' })).toBeVisible();
+  await expect(page.getByText('演示教练')).toBeVisible();
+  await expect(page.getByText('剩余名额')).toBeVisible();
+
+  await page.getByRole('button', { name: '立即预约' }).click();
+  await page.getByRole('button', { name: '确认预约' }).click();
+  await expect(page.getByText('预约成功，可在“我的日程”查看')).toBeVisible();
+});
+
+test('student schedule and attendance expose only self-service actions', async ({ page }) => {
+  await page.goto('/student/bookings');
+  await expect(page.getByRole('heading', { name: '我的日程' })).toBeVisible();
+  await expect(page.getByRole('button', { name: '自动建档' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: '批量签到' })).toHaveCount(0);
+
+  await page.goto('/student/attendance');
+  await expect(page.getByRole('heading', { name: '我的考勤' })).toBeVisible();
+  await expect(page.getByRole('button', { name: '自动建档' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: '批量签到' })).toHaveCount(0);
+});
+
 test('student report uses the current session identity without a student selector', async ({
   page,
 }) => {

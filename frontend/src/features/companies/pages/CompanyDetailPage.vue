@@ -7,7 +7,12 @@ import {
   updateCompany,
   setCompanyActive,
 } from '@/features/companies/api';
-import type { Company, CompanyWriteInput } from '@/features/companies/model';
+import {
+  canDeleteCompany,
+  canEditCompany,
+  type Company,
+  type CompanyWriteInput,
+} from '@/features/companies/model';
 import { CompanyForm } from '@/features/companies/components';
 import { AppPage, AppLoading, AppError, confirmAction } from '@/app/components';
 import { collectPaginatedItems, getErrorMessage } from '@/shared/api';
@@ -17,7 +22,8 @@ import { useAuthStore } from '@/features/auth';
 const route = useRoute();
 const router = useRouter();
 const auth = useAuthStore();
-const canManage = auth.userRole === 'super_admin';
+const allowCompanyEdit = canEditCompany(auth.userRole);
+const allowCompanyDelete = canDeleteCompany(auth.userRole);
 const company = ref<Company | null>(null);
 const loading = ref(true);
 const error = ref('');
@@ -98,7 +104,7 @@ async function removeCompany() {
     <AppLoading v-if="loading" />
     <AppError v-else-if="error" :message="error" />
     <template v-else-if="company"
-      ><CompanyForm v-if="canManage" :initial="company" :on-submit="handleUpdate" />
+      ><CompanyForm v-if="allowCompanyEdit" :initial="company" :on-submit="handleUpdate" />
       <p v-if="actionError" class="danger" role="alert">{{ actionError }}</p>
       <dl v-else>
         <dt>地址</dt>
@@ -106,11 +112,11 @@ async function removeCompany() {
         <dt>联系人</dt>
         <dd>{{ company.contactPerson }} {{ company.contactPhone }}</dd>
       </dl>
-      <button v-if="canManage" type="button" :disabled="actionBusy" @click="toggleStatus">
+      <button v-if="allowCompanyEdit" type="button" :disabled="actionBusy" @click="toggleStatus">
         {{ company.status === 'active' ? '停用公司' : '启用公司' }}
       </button>
       <button
-        v-if="canManage"
+        v-if="allowCompanyDelete"
         class="danger"
         type="button"
         :disabled="actionBusy"

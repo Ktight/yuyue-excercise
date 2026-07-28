@@ -58,9 +58,7 @@ onMounted(load);
           </ol>
         </AppCard>
         <AppCard>
-          <h3>教练记录</h3>
-          <p>{{ item.trainerNotes || '本节暂无教练记录。' }}</p>
-          <h3>下次重点</h3>
+          <h3>下次练习重点</h3>
           <p>{{ item.nextFocus || '由教练在下一次课程前确认。' }}</p>
           <div class="tags">
             <span v-for="tag in item.improvementTags" :key="tag">{{ tag }}</span>

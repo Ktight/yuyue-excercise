@@ -8,6 +8,15 @@ export const MANAGEMENT_ROLES: readonly UserRole[] = [
   USER_ROLE.COMPANY_ADMIN,
   USER_ROLE.STORE_MANAGER,
 ];
+export const PLATFORM_ADMIN_ROLES: readonly UserRole[] = [USER_ROLE.SUPER_ADMIN];
+export const TENANT_ADMIN_ROLES: readonly UserRole[] = [
+  USER_ROLE.COMPANY_ADMIN,
+  USER_ROLE.STORE_MANAGER,
+];
+export const ORGANIZATION_ADMIN_ROLES: readonly UserRole[] = [
+  USER_ROLE.SUPER_ADMIN,
+  USER_ROLE.COMPANY_ADMIN,
+];
 export const STAFF_ROLES: readonly UserRole[] = [...MANAGEMENT_ROLES, USER_ROLE.TRAINER];
 export const ROLE_LABELS = USER_ROLE_LABELS;
 export const ROLE_HOME: Readonly<Record<UserRole, string>> = {

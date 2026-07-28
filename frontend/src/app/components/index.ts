@@ -19,4 +19,7 @@ export { default as AppImageUploader } from './AppImageUploader.vue';
 export { default as AppFileDropzone } from './AppFileDropzone.vue';
 export { default as AppMediaPreview } from './AppMediaPreview.vue';
 export { default as AppUploadQueue } from './AppUploadQueue.vue';
+export { default as MobileBottomNav } from './MobileBottomNav.vue';
+export { default as AppRouteView } from './AppRouteView.vue';
+export type { MobileNavItem } from './MobileBottomNav.vue';
 export type * from './upload.types';

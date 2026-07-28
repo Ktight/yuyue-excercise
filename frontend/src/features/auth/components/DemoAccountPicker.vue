@@ -110,9 +110,10 @@ header span {
   color: var(--color-text-primary);
   text-align: left;
   cursor: pointer;
-  background: rgb(255 255 255 / 84%);
+  background:
+    linear-gradient(135deg, color-mix(in srgb, var(--demo-accent) 8%, white), transparent 52%),
+    rgb(255 255 255 / 92%);
   border: 1px solid var(--color-border);
-  border-left: 4px solid var(--demo-accent, var(--color-brand));
   border-radius: var(--radius-xl);
   box-shadow: var(--shadow-sm);
   transition:

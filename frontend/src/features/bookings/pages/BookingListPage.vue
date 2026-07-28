@@ -23,6 +23,8 @@ const items = ref<Booking[]>([]),
   total = ref(0);
 const route = useRoute();
 const router = useRouter();
+const studentView = computed(() => route.path.startsWith('/student'));
+const pageTitle = computed(() => (studentView.value ? '我的日程' : '预约记录'));
 const prefix = computed(() =>
   route.path.startsWith('/trainer')
     ? '/trainer'
@@ -81,8 +83,9 @@ async function cancel(id: number) {
 onMounted(load);
 </script>
 <template>
-  <AppPage title="预约记录"
-    ><form class="filters" @submit.prevent="applyFilters">
+  <AppPage :title="pageTitle">
+    <p v-if="studentView" class="intro">查看已预约与已取消课程；课程签到状态请前往“我的考勤”。</p>
+    <form class="filters" @submit.prevent="applyFilters">
       <select v-model="status">
         <option value="">全部预约</option>
         <option value="booked">已预约</option>
@@ -108,6 +111,9 @@ onMounted(load);
   </AppPage>
 </template>
 <style scoped>
+.intro {
+  color: var(--color-text-secondary);
+}
 .filters {
   display: flex;
   gap: var(--space-2);
@@ -116,5 +122,15 @@ onMounted(load);
 .filters select,
 .filters button {
   padding: var(--space-2) var(--space-3);
+}
+@media (max-width: 640px) {
+  .intro,
+  .filters {
+    margin-right: var(--space-4);
+    margin-left: var(--space-4);
+  }
+  .filters select {
+    flex: 1;
+  }
 }
 </style>

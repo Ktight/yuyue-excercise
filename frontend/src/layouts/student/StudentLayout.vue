@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue';
+import { AppRouteView, MobileBottomNav } from '@/app/components';
 import { AccountActions } from '@/layouts/components';
 
 const sidebarOpen = ref(false);
@@ -7,7 +8,7 @@ const sidebarOpen = ref(false);
 const navItems = [
   { label: '首页', key: 'home', to: '/student' },
   { label: '我的课程', key: 'discover', to: '/student/courses' },
-  { label: '预约记录', key: 'courses', to: '/student/bookings' },
+  { label: '我的日程', key: 'courses', to: '/student/bookings' },
   { label: '我的考勤', key: 'schedule', to: '/student/attendance' },
   { label: '训练历史', key: 'history', to: '/student/history' },
   { label: '训练计划', key: 'plans', to: '/student/plans' },
@@ -18,9 +19,11 @@ const navItems = [
 
 const primaryNavItems = [
   { label: '首页', key: 'home', icon: '⌂', to: '/student' },
-  { label: '预约', key: 'bookings', icon: '♙', to: '/student/bookings' },
-  { label: '课程', key: 'courses', icon: '□', to: '/student/courses' },
-  { label: '我的', key: 'profile', icon: '○', to: '/student/profile' },
+  { label: '课程', key: 'courses', icon: '▣', to: '/student/courses' },
+  { label: '日程', key: 'bookings', icon: '♙', to: '/student/bookings' },
+  { label: '记录', key: 'records', icon: '▤', to: '/student/history' },
+  { label: '数据', key: 'data', icon: '▥', to: '/student/reports' },
+  { label: '我的', key: 'profile', icon: '●', to: '/student/profile' },
 ];
 </script>
 
@@ -74,20 +77,10 @@ const primaryNavItems = [
     />
 
     <main class="student-layout__content">
-      <RouterView />
+      <AppRouteView />
     </main>
 
-    <nav class="student-layout__bottom-nav" aria-label="学员端主导航">
-      <RouterLink
-        v-for="item in primaryNavItems"
-        :key="item.key"
-        class="student-layout__bottom-item"
-        :to="item.to"
-      >
-        <span class="student-layout__bottom-icon" aria-hidden="true">{{ item.icon }}</span>
-        <span>{{ item.label }}</span>
-      </RouterLink>
-    </nav>
+    <MobileBottomNav :items="primaryNavItems" aria-label="学员端主导航" />
   </div>
 </template>
 
@@ -96,6 +89,10 @@ const primaryNavItems = [
   display: flex;
   flex-direction: column;
   min-height: 100vh;
+  --mobile-nav-accent: #d7470b;
+  --color-brand: var(--color-primary-500);
+  --color-brand-hover: var(--color-primary-600);
+  --color-brand-light: var(--color-primary-50);
   background: #fbfaf8;
 }
 
@@ -103,7 +100,7 @@ const primaryNavItems = [
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  padding: var(--space-3) var(--space-4);
+  padding: var(--space-4) var(--space-6);
   background: var(--color-surface);
   border-bottom: 1px solid var(--color-border);
   position: sticky;
@@ -153,7 +150,7 @@ const primaryNavItems = [
   font-family: Georgia, 'Noto Serif SC', serif;
   font-size: var(--text-xl);
   font-weight: var(--font-semibold);
-  color: var(--color-primary-600);
+  color: #d7470b;
 }
 
 .student-layout__spacer {
@@ -163,7 +160,8 @@ const primaryNavItems = [
 .student-layout__tabs {
   display: flex;
   gap: 0;
-  padding: 0 var(--space-4);
+  justify-content: center;
+  padding: 0 var(--space-6);
   background: var(--color-surface);
   border-bottom: 1px solid var(--color-border);
   overflow-x: auto;
@@ -234,11 +232,8 @@ const primaryNavItems = [
   width: 100%;
   max-width: var(--content-max-width);
   margin: 0 auto;
-  padding: var(--space-5);
-}
-
-.student-layout__bottom-nav {
-  display: none;
+  padding: var(--space-6);
+  background: radial-gradient(circle at 82% 0, rgba(215, 71, 11, 0.06), transparent 26%), #fbfaf8;
 }
 
 @media (max-width: 640px) {
@@ -267,45 +262,12 @@ const primaryNavItems = [
 
   .student-layout__content {
     max-width: var(--mobile-content-max-width);
-    padding: 0 0 calc(76px + var(--safe-area-inset-bottom));
+    padding: 0 0 calc(64px + var(--safe-area-inset-bottom));
+    background: #fff;
   }
 
-  .student-layout__bottom-nav {
-    position: fixed;
-    right: 0;
-    bottom: 0;
-    left: 0;
-    z-index: var(--z-sticky);
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    padding: var(--space-2) max(var(--space-3), var(--safe-area-inset-right))
-      calc(var(--space-2) + var(--safe-area-inset-bottom))
-      max(var(--space-3), var(--safe-area-inset-left));
-    background: rgba(255, 255, 255, 0.94);
-    border-top: 1px solid var(--color-border-light);
-    backdrop-filter: blur(18px);
-    box-shadow: 0 -8px 24px rgba(62, 43, 28, 0.06);
-  }
-
-  .student-layout__bottom-item {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 2px;
-    padding: var(--space-1);
-    color: var(--color-text-secondary);
-    font-size: var(--text-xs);
-    text-decoration: none;
-  }
-
-  .student-layout__bottom-icon {
-    font-size: var(--text-xl);
-    line-height: 1;
-  }
-
-  .student-layout__bottom-item.router-link-active {
-    color: var(--color-brand);
-    font-weight: var(--font-semibold);
+  .student-layout__topbar {
+    display: none;
   }
 }
 </style>
