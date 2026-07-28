@@ -5,7 +5,7 @@ from types import SimpleNamespace
 
 from django.core.files.storage import Storage
 from django.db.models import Q
-from PIL import UnidentifiedImageError
+from PIL import Image, UnidentifiedImageError
 from rest_framework import serializers, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import NotFound, PermissionDenied
@@ -466,6 +466,7 @@ class FileUploadView(APIView):
             raise serializers.ValidationError(
                 {'file': ['文件扩展名与媒体类型不匹配或不受支持。']}
             )
+        self._validate_file_content(uploaded_file, media_type, extension)
 
         try:
             if media_type == 'image':
@@ -524,6 +525,52 @@ class FileUploadView(APIView):
             },
             status=status.HTTP_201_CREATED,
         )
+
+    @staticmethod
+    def _validate_file_content(uploaded_file, media_type, extension):
+        """Reject files whose actual format does not match their declared type."""
+        if media_type == 'image':
+            expected_formats = {
+                'gif': {'GIF'},
+                'jpeg': {'JPEG'},
+                'jpg': {'JPEG'},
+                'png': {'PNG'},
+                'webp': {'WEBP'},
+            }
+            try:
+                with Image.open(uploaded_file) as image:
+                    image.verify()
+                    image_format = image.format
+            except (OSError, UnidentifiedImageError, ValueError):
+                raise serializers.ValidationError(
+                    {'file': ['无法识别或文件内容已损坏。']}
+                ) from None
+            finally:
+                uploaded_file.seek(0)
+            if image_format not in expected_formats[extension]:
+                raise serializers.ValidationError(
+                    {'file': ['图片实际格式与文件扩展名不匹配。']}
+                )
+            return
+
+        header = uploaded_file.read(16)
+        uploaded_file.seek(0)
+        is_valid_video = (
+            extension in {'mp4', 'mov'}
+            and len(header) >= 8
+            and header[4:8] == b'ftyp'
+        ) or (
+            extension == 'avi'
+            and header.startswith(b'RIFF')
+            and header[8:12] == b'AVI '
+        ) or (
+            extension in {'mkv', 'webm'}
+            and header.startswith(b'\x1aE\xdf\xa3')
+        )
+        if not is_valid_video:
+            raise serializers.ValidationError(
+                {'file': ['无法识别视频格式或文件扩展名不匹配。']}
+            )
 
     @staticmethod
     def _thumbnail_url(request, storage: Storage, saved_name, media_type):

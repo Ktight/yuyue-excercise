@@ -66,7 +66,16 @@ class AttendanceViewSet(ContractResponseMixin, viewsets.ReadOnlyModelViewSet):
         attendance = self.get_object()
         if request.user.role != UserRole.STUDENT:
             self._require_trainer(request.user)
-        attendance = check_in(attendance.id, request.user)
+        attendance = check_in(
+            attendance.id,
+            request.user,
+            company_id=attendance.company_id,
+            student_id=(
+                request.user.id
+                if request.user.role == UserRole.STUDENT
+                else None
+            ),
+        )
         return success_response(data=self.get_serializer(attendance).data)
 
     @action(detail=False, methods=['post'], url_path='batch-check-in')
@@ -86,8 +95,13 @@ class AttendanceViewSet(ContractResponseMixin, viewsets.ReadOnlyModelViewSet):
             raise serializers.ValidationError(
                 {'student_ids': ['必须是非空的正整数数组。']}
             )
-        self._get_schedule(schedule_id, request.user)
-        attendances = batch_check_in(schedule_id, student_ids, request.user)
+        schedule = self._get_schedule(schedule_id, request.user)
+        attendances = batch_check_in(
+            schedule_id,
+            student_ids,
+            request.user,
+            company_id=schedule.company_id,
+        )
         return success_response(
             data={
                 'updated_count': len(attendances),
@@ -99,7 +113,10 @@ class AttendanceViewSet(ContractResponseMixin, viewsets.ReadOnlyModelViewSet):
     def mark_leave(self, request, pk=None):
         self._require_trainer(request.user)
         attendance = self.get_object()
-        attendance = mark_leave(attendance.id)
+        attendance = mark_leave(
+            attendance.id,
+            company_id=attendance.company_id,
+        )
         return success_response(data=self.get_serializer(attendance).data)
 
     @action(detail=False, methods=['post'], url_path='auto-create')

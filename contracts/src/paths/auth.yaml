@@ -12,6 +12,7 @@
       '400': {$ref: '../schemas/common.yaml#/BadRequest'}
       '401': {$ref: '../schemas/common.yaml#/Unauthorized'}
       '403': {$ref: '../schemas/common.yaml#/Forbidden'}
+      '429': {$ref: '../schemas/common.yaml#/RateLimited'}
       '500': {$ref: '../schemas/common.yaml#/ServerError'}
 /api/auth/refresh/:
   post:

@@ -12,6 +12,10 @@ from .models import Attendance
 @transaction.atomic
 def auto_create_attendance_for_schedule(schedule):
     """Create absent attendance rows for every active booking."""
+    schedule = type(schedule).objects.select_for_update().get(
+        pk=schedule.pk,
+        company_id=schedule.company_id,
+    )
     created_count = 0
     bookings = schedule.bookings.filter(status='booked').select_related('student')
     for booking in bookings:
@@ -34,12 +38,14 @@ def _schedule_start(schedule):
 
 
 @transaction.atomic
-def check_in(attendance_id, checked_by):
+def check_in(attendance_id, checked_by, *, company_id, student_id=None):
     """Check in one attendance record using the current project time zone."""
+    queryset = Attendance.objects.select_for_update().select_related('schedule')
+    queryset = queryset.filter(company_id=company_id)
+    if student_id is not None:
+        queryset = queryset.filter(student_id=student_id)
     try:
-        attendance = Attendance.objects.select_for_update().select_related(
-            'schedule'
-        ).get(pk=attendance_id)
+        attendance = queryset.get(pk=attendance_id)
     except Attendance.DoesNotExist:
         raise ResourceNotFound(message='考勤记录不存在。') from None
 
@@ -58,13 +64,18 @@ def check_in(attendance_id, checked_by):
 
 
 @transaction.atomic
-def batch_check_in(schedule_id, student_ids, checked_by):
+def batch_check_in(schedule_id, student_ids, checked_by, *, company_id):
     """Check in the selected students for one schedule atomically."""
     requested_ids = set(student_ids)
     attendances = list(
         Attendance.objects.select_for_update()
         .select_related('schedule')
-        .filter(schedule_id=schedule_id, student_id__in=requested_ids)
+        .filter(
+            schedule_id=schedule_id,
+            student_id__in=requested_ids,
+            company_id=company_id,
+            schedule__company_id=company_id,
+        )
     )
     found_ids = {attendance.student_id for attendance in attendances}
     missing_ids = sorted(requested_ids - found_ids)
@@ -92,10 +103,13 @@ def batch_check_in(schedule_id, student_ids, checked_by):
 
 
 @transaction.atomic
-def mark_leave(attendance_id):
+def mark_leave(attendance_id, *, company_id):
     """Mark one attendance record as leave."""
     try:
-        attendance = Attendance.objects.select_for_update().get(pk=attendance_id)
+        attendance = Attendance.objects.select_for_update().get(
+            pk=attendance_id,
+            company_id=company_id,
+        )
     except Attendance.DoesNotExist:
         raise ResourceNotFound(message='考勤记录不存在。') from None
     attendance.status = AttendanceStatus.LEAVE

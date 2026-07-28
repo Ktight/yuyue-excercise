@@ -13,6 +13,7 @@ RESPONSE_NAMES = (
     'Forbidden',
     'NotFound',
     'Conflict',
+    'RateLimited',
     'ServerError',
 )
 
