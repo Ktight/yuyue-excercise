@@ -3,6 +3,7 @@
 import os
 from datetime import timedelta
 from pathlib import Path
+from urllib.parse import parse_qs, unquote, urlsplit
 
 from django.core.exceptions import ImproperlyConfigured
 
@@ -86,7 +87,61 @@ TEMPLATES = [
 WSGI_APPLICATION = 'config.wsgi.application'
 ASGI_APPLICATION = 'config.asgi.application'
 
-if os.environ.get('DJANGO_DB_ENGINE') == 'sqlite':
+
+def _postgres_database_from_url(database_url):
+    parsed = urlsplit(database_url)
+    if parsed.scheme not in {'postgres', 'postgresql'}:
+        raise ImproperlyConfigured(
+            'DATABASE_URL must use the postgres or postgresql scheme.'
+        )
+
+    database_name = unquote(parsed.path.lstrip('/'))
+    database_user = unquote(parsed.username or '')
+    database_password = unquote(parsed.password or '')
+    database_host = parsed.hostname or ''
+    if not all(
+        (
+            database_name,
+            database_user,
+            database_password,
+            database_host,
+        )
+    ):
+        raise ImproperlyConfigured(
+            'DATABASE_URL must include database, user, password and host.'
+        )
+
+    query = parse_qs(parsed.query)
+    options = {}
+    for option_name in (
+        'sslmode',
+        'application_name',
+        'connect_timeout',
+        'target_session_attrs',
+    ):
+        option_values = query.get(option_name)
+        if option_values:
+            options[option_name] = option_values[-1]
+
+    return {
+        'ENGINE': 'django.db.backends.postgresql',
+        'NAME': database_name,
+        'USER': database_user,
+        'PASSWORD': database_password,
+        'HOST': database_host,
+        'PORT': str(parsed.port or 5432),
+        'CONN_MAX_AGE': int(
+            os.environ.get('POSTGRES_CONN_MAX_AGE', '60')
+        ),
+        'CONN_HEALTH_CHECKS': True,
+        'OPTIONS': options,
+    }
+
+
+database_url = os.environ.get('DATABASE_URL', '').strip()
+if database_url:
+    DATABASES = {'default': _postgres_database_from_url(database_url)}
+elif os.environ.get('DJANGO_DB_ENGINE') == 'sqlite':
     DATABASES = {
         'default': {
             'ENGINE': 'django.db.backends.sqlite3',

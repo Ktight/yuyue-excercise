@@ -43,6 +43,12 @@ class StudentProfile(TenantModelMixin):
 
     class Meta:
         db_table = 'student_profiles'
+        indexes = [
+            models.Index(
+                fields=['company', 'member_card_expire'],
+                name='student_company_expire_idx',
+            ),
+        ]
 
     def __str__(self):
         return f'{self.user.name} - {self.home_store.name}'

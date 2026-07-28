@@ -36,6 +36,12 @@ class Attendance(TenantModelMixin):
 
     class Meta:
         db_table = 'attendances'
+        indexes = [
+            models.Index(
+                fields=['schedule', 'status'],
+                name='attendance_sched_status_idx',
+            ),
+        ]
 
     def __str__(self):
         return f'{self.student.name} - {self.schedule} - {self.status}'

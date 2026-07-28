@@ -109,12 +109,7 @@ class CourseTemplateViewSet(ContractResponseMixin, viewsets.ModelViewSet):
 
 class CourseScheduleViewSet(ContractResponseMixin, viewsets.ModelViewSet):
     http_method_names = ['get', 'post', 'patch', 'delete', 'head', 'options']
-    queryset = CourseSchedule.objects.select_related(
-        'course_template',
-        'trainer',
-        'room',
-        'store',
-    ).all()
+    queryset = CourseSchedule.objects.all()
 
     def get_serializer_class(self):
         if self.action == 'create':
@@ -136,7 +131,12 @@ class CourseScheduleViewSet(ContractResponseMixin, viewsets.ModelViewSet):
         return super().get_throttles()
 
     def get_queryset(self):
-        queryset = super().get_queryset().annotate(
+        queryset = super().get_queryset().select_related(
+            'course_template',
+            'trainer',
+            'room',
+            'store',
+        ).annotate(
             bookings_count=Count(
                 'bookings',
                 filter=Q(bookings__status='booked'),

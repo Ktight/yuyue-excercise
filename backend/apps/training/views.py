@@ -104,14 +104,7 @@ class ClassRecordViewSet(ContractResponseMixin, viewsets.ModelViewSet):
     http_method_names = ['get', 'post', 'patch', 'head', 'options']
     serializer_class = ClassRecordSerializer
     permission_classes = [ClassRecordPermission]
-    queryset = ClassRecord.objects.select_related(
-        'attendance',
-        'schedule',
-        'student',
-        'trainer',
-        'store',
-        'plan',
-    ).prefetch_related('media')
+    queryset = ClassRecord.objects.all()
 
     def get_serializer_class(self):
         if self.action == 'create':
@@ -119,8 +112,16 @@ class ClassRecordViewSet(ContractResponseMixin, viewsets.ModelViewSet):
         return ClassRecordSerializer
 
     def get_queryset(self):
+        optimized_queryset = super().get_queryset().select_related(
+            'attendance',
+            'schedule',
+            'student',
+            'trainer',
+            'store',
+            'plan',
+        ).prefetch_related('media')
         queryset = _tenant_queryset(
-            super().get_queryset(),
+            optimized_queryset,
             self.request.user,
             self.request.query_params.get('company_id'),
         )
