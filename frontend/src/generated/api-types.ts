@@ -848,47 +848,10 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** @description DRAFT：字段、权限边界和关键业务决策需在对应阶段冻结后方可联调。 */
+    /** @description Returns the authenticated student's dashboard only. Upcoming class means the student's earliest future published booking. */
     get: operations['getStudentHome'];
     put?: never;
     post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/api/student/bookings/': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /** @description DRAFT：字段、权限边界和关键业务决策需在对应阶段冻结后方可联调。 */
-    get: operations['getStudentBookings'];
-    put?: never;
-    /** @description DRAFT：字段、权限边界和关键业务决策需在对应阶段冻结后方可联调。 */
-    post: operations['postStudentBookings'];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/api/student/bookings/{booking_id}/cancel/': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        booking_id: number;
-      };
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    /** @description DRAFT：字段、权限边界和关键业务决策需在对应阶段冻结后方可联调。 */
-    post: operations['postStudentBookingsBookingIdCancel'];
     delete?: never;
     options?: never;
     head?: never;
@@ -902,25 +865,8 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** @description DRAFT：字段、权限边界和关键业务决策需在对应阶段冻结后方可联调。 */
+    /** @description Returns a redacted archive for the authenticated student. Health notes, injury history, contraindications and assessment notes/photos are excluded. */
     get: operations['getStudentProfile'];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/api/student/body-assessments/': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /** @description DRAFT：字段、权限边界和关键业务决策需在对应阶段冻结后方可联调。 */
-    get: operations['getStudentBodyAssessments'];
     put?: never;
     post?: never;
     delete?: never;
@@ -936,8 +882,27 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** @description DRAFT：字段、权限边界和关键业务决策需在对应阶段冻结后方可联调。 */
+    /** @description Lists only completed records belonging to the authenticated student and company. Drafts are never visible. */
     get: operations['getStudentClassRecords'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/student/class-records/{record_id}/': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        record_id: number;
+      };
+      cookie?: never;
+    };
+    /** @description Returns one own completed record. Internal trainer notes remain redacted until a student-visible note field exists. */
+    get: operations['getStudentClassRecord'];
     put?: never;
     post?: never;
     delete?: never;
@@ -953,8 +918,27 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** @description DRAFT：字段、权限边界和关键业务决策需在对应阶段冻结后方可联调。 */
+    /** @description Lists plans belonging to the authenticated StudentProfile; no student selector is accepted. */
     get: operations['getStudentTrainingPlans'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/student/training-plans/{plan_id}/': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        plan_id: number;
+      };
+      cookie?: never;
+    };
+    /** @description Returns one plan belonging to the authenticated StudentProfile. Foreign and cross-tenant IDs return 404. */
+    get: operations['getStudentTrainingPlan'];
     put?: never;
     post?: never;
     delete?: never;
@@ -1385,6 +1369,8 @@ export interface components {
       is_active?: boolean;
     };
     ResetPasswordRequest: {
+      /** @description 当前管理员密码，用于执行敏感操作前重新认证 */
+      admin_password: string;
       new_password: string;
     };
     UserListData: {
@@ -2741,6 +2727,164 @@ export interface components {
       message: string;
       data: components['schemas']['BookingListData'];
     };
+    StudentClassRecordSummary: {
+      id: components['schemas']['Id'];
+      /** Format: date */
+      class_date: string;
+      theme: string;
+      trainer_name: string;
+      session_number: number;
+      completion_rating: number | null;
+      improvement_tags: string[];
+      homework: string;
+      has_feedback: boolean;
+    };
+    StudentPose: {
+      name: string;
+      duration_minutes: number;
+      notes: string;
+    };
+    StudentClassMedia: {
+      id: components['schemas']['Id'];
+      /** @enum {string} */
+      media_type: 'image' | 'video';
+      /** Format: uri */
+      file_url: string;
+      thumbnail_url: string;
+      caption: string;
+    };
+    StudentClassRecordDetail: {
+      id: components['schemas']['Id'];
+      /** Format: date */
+      class_date: string;
+      theme: string;
+      trainer_name: string;
+      session_number: number;
+      completion_rating: number | null;
+      improvement_tags: string[];
+      homework: string;
+      has_feedback: boolean;
+      /** @description Reserved for future explicitly student-visible notes. Empty until the data model has a visibility flag; internal trainer notes are never exposed. */
+      trainer_notes: string;
+      next_focus: string;
+      poses: components['schemas']['StudentPose'][];
+      media: components['schemas']['StudentClassMedia'][];
+    };
+    StudentTrainingPlan: {
+      id: components['schemas']['Id'];
+      title: string;
+      trainer_name: string;
+      /** @enum {string} */
+      status: 'active' | 'completed' | 'paused';
+      /** Format: date */
+      start_date: string;
+      /** Format: date */
+      end_date: string;
+      target_frequency_per_week: number;
+      completed_sessions_count: number;
+      progress_percentage: number;
+      goal_description: string;
+      focus_tags: string[];
+    };
+    StudentNextClass: {
+      schedule_id: components['schemas']['Id'];
+      course_name: string;
+      trainer_name: string;
+      room_name: string;
+      /** Format: date-time */
+      start_at: string;
+    };
+    StudentHomeStats: {
+      completed_sessions: number;
+      /** @description Present-or-late booked attendances divided by all non-cancelled booked attendances. */
+      attendance_rate: number;
+      /** @description Consecutive distinct course dates with present-or-late status, stopping at the first missed attendance. */
+      current_streak_days: number;
+      active_plan_count: number;
+    };
+    StudentHome: {
+      /** Format: date-time */
+      generated_at: string;
+      student_name: string;
+      next_class: components['schemas']['StudentNextClass'] | null;
+      stats: components['schemas']['StudentHomeStats'];
+      active_plan: components['schemas']['StudentTrainingPlan'] | null;
+      recent_record: components['schemas']['StudentClassRecordSummary'] | null;
+    };
+    StudentMembership: {
+      type_label: string;
+      /** @enum {string} */
+      status: 'active' | 'expired' | 'frozen';
+      /** Format: date */
+      expires_at: string | null;
+      remaining_sessions: number | null;
+      balance_cents: number | null;
+    };
+    StudentLatestAssessment: {
+      /** Format: date */
+      assessed_at: string;
+      weight_kg: number | null;
+      /** @description Always null until a dedicated model field exists; the API does not infer health data. */
+      body_fat_percentage: number | null;
+      flexibility_score: number | null;
+    };
+    StudentProfileArchive: {
+      student_name: string;
+      phone: string;
+      avatar_url: string | null;
+      store_name: string;
+      trainer_name: string;
+      /** Format: date */
+      joined_at: string;
+      training_goals: string[];
+      membership: components['schemas']['StudentMembership'] | null;
+      latest_assessment: components['schemas']['StudentLatestAssessment'] | null;
+    };
+    StudentClassRecordListData: {
+      items: components['schemas']['StudentClassRecordSummary'][];
+      page: number;
+      page_size: number;
+      total: number;
+    };
+    StudentTrainingPlanListData: {
+      items: components['schemas']['StudentTrainingPlan'][];
+    };
+    StudentHomeSuccessResponse: {
+      /** @enum {string} */
+      code: 'OK';
+      message: string;
+      data: components['schemas']['StudentHome'];
+    };
+    StudentClassRecordListSuccessResponse: {
+      /** @enum {string} */
+      code: 'OK';
+      message: string;
+      data: components['schemas']['StudentClassRecordListData'];
+    };
+    StudentClassRecordSuccessResponse: {
+      /** @enum {string} */
+      code: 'OK';
+      message: string;
+      data: components['schemas']['StudentClassRecordDetail'];
+    };
+    StudentTrainingPlanListSuccessResponse: {
+      /** @enum {string} */
+      code: 'OK';
+      message: string;
+      data: components['schemas']['StudentTrainingPlanListData'];
+    };
+    StudentTrainingPlanSuccessResponse: {
+      /** @enum {string} */
+      code: 'OK';
+      message: string;
+      data: components['schemas']['StudentTrainingPlan'];
+    };
+    StudentProfileArchiveSuccessResponse: {
+      /** @enum {string} */
+      code: 'OK';
+      message: string;
+      data: components['schemas']['StudentProfileArchive'];
+    };
     StudentUser: {
       id: components['schemas']['Id'];
       name: string;
@@ -3049,6 +3193,15 @@ export interface components {
         'application/json': components['schemas']['ErrorResponse'];
       };
     };
+    /** @description 请求频率超过限制，响应包含 Retry-After 头 */
+    RateLimited: {
+      headers: {
+        [name: string]: unknown;
+      };
+      content: {
+        'application/json': components['schemas']['ErrorResponse'];
+      };
+    };
     /** @description 内部错误，不泄露 traceback 或配置 */
     ServerError: {
       headers: {
@@ -3285,6 +3438,7 @@ export interface operations {
       400: components['responses']['BadRequest'];
       401: components['responses']['Unauthorized'];
       403: components['responses']['Forbidden'];
+      429: components['responses']['RateLimited'];
       500: components['responses']['ServerError'];
     };
   };
@@ -5173,109 +5327,18 @@ export interface operations {
     };
     requestBody?: never;
     responses: {
-      /** @description 成功 */
+      /** @description Student home. */
       200: {
         headers: {
           [name: string]: unknown;
         };
         content: {
-          'application/json': components['schemas']['DraftListSuccessResponse'];
+          'application/json': components['schemas']['StudentHomeSuccessResponse'];
         };
       };
-      400: components['responses']['BadRequest'];
       401: components['responses']['Unauthorized'];
       403: components['responses']['Forbidden'];
       404: components['responses']['NotFound'];
-      409: components['responses']['Conflict'];
-      500: components['responses']['ServerError'];
-    };
-  };
-  getStudentBookings: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description 成功 */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['DraftListSuccessResponse'];
-        };
-      };
-      400: components['responses']['BadRequest'];
-      401: components['responses']['Unauthorized'];
-      403: components['responses']['Forbidden'];
-      404: components['responses']['NotFound'];
-      409: components['responses']['Conflict'];
-      500: components['responses']['ServerError'];
-    };
-  };
-  postStudentBookings: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['DraftWriteRequest'];
-      };
-    };
-    responses: {
-      /** @description 成功 */
-      201: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['DraftSuccessResponse'];
-        };
-      };
-      400: components['responses']['BadRequest'];
-      401: components['responses']['Unauthorized'];
-      403: components['responses']['Forbidden'];
-      404: components['responses']['NotFound'];
-      409: components['responses']['Conflict'];
-      500: components['responses']['ServerError'];
-    };
-  };
-  postStudentBookingsBookingIdCancel: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        booking_id: number;
-      };
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['DraftWriteRequest'];
-      };
-    };
-    responses: {
-      /** @description 成功 */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['DraftSuccessResponse'];
-        };
-      };
-      400: components['responses']['BadRequest'];
-      401: components['responses']['Unauthorized'];
-      403: components['responses']['Forbidden'];
-      404: components['responses']['NotFound'];
-      409: components['responses']['Conflict'];
-      500: components['responses']['ServerError'];
     };
   };
   getStudentProfile: {
@@ -5287,73 +5350,71 @@ export interface operations {
     };
     requestBody?: never;
     responses: {
-      /** @description 成功 */
+      /** @description Student profile archive. */
       200: {
         headers: {
           [name: string]: unknown;
         };
         content: {
-          'application/json': components['schemas']['DraftListSuccessResponse'];
+          'application/json': components['schemas']['StudentProfileArchiveSuccessResponse'];
         };
       };
-      400: components['responses']['BadRequest'];
       401: components['responses']['Unauthorized'];
       403: components['responses']['Forbidden'];
       404: components['responses']['NotFound'];
-      409: components['responses']['Conflict'];
-      500: components['responses']['ServerError'];
-    };
-  };
-  getStudentBodyAssessments: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description 成功 */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['DraftListSuccessResponse'];
-        };
-      };
-      400: components['responses']['BadRequest'];
-      401: components['responses']['Unauthorized'];
-      403: components['responses']['Forbidden'];
-      404: components['responses']['NotFound'];
-      409: components['responses']['Conflict'];
-      500: components['responses']['ServerError'];
     };
   };
   getStudentClassRecords: {
     parameters: {
-      query?: never;
+      query?: {
+        page?: components['parameters']['PageParameter'];
+        page_size?: components['parameters']['PageSizeParameter'];
+        date_from?: string;
+        date_to?: string;
+      };
       header?: never;
       path?: never;
       cookie?: never;
     };
     requestBody?: never;
     responses: {
-      /** @description 成功 */
+      /** @description Completed class-record history. */
       200: {
         headers: {
           [name: string]: unknown;
         };
         content: {
-          'application/json': components['schemas']['DraftListSuccessResponse'];
+          'application/json': components['schemas']['StudentClassRecordListSuccessResponse'];
         };
       };
       400: components['responses']['BadRequest'];
       401: components['responses']['Unauthorized'];
       403: components['responses']['Forbidden'];
+    };
+  };
+  getStudentClassRecord: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        record_id: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Student class-record detail. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['StudentClassRecordSuccessResponse'];
+        };
+      };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
       404: components['responses']['NotFound'];
-      409: components['responses']['Conflict'];
-      500: components['responses']['ServerError'];
     };
   };
   getStudentTrainingPlans: {
@@ -5365,21 +5426,43 @@ export interface operations {
     };
     requestBody?: never;
     responses: {
-      /** @description 成功 */
+      /** @description Student training plans. */
       200: {
         headers: {
           [name: string]: unknown;
         };
         content: {
-          'application/json': components['schemas']['DraftListSuccessResponse'];
+          'application/json': components['schemas']['StudentTrainingPlanListSuccessResponse'];
         };
       };
-      400: components['responses']['BadRequest'];
       401: components['responses']['Unauthorized'];
       403: components['responses']['Forbidden'];
       404: components['responses']['NotFound'];
-      409: components['responses']['Conflict'];
-      500: components['responses']['ServerError'];
+    };
+  };
+  getStudentTrainingPlan: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        plan_id: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Student training-plan detail. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['StudentTrainingPlanSuccessResponse'];
+        };
+      };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      404: components['responses']['NotFound'];
     };
   };
   listStudents: {

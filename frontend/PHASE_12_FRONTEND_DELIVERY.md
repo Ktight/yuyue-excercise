@@ -4,13 +4,13 @@
 
 Phase 12 已达到：
 
-`UI_READY / MOCK_READY / FRONTEND_VERIFIED`
+`CONTRACT_READY / API_READY / UI_READY / MOCK_READY / FRONTEND_VERIFIED`
 
 尚未达到：
 
-`REAL_API_INTEGRATED / FULLY_VERIFIED`
+`REAL_API_VERIFIED / FULLY_VERIFIED`
 
-原因是部分学员自助契约仍为 DRAFT，真实多租户账号和错误矩阵尚未联合验收。前端没有为此猜测后端字段。
+官方 Phase 12 提交 `df2db2a` 与 contracts 1.10.0 已合并，类型、适配器、Mock 和测试已经完成正式契约适配。尚未使用真实 student/admin/trainer JWT 完成跨角色、跨学生和空数据矩阵，因此不标记真实 API 验证完成。
 
 ## 已交付范围
 
@@ -30,31 +30,32 @@ Phase 12 已达到：
 
 - 页面只依赖各功能公开 `index.ts` 或稳定 API/ViewModel。
 - 预约、考勤、反馈、报告复用对应领域能力，没有复制训练师端代码。
-- 学员自助草案字段只存在于 `backend-adapters/student-self-service.adapter.ts`。
+- 学员自助 wire 字段只存在于 `backend-adapters/student-self-service.adapter.ts`，并直接引用生成 Schema。
 - Mock 数据只存在于功能 Mock 文件，不写入 Vue 页面。
 - 未修改 `backend/**`、`contracts/openapi.yaml` 或 `contracts/enums.json`。
 
 ## 验证证据
 
-- `npm run check:all`：通过。
+- `npm run check:all`：通过（contracts 1.10.0）。
 - TypeScript、ESLint、Prettier：通过。
-- 模块边界：486 个源文件通过。
-- Vitest：70 个测试文件、200 项测试通过。
-- 生产构建：932 个模块转换成功。
-- Bundle budget：最大 JS 321.0 KiB，总 JS 809.8 KiB，通过。
-- Phase 12 Playwright：5/5 通过。
+- 模块边界：496 个源文件通过。
+- 登录限流、重置密码和学生自助适配器定向测试：25 项通过。
+- Chromium E2E：25/25 通过。
+- 生产构建与 Bundle budget：通过。
 
-## 后端交付后仅需处理的位置
+## 已完成的 contracts 1.10.0 替换
 
 1. `src/backend-adapters/student-self-service.adapter.ts`
 2. 对应功能 `api/` 与 `model/` 的契约 Mapper
 3. 功能自己的 MSW handlers 和契约测试
 
-正常情况下无需修改页面布局和交互流程。待后端冻结后重点确认：
+本次已经确认：
 
-- 学员首页、档案、历史和训练计划专用 Schema；
-- 学员专属预约列表与取消接口；
-- 课程门店展示名称；
-- 反馈资格及不可提交原因；
-- 已分享报告列表、详情、有效期和安全分享权限；
-- 401、403、404、名额已满、会员无效、预约截止、日程冲突和重复预约错误码。
+- 学员首页、档案、历史和训练计划使用 6 个正式自助接口；
+- 已删除草案 `/api/student/bookings/**` 和 `/api/student/body-assessments/`，预约继续复用正式 Bookings/Schedules；
+- 管理员重置密码提交 `admin_password + new_password`；
+- 登录 429 保留 `Retry-After` 并展示倒计时，倒计时期间禁止重复提交；
+- 学员页面不展示固定为空的内部教练备注，不展示固定为 `null` 的体脂率；
+- 柔韧评分按正式 1–10 范围展示，余额继续按分转换为元。
+
+仍需真实 API 联调确认 401、403、404、跨学生、草稿不可见、空状态和日期范围 400。

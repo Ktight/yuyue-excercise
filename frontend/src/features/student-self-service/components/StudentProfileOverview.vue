@@ -60,12 +60,14 @@ const membershipTypes = { active: 'success', expired: 'default', frozen: 'warnin
               <dd>{{ profile.latestAssessment.weightKg ?? '—' }} kg</dd>
             </div>
             <div>
-              <dt>体脂率</dt>
-              <dd>{{ profile.latestAssessment.bodyFatPercentage ?? '—' }}%</dd>
-            </div>
-            <div>
               <dt>柔韧评分</dt>
-              <dd>{{ profile.latestAssessment.flexibilityScore ?? '—' }}</dd>
+              <dd>
+                {{
+                  profile.latestAssessment.flexibilityScore === null
+                    ? '—'
+                    : `${profile.latestAssessment.flexibilityScore}/10`
+                }}
+              </dd>
             </div>
           </dl>
         </template>

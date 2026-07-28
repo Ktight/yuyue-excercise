@@ -25,8 +25,11 @@ export function errorInterceptor(error: AxiosError<unknown>): Promise<never> {
     const message = data?.message ?? httpStatusToMessage(status);
     const fieldErrors = data?.errors ?? {};
     const requestId = data?.request_id;
+    const retryAfterSeconds = parseRetryAfter(error.response.headers['retry-after']);
 
-    return Promise.reject(new ApiError(status, code, message, fieldErrors, requestId));
+    return Promise.reject(
+      new ApiError(status, code, message, fieldErrors, requestId, retryAfterSeconds),
+    );
   }
 
   // 请求已发送但没有响应（网络错误、超时、CORS）
@@ -41,6 +44,15 @@ export function errorInterceptor(error: AxiosError<unknown>): Promise<never> {
 
   // 请求配置阶段就失败了
   return Promise.reject(new NetworkError('请求配置错误', error));
+}
+
+function parseRetryAfter(value: unknown): number | undefined {
+  if (typeof value !== 'string' && typeof value !== 'number') return undefined;
+  const seconds = Number(value);
+  if (Number.isFinite(seconds)) return Math.max(0, Math.ceil(seconds));
+  const retryAt = Date.parse(String(value));
+  if (Number.isNaN(retryAt)) return undefined;
+  return Math.max(0, Math.ceil((retryAt - Date.now()) / 1000));
 }
 
 /** HTTP 状态码 → 默认错误码 */

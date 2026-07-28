@@ -1,7 +1,7 @@
 # 前端—后端最终替换总台账
 
 更新日期：2026-07-28
-契约基线：contracts 1.9.1
+契约基线：contracts 1.10.0（Phase 12 `df2db2a`）
 
 Phase 12 及全项目后端缺口的逐路径核对、GitHub 缓存基线和后端回传模板见
 `PHASE_12_BACKEND_HANDOFF.md`。
@@ -37,14 +37,14 @@ Phase 12 及全项目后端缺口的逐路径核对、GitHub 缓存基线和后�
 | 管理看板 | `dashboard.adapter.ts` | `features/dashboard/mocks` | 三类管理角色、租户/门店范围、上海时区和统计口径 |
 | 提醒中心 | `reminders.adapter.ts` | `features/reminders/mocks` | 分页、仅未读、单向动作、404 隔离和站内路径白名单 |
 
-## 等待后端冻结后只替换适配层的模块
+## Phase 12 已完成替换及仍待冻结的模块
 
 | 编号 | 能力 | 当前前端位置 | 后端必须交付 | 交付后的修改 |
 |---|---|---|---|---|
-| BE-FE-18 | 学员聚合首页 | `student-self-service.adapter.ts`、`StudentSelfHomePage.vue`、稳定 ViewModel 与 Mock 已完成 | `/student/home/` 正式 Schema、空状态、推荐规则、统计口径和时区 | 只替换 self-service adapter、Mock 与测试；首页组件不改 |
-| BE-FE-19 | 学员训练历史 | 列表、日期筛选、分页、详情、体式、作业、反馈入口和媒体空状态已完成 | `/student/class-records/` 正式列表/详情、分页、排序、反馈关联和媒体可见范围 | 替换 self-service adapter 的 history/record 映射；页面不复用管理权限 |
-| BE-FE-20 | 学员训练计划 | 列表、状态筛选、进度卡和只读详情已完成 | `/student/training-plans/` 正式列表/详情、进度口径和状态可见范围 | 替换 self-service adapter 的 plan 映射；页面保持只读 |
-| BE-FE-21 | 学员完整档案 | `/student/profile` 的身份、门店、主教练、会员、目标和最近体测页面已完成 | `/student/profile/` 正式 Schema、会员单位、体测范围与字段隐私 | 替换 self-service adapter 的 profile 映射；不把档案字段写进认证 Profile |
+| BE-FE-18 | 学员聚合首页 | `student-self-service.adapter.ts`、`StudentSelfHomePage.vue`、稳定 ViewModel 与 Mock 已完成 | contracts 1.10.0 已冻结并生成 | 已替换正式 Schema、Mock 与测试；待真实 student JWT 联调 |
+| BE-FE-19 | 学员训练历史 | 列表、日期筛选、分页、详情、体式、作业、反馈入口和媒体空状态已完成 | contracts 1.10.0 已冻结并生成 | 已替换正式列表/详情映射并执行隐私裁剪；待跨学生 404 与草稿不可见联调 |
+| BE-FE-20 | 学员训练计划 | 列表、状态筛选、进度卡和只读详情已完成 | contracts 1.10.0 已冻结并生成 | 已替换正式计划映射；待真实账号空状态与跨学生 404 联调 |
+| BE-FE-21 | 学员完整档案 | `/student/profile` 的身份、门店、主教练、会员、目标和最近体测页面已完成 | contracts 1.10.0 已冻结并生成 | 已确认余额单位、体测范围和字段隐私；待真实 student JWT 联调 |
 | BE-FE-22 | 批量课堂记录部分失败 | 当前正式契约为原子批量操作 | 若产品要求部分成功，提供失败项 `student_id/code/message/retryable` 结构和重试请求 | 扩展 batch result/adapter 后再显示定向重试；当前不伪造 |
 | BE-FE-23 | 媒体/图片上传 | `AppImageUploader`、`ClassMediaPanel` | 上传凭证、MIME/大小、缩略图、病毒扫描、删除与保留规则 | 实现上传 service 并注入组件；业务页面不直接上传 |
 | BE-FE-24 | 报告保存/分享/后端导出 | 当前仅实时预览与浏览器打印 | 若后续支持，冻结保存、发布、导出任务和分享链接生命周期 | 新增 report delivery adapter；当前禁用入口保持不变 |

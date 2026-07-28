@@ -13,6 +13,8 @@ export class ApiError extends Error {
   readonly fieldErrors: Record<string, string[]>;
   /** 请求追踪 ID */
   readonly requestId?: string;
+  /** 服务端建议的重试等待秒数，主要用于 429。 */
+  readonly retryAfterSeconds?: number;
 
   constructor(
     httpStatus: number,
@@ -20,6 +22,7 @@ export class ApiError extends Error {
     message: string,
     fieldErrors: Record<string, string[]> = {},
     requestId?: string,
+    retryAfterSeconds?: number,
   ) {
     super(message);
     this.name = 'ApiError';
@@ -27,6 +30,7 @@ export class ApiError extends Error {
     this.code = code;
     this.fieldErrors = fieldErrors;
     this.requestId = requestId;
+    this.retryAfterSeconds = retryAfterSeconds;
   }
 
   /** 是否为认证失败（401） */

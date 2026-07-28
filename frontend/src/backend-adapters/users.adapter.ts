@@ -65,5 +65,9 @@ export async function resetUserPassword(
   id: number,
   dto: UserResetPasswordRequestDto,
 ): Promise<void> {
-  await httpClient.post(`/users/${id}/reset-password/`, { new_password: dto.newPassword });
+  const body = {
+    admin_password: dto.adminPassword,
+    new_password: dto.newPassword,
+  } satisfies Schemas['ResetPasswordRequest'];
+  await httpClient.post(`/users/${id}/reset-password/`, body);
 }

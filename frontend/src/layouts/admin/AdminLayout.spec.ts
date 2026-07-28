@@ -38,7 +38,7 @@ describe('AdminLayout', () => {
 
   it('renders navigation items', () => {
     const wrapper = mount(AdminLayout, { global });
-    expect(wrapper.text()).toContain('用户管理');
+    expect(wrapper.text()).toContain('用户治理');
     expect(wrapper.text()).toContain('数据看板');
   });
 

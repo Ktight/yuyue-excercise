@@ -2,14 +2,21 @@
 import { ref } from 'vue';
 import { getErrorMessage } from '@/shared/api';
 import { confirmAction } from '@/app/components';
-const props = defineProps<{ onSubmit: (password: string) => Promise<void> }>();
-const password = ref(''),
+const props = defineProps<{
+  onSubmit: (adminPassword: string, newPassword: string) => Promise<void>;
+}>();
+const adminPassword = ref(''),
+  password = ref(''),
   confirmation = ref(''),
   saving = ref(false),
   error = ref(''),
   completed = ref(false);
 async function submit() {
   completed.value = false;
+  if (!adminPassword.value) {
+    error.value = '请输入当前管理员密码';
+    return;
+  }
   if (password.value.length < 8) {
     error.value = '新密码至少 8 位';
     return;
@@ -30,7 +37,8 @@ async function submit() {
   saving.value = true;
   error.value = '';
   try {
-    await props.onSubmit(password.value);
+    await props.onSubmit(adminPassword.value, password.value);
+    adminPassword.value = '';
     password.value = '';
     confirmation.value = '';
     completed.value = true;
@@ -44,7 +52,14 @@ async function submit() {
 <template>
   <form class="reset-form" @submit.prevent="submit">
     <h2>重置登录密码</h2>
-    <p>设置临时密码后，请通过安全渠道单独告知用户。</p>
+    <p>该操作需要验证当前管理员密码；临时密码请通过安全渠道单独告知用户。</p>
+    <label
+      >当前管理员密码<input
+        v-model="adminPassword"
+        type="password"
+        autocomplete="current-password"
+        required
+    /></label>
     <label>新密码<input v-model="password" type="password" minlength="8" required /></label>
     <label>再次输入<input v-model="confirmation" type="password" minlength="8" required /></label>
     <p v-if="completed" role="status">密码已重置。</p>

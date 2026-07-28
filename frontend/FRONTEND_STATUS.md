@@ -1,5 +1,19 @@
 # 瑜悦练前端工作状态
 
+## Phase 12 contracts 1.10.0 前端适配（2026-07-28）
+
+当前状态：`CONTRACT_READY / API_READY / UI_READY / MOCK_READY / FRONTEND_VERIFIED / REAL_API_NOT_VERIFIED`。
+
+- 合并官方 Phase 12 提交 `df2db2a`，以 contracts 1.10.0 重新生成 OpenAPI 类型；
+- 学员首页、本人档案、课时历史/详情和训练计划列表/详情已由适配器直接引用正式生成 Schema；
+- 删除契约中的学员预约与体测草案后，前端继续复用正式 Bookings/Schedules，不保留废弃调用；
+- 管理员重置下属密码新增当前管理员密码输入，适配器提交 `admin_password + new_password`；
+- API 错误保留 `Retry-After`，登录发生 429 时展示倒计时并禁止重复提交；
+- 学员端 Mock 与 UI 不再显示伪造体脂率，柔韧评分使用 1–10，内部教练备注固定为空且页面不展示；
+- `check:all` 通过：496 个源文件模块边界、全部单元测试、生产构建及包体门禁通过；
+- Chromium E2E 25/25 通过；旧测试中“超级管理员创建学员”的职责假设已改为公司管理员；
+- 尚未执行真实 JWT、跨学生 404、草稿不可见、空状态和日期范围 400 联调，因此不标记 `REAL_API_VERIFIED`。
+
 ## 五角色与移动端 Impeccable 设计审计（2026-07-28）
 
 当前状态：`UI_AUDITED / ROLE_DIFFERENTIATED / RESPONSIVE_BROWSER_CHECKED / MOCK_VERIFIED / NOT_INTEGRATED`。

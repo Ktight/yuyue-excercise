@@ -33,8 +33,8 @@ async function save(value: UserUpdateRequestDto) {
   user.value = await updateUser(userId.value, value);
   notice.value = '用户资料已保存';
 }
-async function resetPassword(password: string) {
-  await resetUserPassword(userId.value, { newPassword: password });
+async function resetPassword(adminPassword: string, newPassword: string) {
+  await resetUserPassword(userId.value, { adminPassword, newPassword });
 }
 async function toggleAccountStatus(isActive: boolean) {
   user.value = await updateUser(userId.value, { isActive });

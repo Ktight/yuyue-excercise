@@ -14,7 +14,7 @@ test('company administrator stays inside the assigned company', async ({ page })
   await page.getByRole('link', { name: '公司资料' }).click();
   await expect(page).toHaveURL(/\/admin\/companies\/1$/);
 
-  await page.getByRole('link', { name: '门店管理' }).click();
+  await page.getByRole('link', { name: '门店管理', exact: true }).click();
   await expect(page.getByText('示范门店 A')).toBeVisible();
   await expect(page.getByText('示范门店 B')).toHaveCount(0);
 

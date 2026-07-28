@@ -1,3 +1,4 @@
+import type { components } from '@/generated/api-types';
 import { httpClient } from '@/shared/api';
 import type {
   StudentClassRecordDetail,
@@ -5,92 +6,16 @@ import type {
   StudentHistoryQuery,
   StudentHistoryResult,
   StudentHomeSummary,
-  StudentPlanStatus,
   StudentPlanSummary,
   StudentProfileArchive,
 } from '@/features/student-self-service/model';
 
-type DraftRecord = {
-  id: number;
-  class_date: string;
-  theme: string;
-  trainer_name: string;
-  session_number: number;
-  completion_rating: number | null;
-  improvement_tags: string[];
-  homework: string;
-  has_feedback: boolean;
-};
-
-type DraftPlan = {
-  id: number;
-  title: string;
-  trainer_name: string;
-  status: StudentPlanStatus;
-  start_date: string;
-  end_date: string;
-  target_frequency_per_week: number;
-  completed_sessions_count: number;
-  progress_percentage: number;
-  goal_description: string;
-  focus_tags: string[];
-};
-
-interface DraftHomePayload {
-  generated_at: string;
-  student_name: string;
-  next_class: {
-    schedule_id: number;
-    course_name: string;
-    trainer_name: string;
-    room_name: string;
-    start_at: string;
-  } | null;
-  stats: {
-    completed_sessions: number;
-    attendance_rate: number;
-    current_streak_days: number;
-    active_plan_count: number;
-  };
-  active_plan: DraftPlan | null;
-  recent_record: DraftRecord | null;
-}
-
-interface DraftRecordDetailPayload extends DraftRecord {
-  trainer_notes: string;
-  next_focus: string;
-  poses: Array<{ name: string; duration_minutes: number; notes: string }>;
-  media: Array<{
-    id: number;
-    media_type: 'image' | 'video';
-    file_url: string;
-    thumbnail_url: string;
-    caption: string;
-  }>;
-}
-
-interface DraftProfilePayload {
-  student_name: string;
-  phone: string;
-  avatar_url: string | null;
-  store_name: string;
-  trainer_name: string;
-  joined_at: string;
-  training_goals: string[];
-  membership: {
-    type_label: string;
-    status: 'active' | 'expired' | 'frozen';
-    expires_at: string | null;
-    remaining_sessions: number | null;
-    balance_cents: number | null;
-  } | null;
-  latest_assessment: {
-    assessed_at: string;
-    weight_kg: number | null;
-    body_fat_percentage: number | null;
-    flexibility_score: number | null;
-  } | null;
-}
+type Schemas = components['schemas'];
+type ContractRecord = Schemas['StudentClassRecordSummary'];
+type ContractRecordDetail = Schemas['StudentClassRecordDetail'];
+type ContractPlan = Schemas['StudentTrainingPlan'];
+type ContractHome = Schemas['StudentHome'];
+type ContractProfile = Schemas['StudentProfileArchive'];
 
 function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
@@ -103,7 +28,7 @@ function assertDraftPayload<T>(value: unknown, requiredKeys: string[], name: str
   return value as T;
 }
 
-function mapRecord(value: DraftRecord): StudentClassRecordSummary {
+function mapRecord(value: ContractRecord): StudentClassRecordSummary {
   return {
     id: value.id,
     classDate: value.class_date,
@@ -117,7 +42,7 @@ function mapRecord(value: DraftRecord): StudentClassRecordSummary {
   };
 }
 
-function mapPlan(value: DraftPlan): StudentPlanSummary {
+function mapPlan(value: ContractPlan): StudentPlanSummary {
   return {
     id: value.id,
     title: value.title,
@@ -135,7 +60,7 @@ function mapPlan(value: DraftPlan): StudentPlanSummary {
 
 export async function fetchStudentHome(): Promise<StudentHomeSummary> {
   const response = await httpClient.get<{ data: unknown }>('/student/home/');
-  const value = assertDraftPayload<DraftHomePayload>(
+  const value = assertDraftPayload<ContractHome>(
     response.data.data,
     ['generated_at', 'student_name', 'stats'],
     'STUDENT_HOME',
@@ -173,7 +98,7 @@ export async function fetchStudentHistory(
     },
   });
   const value = assertDraftPayload<{
-    items: DraftRecord[];
+    items: ContractRecord[];
     page: number;
     page_size: number;
     total: number;
@@ -189,7 +114,7 @@ export async function fetchStudentHistory(
 
 export async function fetchStudentRecord(id: number): Promise<StudentClassRecordDetail> {
   const response = await httpClient.get<{ data: unknown }>(`/student/class-records/${id}/`);
-  const value = assertDraftPayload<DraftRecordDetailPayload>(
+  const value = assertDraftPayload<ContractRecordDetail>(
     response.data.data,
     ['id', 'class_date', 'theme', 'poses', 'media'],
     'STUDENT_RECORD',
@@ -215,7 +140,7 @@ export async function fetchStudentRecord(id: number): Promise<StudentClassRecord
 
 export async function fetchStudentPlans(): Promise<StudentPlanSummary[]> {
   const response = await httpClient.get<{ data: unknown }>('/student/training-plans/');
-  const value = assertDraftPayload<{ items: DraftPlan[] }>(
+  const value = assertDraftPayload<Schemas['StudentTrainingPlanListData']>(
     response.data.data,
     ['items'],
     'STUDENT_PLANS',
@@ -226,7 +151,7 @@ export async function fetchStudentPlans(): Promise<StudentPlanSummary[]> {
 
 export async function fetchStudentPlan(id: number): Promise<StudentPlanSummary> {
   const response = await httpClient.get<{ data: unknown }>(`/student/training-plans/${id}/`);
-  const value = assertDraftPayload<DraftPlan>(
+  const value = assertDraftPayload<ContractPlan>(
     response.data.data,
     ['id', 'title', 'status', 'progress_percentage'],
     'STUDENT_PLAN',
@@ -236,7 +161,7 @@ export async function fetchStudentPlan(id: number): Promise<StudentPlanSummary> 
 
 export async function fetchStudentProfileArchive(): Promise<StudentProfileArchive> {
   const response = await httpClient.get<{ data: unknown }>('/student/profile/');
-  const value = assertDraftPayload<DraftProfilePayload>(
+  const value = assertDraftPayload<ContractProfile>(
     response.data.data,
     ['student_name', 'phone', 'training_goals'],
     'STUDENT_PROFILE',
