@@ -13,6 +13,10 @@ from .base import *  # noqa: F403
 
 DEBUG = True
 ALLOWED_HOSTS = ['localhost', '127.0.0.1', 'testserver']
+MEDIA_PUBLIC_BASE_URL = os.environ.get(
+    'DJANGO_MEDIA_PUBLIC_BASE_URL',
+    'http://localhost:8000',
+).strip()
 CORS_ALLOWED_ORIGINS = [
     'http://localhost:5173',
     'http://127.0.0.1:5173',

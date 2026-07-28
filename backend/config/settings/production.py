@@ -1,6 +1,7 @@
 """Fail-closed settings for production ASGI and WSGI deployments."""
 
 import os
+from urllib.parse import urlsplit
 
 from django.core.exceptions import ImproperlyConfigured
 
@@ -33,6 +34,17 @@ SIMPLE_JWT = {
 
 CORS_ALLOWED_ORIGINS = _csv_setting('DJANGO_CORS_ALLOWED_ORIGINS')
 CSRF_TRUSTED_ORIGINS = _csv_setting('DJANGO_CSRF_TRUSTED_ORIGINS')
+MEDIA_PUBLIC_BASE_URL = _required_setting('DJANGO_MEDIA_PUBLIC_BASE_URL')
+media_public_url = urlsplit(MEDIA_PUBLIC_BASE_URL)
+if (
+    media_public_url.scheme != 'https'
+    or not media_public_url.netloc
+    or media_public_url.username
+    or media_public_url.password
+):
+    raise ImproperlyConfigured(
+        'DJANGO_MEDIA_PUBLIC_BASE_URL must be an HTTPS URL without credentials.'
+    )
 
 DATABASES = {
     'default': {
@@ -68,6 +80,10 @@ SESSION_COOKIE_SECURE = True
 CSRF_COOKIE_SECURE = True
 SECURE_HSTS_SECONDS = 31_536_000
 SECURE_HSTS_INCLUDE_SUBDOMAINS = True
-SECURE_HSTS_PRELOAD = True
+SECURE_HSTS_PRELOAD = os.environ.get(
+    'DJANGO_SECURE_HSTS_PRELOAD',
+    '',
+).strip().lower() in {'1', 'true', 'yes', 'on'}
 SECURE_CONTENT_TYPE_NOSNIFF = True
+SECURE_REFERRER_POLICY = 'same-origin'
 X_FRAME_OPTIONS = 'DENY'

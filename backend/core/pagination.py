@@ -13,6 +13,7 @@ class ContractPageNumberPagination(BasePagination):
     page_size_query_param = 'page_size'
     page_size = 20
     max_page_size = 100
+    max_page_number = 1000
 
     def paginate_queryset(self, queryset, request, view=None):
         self.request = request
@@ -24,6 +25,10 @@ class ContractPageNumberPagination(BasePagination):
             request.query_params.get(self.page_size_query_param, self.page_size),
             self.page_size_query_param,
         )
+        if self.page_number > self.max_page_number:
+            raise ValidationError(
+                {self.page_query_param: [f'不得大于 {self.max_page_number}。']}
+            )
         if self.current_page_size > self.max_page_size:
             raise ValidationError(
                 {self.page_size_query_param: [f'不得大于 {self.max_page_size}。']}

@@ -2,7 +2,7 @@
 
 > 复核日期：2026-07-28
 > 当前代码基线：`4bd342e`（已与 `origin/main` 对齐后叠加本轮修改）
-> 契约版本：`1.10.0`
+> 契约版本：`1.10.1`
 > 产物位置：全部位于 `D:\yuyue`
 
 ## 1. 本轮结论
@@ -77,7 +77,7 @@ Phase 12 学生自助不再是草案：已实现前端实际调用的 6 个只�
 
 ## 5. 验证证据
 
-- 完整后端测试：`71 passed in 42.80s`
+- 完整后端测试：`77 passed in 46.22s`
 - 学生自助专项：`3 passed`
 - Django production deploy check：0 issues
 - `makemigrations --check --dry-run`：No changes detected
@@ -126,3 +126,13 @@ Phase 12 学生自助不再是草案：已实现前端实际调用的 6 个只�
 3. 在 PostgreSQL 环境执行并发预约/考勤压力测试；SQLite 单机测试不能证明生产锁语义。
 4. 若要向学生展示教练评语，先新增独立的 `student_visible_notes` 或可见性标志和数据迁移，禁止直接暴露现有内部备注。
 5. 生产部署补充 Redis 限流缓存、网关/WAF、媒体恶意软件扫描、密钥轮换和备份恢复演练。
+
+## 8. 2026-07-28 安全审计增量
+
+针对 `backend/security_audit_report.md` 的 20 项复核已完成，确认问题已通过
+契约 `1.10.1` 修复。新增控制包括登录时序缓解、敏感操作和预约限流、请求体
+内存上限、最大页码、可信媒体公共基址、图片像素限制、租户门店转换校验、
+控制台安全日志、HSTS preload 显式开关及手机号缓存键 HMAC。
+
+完整逐项结论、未采纳建议的风险理由和生产环境变量见
+`backend/PHASE_12_SECURITY_AUDIT_REMEDIATION.md`。

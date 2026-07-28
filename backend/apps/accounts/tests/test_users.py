@@ -82,6 +82,12 @@ class UserManagementAPITests(APITestCase):
         self.assertEqual(response.data['data']['total'], 1)
         self.assertEqual(response.data['data']['items'][0]['id'], self.same_company.id)
 
+    def test_list_rejects_excessive_page_number(self):
+        self.authenticate(self.company_admin)
+        response = self.client.get('/api/users/?page=1001')
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.data['errors']['page'], ['不得大于 1000。'])
+
     def test_non_admin_roles_are_forbidden(self):
         for index, role in enumerate(
             [UserRole.STORE_MANAGER, UserRole.TRAINER, UserRole.STUDENT], start=4
@@ -242,6 +248,23 @@ class UserManagementAPITests(APITestCase):
         response = self.client.get('/api/users/?ordering=-id')
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.data['data']['total'], User.objects.count())
+
+    def test_super_admin_cannot_assign_store_from_another_tenant(self):
+        super_admin = self.make_user('13900000009', UserRole.SUPER_ADMIN)
+        self.authenticate(super_admin)
+        response = self.client.patch(
+            f'/api/users/{self.same_company.id}/',
+            {
+                'role': UserRole.STORE_MANAGER,
+                'store_id': self.other_store.id,
+            },
+            format='json',
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertIn('store_id', response.data['errors'])
+        self.same_company.refresh_from_db()
+        self.assertEqual(self.same_company.company_id, self.company.id)
+        self.assertIsNone(self.same_company.store_id)
 
     def test_company_admin_can_reset_managed_users_password(self):
         RefreshToken.for_user(self.same_company)

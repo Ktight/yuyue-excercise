@@ -4,7 +4,7 @@
 > Git 分支：`codex/contracts-phase-11`
 > 后端基线：`4bd342e` + Phase 12 安全与学生自助提交
 > OpenAPI：`contracts/openapi.yaml`
-> 契约版本：`1.10.0`
+> 契约版本：`1.10.1`
 > 模块状态：`student_self_service = CONTRACT_READY / API_READY`
 
 ## 1. 本次可联调范围
@@ -125,7 +125,7 @@ npm run test:e2e -- --project=chromium
 
 ## 8. 后端验收证据
 
-- 后端：71 tests passed
+- 后端：77 tests passed
 - Django production deploy check：0 issues
 - OpenAPI：66 paths / 103 operations / 268 examples
 - Python 与 npm 生产依赖漏洞：0 known vulnerabilities
@@ -133,3 +133,18 @@ npm run test:e2e -- --project=chromium
 - 前端只读验证：177 unit tests、18 Chromium E2E、生产构建与 bundle budget 全部通过
 
 详细安全与合规边界见 `backend/PHASE_12_BACKEND_SECURITY_REVIEW.md`。
+
+## 9. 安全补丁 1.10.1 增量
+
+本轮安全整改不修改现有成功响应结构或字段类型。前端只需补充以下通用处理：
+
+- Token 刷新、退出、修改密码、管理员重置密码、预约和取消可能返回
+  `429 / RATE_LIMITED`；应读取 `Retry-After`，禁用重复提交并提示稍后重试。
+- 所有标准列表页和训练计划的 `linked_records_page` 最大为 1000；超过上限
+  返回 `400 / VALIDATION_ERROR`。
+- 上传成功返回的 `file_url` 与 `thumbnail_url` 改由可信媒体域名生成，不再
+  随请求 Host 改变；字段名称和 URL 类型保持不变。
+- 前端无需修改手机号冲突、登录失败、权限失败等既有业务码映射。
+
+详细处置见
+`backend/PHASE_12_SECURITY_AUDIT_REMEDIATION.md`。
