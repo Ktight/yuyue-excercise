@@ -3,6 +3,7 @@ import { onMounted, ref } from 'vue';
 import { AppError, AppLoading, AppPage } from '@/app/components';
 import { getProfile, updateProfile } from '@/features/auth/api';
 import type { UserProfile } from '@/features/auth/model';
+import { ProfileSessionActions } from '@/features/auth/components';
 import { publishSession } from '@/shared/session';
 const profile = ref<UserProfile | null>(null),
   name = ref(''),
@@ -59,8 +60,9 @@ onMounted(load);
       <p v-if="notice" role="status">{{ notice }}</p>
       <p v-if="error" role="alert">{{ error }}</p>
       <button :disabled="saving">{{ saving ? '保存中…' : '保存资料' }}</button>
-    </form></AppPage
-  >
+    </form>
+    <ProfileSessionActions v-if="profile" class="profile-session-actions" />
+  </AppPage>
 </template>
 <style scoped>
 .profile-form {
@@ -77,6 +79,7 @@ label {
 }
 input,
 button {
+  min-height: var(--mobile-control-height);
   padding: var(--space-3);
 }
 button {
@@ -84,5 +87,9 @@ button {
   background: var(--color-brand);
   border: 0;
   border-radius: var(--radius-button);
+}
+.profile-session-actions {
+  max-width: 600px;
+  margin-top: var(--space-5);
 }
 </style>

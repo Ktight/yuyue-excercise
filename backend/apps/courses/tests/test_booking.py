@@ -200,6 +200,25 @@ def test_duplicate_booking_is_blocked(
     ).count() == 1
 
 
+def test_booking_detail_cannot_be_hard_deleted(
+    api_client,
+    student_user,
+    schedule,
+):
+    assert _book(api_client, student_user, schedule).status_code == 201
+    booking = CourseBooking.objects.get(
+        schedule=schedule,
+        student=student_user,
+    )
+
+    response = api_client.delete(f'/api/bookings/{booking.id}/')
+
+    assert response.status_code == 405
+    assert CourseBooking.objects.filter(pk=booking.id).exists()
+    student_user.student_profile.refresh_from_db()
+    assert student_user.student_profile.member_card_balance == 9
+
+
 def test_overlapping_booking_is_blocked(
     api_client,
     student_user,

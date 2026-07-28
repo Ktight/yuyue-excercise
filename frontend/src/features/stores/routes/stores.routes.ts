@@ -4,7 +4,7 @@ export const storesRoutes: RouteRecordRaw[] = [
   {
     path: '/admin/stores',
     component: () => import('@/features/stores/pages/StoreListPage.vue'),
-    meta: { roles: MANAGEMENT_ROLES },
+    meta: { roles: ['super_admin', 'company_admin'] },
   },
   {
     path: '/admin/stores/new',
@@ -15,6 +15,6 @@ export const storesRoutes: RouteRecordRaw[] = [
     path: '/admin/stores/:id',
     name: 'store-detail',
     component: () => import('@/features/stores/pages/StoreDetailPage.vue'),
-    meta: { roles: MANAGEMENT_ROLES },
+    meta: { roles: MANAGEMENT_ROLES, resourceScope: 'own-store' },
   },
 ];

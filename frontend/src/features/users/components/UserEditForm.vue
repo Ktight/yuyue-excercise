@@ -20,7 +20,6 @@ const form = reactive({
   name: props.user.name,
   role: props.user.role,
   storeId: props.user.storeId,
-  isActive: props.user.isActive,
 });
 const { runGuardedSubmit } = useUnsavedChangesGuard({ source: () => form });
 const storeRoles: UserRole[] = ['store_manager', 'trainer'];
@@ -45,7 +44,6 @@ async function submit() {
         name: form.name.trim(),
         role: form.role,
         storeId: storeRoles.includes(form.role) ? form.storeId : null,
-        isActive: form.isActive,
       }),
     );
   } catch (cause) {
@@ -73,9 +71,6 @@ async function submit() {
       :stores="stores"
       :disabled="saving"
     />
-    <label class="user-edit__switch"
-      ><input v-model="form.isActive" type="checkbox" :disabled="saving" />允许该用户登录</label
-    >
     <p v-if="error" role="alert">{{ error }}</p>
     <button class="user-edit__submit" :disabled="saving">
       {{ saving ? '保存中…' : '保存用户资料' }}

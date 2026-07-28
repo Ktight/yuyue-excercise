@@ -26,6 +26,11 @@ describe('users backend adapter', () => {
     const updated = await updateUser(2, { name: '更新教练', isActive: false });
     expect(updated.name).toBe('更新教练');
     expect(updated.isActive).toBe(false);
-    await expect(resetUserPassword(2, { newPassword: '87654321' })).resolves.toBeUndefined();
+    await expect(
+      resetUserPassword(2, {
+        adminPassword: 'admin-pass-123',
+        newPassword: '87654321',
+      }),
+    ).resolves.toBeUndefined();
   });
 });

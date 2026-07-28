@@ -64,4 +64,23 @@ defineEmits<{ select: [store: Store] }>();
   background: var(--color-neutral-100);
   color: var(--color-text-tertiary);
 }
+@media (max-width: 640px) {
+  .store-list {
+    border-inline: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+  .store-list__item {
+    padding: 15px 0;
+  }
+  .store-list__item::after {
+    content: '›';
+    margin-left: 10px;
+    color: #aaa39e;
+    font-size: 22px;
+  }
+  .store-list__status {
+    margin-left: auto;
+  }
+}
 </style>

@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: 瑜悦练 API
-  version: 1.9.1
+  version: 1.10.1
   description: Project API contract. CONTRACT_READY/API_READY modules may be integrated; DRAFT modules are design and Mock
     only. See status.json.
 servers:
@@ -296,6 +296,8 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/RateLimited'
         '500':
           $ref: '#/components/responses/ServerError'
   /api/auth/refresh/:
@@ -323,6 +325,8 @@ paths:
                 $ref: '#/components/schemas/TokenRefreshSuccessResponse'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/RateLimited'
         '500':
           $ref: '#/components/responses/ServerError'
   /api/auth/logout/:
@@ -353,6 +357,8 @@ paths:
                 $ref: '#/components/schemas/EmptySuccessResponse'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/RateLimited'
         '500':
           $ref: '#/components/responses/ServerError'
   /api/auth/me/:
@@ -440,6 +446,8 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/RateLimited'
         '500':
           $ref: '#/components/responses/ServerError'
   /api/body-assessments/:
@@ -726,6 +734,8 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/RateLimited'
   /api/bookings/{booking_id}/:
     parameters:
     - name: booking_id
@@ -800,6 +810,8 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/RateLimited'
   /api/upload/:
     post:
       operationId: uploadClassMediaFile
@@ -2433,6 +2445,8 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/RateLimited'
   /api/schedules/{schedule_id}/bookings/{booking_id}/:
     parameters:
     - name: schedule_id
@@ -2479,6 +2493,8 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/RateLimited'
   /api/stores/:
     get:
       operationId: listStores
@@ -2619,252 +2635,171 @@ paths:
       operationId: getStudentHome
       tags:
       - student-self-service
-      x-status: DRAFT
+      x-status: API_READY
       x-roles:
       - student
       x-tenant-scope: self
-      description: DRAFT：字段、权限边界和关键业务决策需在对应阶段冻结后方可联调。
+      description: Returns the authenticated student's dashboard only. Upcoming class means the student's earliest future
+        published booking.
       responses:
         '200':
-          description: 成功
+          description: Student home.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/DraftListSuccessResponse'
-        '400':
-          $ref: '#/components/responses/BadRequest'
+                $ref: '#/components/schemas/StudentHomeSuccessResponse'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
-        '409':
-          $ref: '#/components/responses/Conflict'
-        '500':
-          $ref: '#/components/responses/ServerError'
-  /api/student/bookings/:
+  /api/student/profile/:
     get:
-      operationId: getStudentBookings
+      operationId: getStudentProfile
       tags:
       - student-self-service
-      x-status: DRAFT
+      x-status: API_READY
       x-roles:
       - student
       x-tenant-scope: self
-      description: DRAFT：字段、权限边界和关键业务决策需在对应阶段冻结后方可联调。
+      description: Returns a redacted archive for the authenticated student. Health notes, injury history, contraindications
+        and assessment notes/photos are excluded.
       responses:
         '200':
-          description: 成功
+          description: Student profile archive.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/DraftListSuccessResponse'
-        '400':
-          $ref: '#/components/responses/BadRequest'
+                $ref: '#/components/schemas/StudentProfileArchiveSuccessResponse'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
-        '409':
-          $ref: '#/components/responses/Conflict'
-        '500':
-          $ref: '#/components/responses/ServerError'
-    post:
-      operationId: postStudentBookings
+  /api/student/class-records/:
+    get:
+      operationId: getStudentClassRecords
       tags:
       - student-self-service
-      x-status: DRAFT
+      x-status: API_READY
       x-roles:
       - student
       x-tenant-scope: self
-      description: DRAFT：字段、权限边界和关键业务决策需在对应阶段冻结后方可联调。
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/DraftWriteRequest'
+      description: Lists only completed records belonging to the authenticated student and company. Drafts are never visible.
+      parameters:
+      - $ref: '#/components/parameters/PageParameter'
+      - $ref: '#/components/parameters/PageSizeParameter'
+      - name: date_from
+        in: query
+        schema:
+          type: string
+          format: date
+      - name: date_to
+        in: query
+        schema:
+          type: string
+          format: date
       responses:
+        '200':
+          description: Completed class-record history.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StudentClassRecordListSuccessResponse'
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '409':
-          $ref: '#/components/responses/Conflict'
-        '500':
-          $ref: '#/components/responses/ServerError'
-        '201':
-          description: 成功
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/DraftSuccessResponse'
-  /api/student/bookings/{booking_id}/cancel/:
+  /api/student/class-records/{record_id}/:
     parameters:
-    - name: booking_id
+    - name: record_id
       in: path
       required: true
       schema:
         type: integer
         format: int64
         minimum: 1
-    post:
-      operationId: postStudentBookingsBookingIdCancel
-      tags:
-      - student-self-service
-      x-status: DRAFT
-      x-roles:
-      - student
-      x-tenant-scope: self
-      description: DRAFT：字段、权限边界和关键业务决策需在对应阶段冻结后方可联调。
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/DraftWriteRequest'
-      responses:
-        '200':
-          description: 成功
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/DraftSuccessResponse'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '409':
-          $ref: '#/components/responses/Conflict'
-        '500':
-          $ref: '#/components/responses/ServerError'
-  /api/student/profile/:
     get:
-      operationId: getStudentProfile
+      operationId: getStudentClassRecord
       tags:
       - student-self-service
-      x-status: DRAFT
+      x-status: API_READY
       x-roles:
       - student
       x-tenant-scope: self
-      description: DRAFT：字段、权限边界和关键业务决策需在对应阶段冻结后方可联调。
+      description: Returns one own completed record. Internal trainer notes remain redacted until a student-visible note field
+        exists.
       responses:
         '200':
-          description: 成功
+          description: Student class-record detail.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/DraftListSuccessResponse'
-        '400':
-          $ref: '#/components/responses/BadRequest'
+                $ref: '#/components/schemas/StudentClassRecordSuccessResponse'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
-        '409':
-          $ref: '#/components/responses/Conflict'
-        '500':
-          $ref: '#/components/responses/ServerError'
-  /api/student/body-assessments/:
-    get:
-      operationId: getStudentBodyAssessments
-      tags:
-      - student-self-service
-      x-status: DRAFT
-      x-roles:
-      - student
-      x-tenant-scope: self
-      description: DRAFT：字段、权限边界和关键业务决策需在对应阶段冻结后方可联调。
-      responses:
-        '200':
-          description: 成功
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/DraftListSuccessResponse'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '409':
-          $ref: '#/components/responses/Conflict'
-        '500':
-          $ref: '#/components/responses/ServerError'
-  /api/student/class-records/:
-    get:
-      operationId: getStudentClassRecords
-      tags:
-      - student-self-service
-      x-status: DRAFT
-      x-roles:
-      - student
-      x-tenant-scope: self
-      description: DRAFT：字段、权限边界和关键业务决策需在对应阶段冻结后方可联调。
-      responses:
-        '200':
-          description: 成功
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/DraftListSuccessResponse'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '409':
-          $ref: '#/components/responses/Conflict'
-        '500':
-          $ref: '#/components/responses/ServerError'
   /api/student/training-plans/:
     get:
       operationId: getStudentTrainingPlans
       tags:
       - student-self-service
-      x-status: DRAFT
+      x-status: API_READY
       x-roles:
       - student
       x-tenant-scope: self
-      description: DRAFT：字段、权限边界和关键业务决策需在对应阶段冻结后方可联调。
+      description: Lists plans belonging to the authenticated StudentProfile; no student selector is accepted.
       responses:
         '200':
-          description: 成功
+          description: Student training plans.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/DraftListSuccessResponse'
-        '400':
-          $ref: '#/components/responses/BadRequest'
+                $ref: '#/components/schemas/StudentTrainingPlanListSuccessResponse'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
-        '409':
-          $ref: '#/components/responses/Conflict'
-        '500':
-          $ref: '#/components/responses/ServerError'
+  /api/student/training-plans/{plan_id}/:
+    parameters:
+    - name: plan_id
+      in: path
+      required: true
+      schema:
+        type: integer
+        format: int64
+        minimum: 1
+    get:
+      operationId: getStudentTrainingPlan
+      tags:
+      - student-self-service
+      x-status: API_READY
+      x-roles:
+      - student
+      x-tenant-scope: self
+      description: Returns one plan belonging to the authenticated StudentProfile. Foreign and cross-tenant IDs return 404.
+      responses:
+        '200':
+          description: Student training-plan detail.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StudentTrainingPlanSuccessResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
   /api/students/:
     get:
       operationId: listStudents
@@ -3300,6 +3235,7 @@ paths:
         schema:
           type: integer
           minimum: 1
+          maximum: 1000
           default: 1
       - name: linked_records_page_size
         in: query
@@ -3635,6 +3571,8 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
         '500':
           $ref: '#/components/responses/ServerError'
 components:
@@ -4139,8 +4077,13 @@ components:
       type: object
       additionalProperties: false
       required:
+      - admin_password
       - new_password
       properties:
+        admin_password:
+          type: string
+          writeOnly: true
+          description: 当前管理员密码，用于执行敏感操作前重新认证
         new_password:
           type: string
           minLength: 8
@@ -7687,6 +7630,492 @@ components:
           type: string
         data:
           $ref: '#/components/schemas/BookingListData'
+    StudentClassRecordSummary:
+      type: object
+      additionalProperties: false
+      required:
+      - id
+      - class_date
+      - theme
+      - trainer_name
+      - session_number
+      - completion_rating
+      - improvement_tags
+      - homework
+      - has_feedback
+      properties:
+        id:
+          $ref: '#/components/schemas/Id'
+        class_date:
+          type: string
+          format: date
+        theme:
+          type: string
+        trainer_name:
+          type: string
+        session_number:
+          type: integer
+          minimum: 1
+        completion_rating:
+          type: integer
+          minimum: 1
+          maximum: 5
+          nullable: true
+        improvement_tags:
+          type: array
+          items:
+            type: string
+        homework:
+          type: string
+        has_feedback:
+          type: boolean
+    StudentPose:
+      type: object
+      additionalProperties: false
+      required:
+      - name
+      - duration_minutes
+      - notes
+      properties:
+        name:
+          type: string
+        duration_minutes:
+          type: number
+          minimum: 0
+        notes:
+          type: string
+    StudentClassMedia:
+      type: object
+      additionalProperties: false
+      required:
+      - id
+      - media_type
+      - file_url
+      - thumbnail_url
+      - caption
+      properties:
+        id:
+          $ref: '#/components/schemas/Id'
+        media_type:
+          type: string
+          enum:
+          - image
+          - video
+        file_url:
+          type: string
+          format: uri
+        thumbnail_url:
+          type: string
+        caption:
+          type: string
+    StudentClassRecordDetail:
+      type: object
+      additionalProperties: false
+      required:
+      - id
+      - class_date
+      - theme
+      - trainer_name
+      - session_number
+      - completion_rating
+      - improvement_tags
+      - homework
+      - has_feedback
+      - trainer_notes
+      - next_focus
+      - poses
+      - media
+      properties:
+        id:
+          $ref: '#/components/schemas/Id'
+        class_date:
+          type: string
+          format: date
+        theme:
+          type: string
+        trainer_name:
+          type: string
+        session_number:
+          type: integer
+          minimum: 1
+        completion_rating:
+          type: integer
+          minimum: 1
+          maximum: 5
+          nullable: true
+        improvement_tags:
+          type: array
+          items:
+            type: string
+        homework:
+          type: string
+        has_feedback:
+          type: boolean
+        trainer_notes:
+          type: string
+          description: Reserved for future explicitly student-visible notes. Empty until the data model has a visibility flag;
+            internal trainer notes are never exposed.
+        next_focus:
+          type: string
+        poses:
+          type: array
+          items:
+            $ref: '#/components/schemas/StudentPose'
+        media:
+          type: array
+          items:
+            $ref: '#/components/schemas/StudentClassMedia'
+    StudentTrainingPlan:
+      type: object
+      additionalProperties: false
+      required:
+      - id
+      - title
+      - trainer_name
+      - status
+      - start_date
+      - end_date
+      - target_frequency_per_week
+      - completed_sessions_count
+      - progress_percentage
+      - goal_description
+      - focus_tags
+      properties:
+        id:
+          $ref: '#/components/schemas/Id'
+        title:
+          type: string
+        trainer_name:
+          type: string
+        status:
+          type: string
+          enum:
+          - active
+          - completed
+          - paused
+        start_date:
+          type: string
+          format: date
+        end_date:
+          type: string
+          format: date
+        target_frequency_per_week:
+          type: integer
+          minimum: 1
+        completed_sessions_count:
+          type: integer
+          minimum: 0
+        progress_percentage:
+          type: number
+          minimum: 0
+          maximum: 100
+        goal_description:
+          type: string
+        focus_tags:
+          type: array
+          items:
+            type: string
+    StudentNextClass:
+      type: object
+      additionalProperties: false
+      required:
+      - schedule_id
+      - course_name
+      - trainer_name
+      - room_name
+      - start_at
+      properties:
+        schedule_id:
+          $ref: '#/components/schemas/Id'
+        course_name:
+          type: string
+        trainer_name:
+          type: string
+        room_name:
+          type: string
+        start_at:
+          type: string
+          format: date-time
+    StudentHomeStats:
+      type: object
+      additionalProperties: false
+      required:
+      - completed_sessions
+      - attendance_rate
+      - current_streak_days
+      - active_plan_count
+      properties:
+        completed_sessions:
+          type: integer
+          minimum: 0
+        attendance_rate:
+          type: number
+          minimum: 0
+          maximum: 1
+          description: Present-or-late booked attendances divided by all non-cancelled booked attendances.
+        current_streak_days:
+          type: integer
+          minimum: 0
+          description: Consecutive distinct course dates with present-or-late status, stopping at the first missed attendance.
+        active_plan_count:
+          type: integer
+          minimum: 0
+    StudentHome:
+      type: object
+      additionalProperties: false
+      required:
+      - generated_at
+      - student_name
+      - next_class
+      - stats
+      - active_plan
+      - recent_record
+      properties:
+        generated_at:
+          type: string
+          format: date-time
+        student_name:
+          type: string
+        next_class:
+          allOf:
+          - $ref: '#/components/schemas/StudentNextClass'
+          nullable: true
+        stats:
+          $ref: '#/components/schemas/StudentHomeStats'
+        active_plan:
+          allOf:
+          - $ref: '#/components/schemas/StudentTrainingPlan'
+          nullable: true
+        recent_record:
+          allOf:
+          - $ref: '#/components/schemas/StudentClassRecordSummary'
+          nullable: true
+    StudentMembership:
+      type: object
+      additionalProperties: false
+      required:
+      - type_label
+      - status
+      - expires_at
+      - remaining_sessions
+      - balance_cents
+      properties:
+        type_label:
+          type: string
+        status:
+          type: string
+          enum:
+          - active
+          - expired
+          - frozen
+        expires_at:
+          type: string
+          format: date
+          nullable: true
+        remaining_sessions:
+          type: integer
+          minimum: 0
+          nullable: true
+        balance_cents:
+          type: integer
+          minimum: 0
+          nullable: true
+    StudentLatestAssessment:
+      type: object
+      additionalProperties: false
+      required:
+      - assessed_at
+      - weight_kg
+      - body_fat_percentage
+      - flexibility_score
+      properties:
+        assessed_at:
+          type: string
+          format: date
+        weight_kg:
+          type: number
+          minimum: 0
+          nullable: true
+        body_fat_percentage:
+          type: number
+          minimum: 0
+          maximum: 100
+          nullable: true
+          description: Always null until a dedicated model field exists; the API does not infer health data.
+        flexibility_score:
+          type: integer
+          minimum: 1
+          maximum: 10
+          nullable: true
+    StudentProfileArchive:
+      type: object
+      additionalProperties: false
+      required:
+      - student_name
+      - phone
+      - avatar_url
+      - store_name
+      - trainer_name
+      - joined_at
+      - training_goals
+      - membership
+      - latest_assessment
+      properties:
+        student_name:
+          type: string
+        phone:
+          type: string
+        avatar_url:
+          type: string
+          nullable: true
+        store_name:
+          type: string
+        trainer_name:
+          type: string
+        joined_at:
+          type: string
+          format: date
+        training_goals:
+          type: array
+          items:
+            type: string
+        membership:
+          allOf:
+          - $ref: '#/components/schemas/StudentMembership'
+          nullable: true
+        latest_assessment:
+          allOf:
+          - $ref: '#/components/schemas/StudentLatestAssessment'
+          nullable: true
+    StudentClassRecordListData:
+      type: object
+      additionalProperties: false
+      required:
+      - items
+      - page
+      - page_size
+      - total
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/StudentClassRecordSummary'
+        page:
+          type: integer
+          minimum: 1
+        page_size:
+          type: integer
+          minimum: 1
+          maximum: 100
+        total:
+          type: integer
+          minimum: 0
+    StudentTrainingPlanListData:
+      type: object
+      additionalProperties: false
+      required:
+      - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/StudentTrainingPlan'
+    StudentHomeSuccessResponse:
+      type: object
+      additionalProperties: false
+      required:
+      - code
+      - message
+      - data
+      properties:
+        code:
+          type: string
+          enum:
+          - OK
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/StudentHome'
+    StudentClassRecordListSuccessResponse:
+      type: object
+      additionalProperties: false
+      required:
+      - code
+      - message
+      - data
+      properties:
+        code:
+          type: string
+          enum:
+          - OK
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/StudentClassRecordListData'
+    StudentClassRecordSuccessResponse:
+      type: object
+      additionalProperties: false
+      required:
+      - code
+      - message
+      - data
+      properties:
+        code:
+          type: string
+          enum:
+          - OK
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/StudentClassRecordDetail'
+    StudentTrainingPlanListSuccessResponse:
+      type: object
+      additionalProperties: false
+      required:
+      - code
+      - message
+      - data
+      properties:
+        code:
+          type: string
+          enum:
+          - OK
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/StudentTrainingPlanListData'
+    StudentTrainingPlanSuccessResponse:
+      type: object
+      additionalProperties: false
+      required:
+      - code
+      - message
+      - data
+      properties:
+        code:
+          type: string
+          enum:
+          - OK
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/StudentTrainingPlan'
+    StudentProfileArchiveSuccessResponse:
+      type: object
+      additionalProperties: false
+      required:
+      - code
+      - message
+      - data
+      properties:
+        code:
+          type: string
+          enum:
+          - OK
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/StudentProfileArchive'
     StudentUser:
       type: object
       additionalProperties: false
@@ -8426,6 +8855,7 @@ components:
       schema:
         type: integer
         minimum: 1
+        maximum: 1000
         default: 1
     PageSizeParameter:
       name: page_size
@@ -8463,6 +8893,9 @@ components:
       content: *id001
     Conflict:
       description: 唯一性或资源状态冲突
+      content: *id001
+    RateLimited:
+      description: 请求频率超过限制，响应包含 Retry-After 头
       content: *id001
     ServerError:
       description: 内部错误，不泄露 traceback 或配置

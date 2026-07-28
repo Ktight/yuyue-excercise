@@ -33,6 +33,12 @@ class CourseTemplate(TenantModelMixin):
     class Meta:
         db_table = 'course_templates'
         ordering = ['category', 'name']
+        indexes = [
+            models.Index(
+                fields=['company', 'status'],
+                name='template_company_status_idx',
+            ),
+        ]
         constraints = [
             models.UniqueConstraint(
                 fields=['company', 'name'],
@@ -92,6 +98,12 @@ class CourseSchedule(TenantModelMixin):
     class Meta:
         db_table = 'course_schedules'
         ordering = ['course_date', 'start_time']
+        indexes = [
+            models.Index(
+                fields=['company', 'status', 'course_date'],
+                name='schedule_comp_status_date_idx',
+            ),
+        ]
         constraints = [
             models.UniqueConstraint(
                 fields=['room', 'course_date', 'start_time'],
@@ -128,6 +140,12 @@ class CourseBooking(TenantModelMixin):
 
     class Meta:
         db_table = 'course_bookings'
+        indexes = [
+            models.Index(
+                fields=['schedule', 'status'],
+                name='booking_schedule_status_idx',
+            ),
+        ]
         constraints = [
             models.UniqueConstraint(
                 fields=['schedule', 'student'],

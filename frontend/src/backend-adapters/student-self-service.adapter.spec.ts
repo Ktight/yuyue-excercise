@@ -47,6 +47,9 @@ describe('student self-service adapter', () => {
 
     const profile = await fetchStudentProfileArchive();
     expect(profile.membership).toMatchObject({ remainingSessions: 9 });
-    expect(profile.latestAssessment).toMatchObject({ flexibilityScore: 78 });
+    expect(profile.latestAssessment).toMatchObject({
+      bodyFatPercentage: null,
+      flexibilityScore: 8,
+    });
   });
 });

@@ -11,6 +11,7 @@ const route = useRoute(),
   error = ref(''),
   busy = ref(false);
 const id = computed(() => Number(route.params.id));
+const studentView = computed(() => route.path.startsWith('/student'));
 async function load() {
   loading.value = true;
   error.value = '';
@@ -94,6 +95,13 @@ onMounted(load);
       <button v-if="item.status === 'booked'" class="danger" :disabled="busy" @click="cancel">
         {{ busy ? '取消中…' : '取消预约' }}
       </button>
+      <button
+        v-if="studentView && item.status === 'booked'"
+        class="secondary"
+        @click="router.push('/student/attendance')"
+      >
+        查看签到状态
+      </button>
     </article></AppPage
   >
 </template>
@@ -135,6 +143,14 @@ dd {
 .danger {
   padding: var(--space-2) var(--space-4);
   color: var(--color-danger);
+  background: none;
+  border: 1px solid currentColor;
+  border-radius: var(--radius-button);
+}
+.secondary {
+  padding: var(--space-2) var(--space-4);
+  margin-left: var(--space-2);
+  color: var(--color-brand);
   background: none;
   border: 1px solid currentColor;
   border-radius: var(--radius-button);

@@ -3,18 +3,34 @@
 import os
 from datetime import timedelta
 from pathlib import Path
+from urllib.parse import parse_qs, unquote, urlsplit
 
 from django.core.exceptions import ImproperlyConfigured
 
 
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 
+def _env_list(name, default=''):
+    return [
+        item.strip()
+        for item in os.environ.get(name, default).split(',')
+        if item.strip()
+    ]
+
+
+def _env_bool(name, default=False):
+    value = os.environ.get(name)
+    if value is None:
+        return default
+    return value.strip().lower() in {'1', 'true', 'yes', 'on'}
+
+
 SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY')
 if not SECRET_KEY:
     raise ImproperlyConfigured('DJANGO_SECRET_KEY must be configured.')
 
 DEBUG = False
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS = _env_list('DJANGO_ALLOWED_HOSTS')
 
 INSTALLED_APPS = [
     'django.contrib.admin',
@@ -34,13 +50,14 @@ INSTALLED_APPS = [
     'apps.attendance',
     'apps.feedback',
     'apps.analytics',
+    'apps.student_self_service',
 ]
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
     'core.middleware.RequestIDMiddleware',
-    'django.contrib.sessions.middleware.SessionMiddleware',
     'corsheaders.middleware.CorsMiddleware',
+    'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
@@ -70,12 +87,86 @@ TEMPLATES = [
 WSGI_APPLICATION = 'config.wsgi.application'
 ASGI_APPLICATION = 'config.asgi.application'
 
-DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'db.sqlite3',
-    },
-}
+
+def _postgres_database_from_url(database_url):
+    parsed = urlsplit(database_url)
+    if parsed.scheme not in {'postgres', 'postgresql'}:
+        raise ImproperlyConfigured(
+            'DATABASE_URL must use the postgres or postgresql scheme.'
+        )
+
+    database_name = unquote(parsed.path.lstrip('/'))
+    database_user = unquote(parsed.username or '')
+    database_password = unquote(parsed.password or '')
+    database_host = parsed.hostname or ''
+    if not all(
+        (
+            database_name,
+            database_user,
+            database_password,
+            database_host,
+        )
+    ):
+        raise ImproperlyConfigured(
+            'DATABASE_URL must include database, user, password and host.'
+        )
+
+    query = parse_qs(parsed.query)
+    options = {}
+    for option_name in (
+        'sslmode',
+        'application_name',
+        'connect_timeout',
+        'target_session_attrs',
+    ):
+        option_values = query.get(option_name)
+        if option_values:
+            options[option_name] = option_values[-1]
+
+    return {
+        'ENGINE': 'django.db.backends.postgresql',
+        'NAME': database_name,
+        'USER': database_user,
+        'PASSWORD': database_password,
+        'HOST': database_host,
+        'PORT': str(parsed.port or 5432),
+        'CONN_MAX_AGE': int(
+            os.environ.get('POSTGRES_CONN_MAX_AGE', '60')
+        ),
+        'CONN_HEALTH_CHECKS': True,
+        'OPTIONS': options,
+    }
+
+
+database_url = os.environ.get('DATABASE_URL', '').strip()
+if database_url:
+    DATABASES = {'default': _postgres_database_from_url(database_url)}
+elif os.environ.get('DJANGO_DB_ENGINE') == 'sqlite':
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.sqlite3',
+            'NAME': os.environ.get('DJANGO_DB_NAME', BASE_DIR / 'db.sqlite3'),
+        },
+    }
+else:
+    database_name = os.environ.get('POSTGRES_DB')
+    database_user = os.environ.get('POSTGRES_USER')
+    database_password = os.environ.get('POSTGRES_PASSWORD')
+    if not all((database_name, database_user, database_password)):
+        raise ImproperlyConfigured(
+            'POSTGRES_DB, POSTGRES_USER and POSTGRES_PASSWORD must be set.'
+        )
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.postgresql',
+            'NAME': database_name,
+            'USER': database_user,
+            'PASSWORD': database_password,
+            'HOST': os.environ.get('POSTGRES_HOST', 'localhost'),
+            'PORT': os.environ.get('POSTGRES_PORT', '5432'),
+            'CONN_MAX_AGE': int(os.environ.get('POSTGRES_CONN_MAX_AGE', '60')),
+        },
+    }
 
 AUTH_PASSWORD_VALIDATORS = [
     {
@@ -83,6 +174,7 @@ AUTH_PASSWORD_VALIDATORS = [
     },
     {
         'NAME': 'django.contrib.auth.password_validation.MinimumLengthValidator',
+        'OPTIONS': {'min_length': 8},
     },
     {
         'NAME': 'django.contrib.auth.password_validation.CommonPasswordValidator',
@@ -100,9 +192,38 @@ USE_TZ = True
 STATIC_URL = 'static/'
 MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
+MEDIA_PUBLIC_BASE_URL = os.environ.get('DJANGO_MEDIA_PUBLIC_BASE_URL', '').strip()
+MEDIA_MAX_IMAGE_PIXELS = int(
+    os.environ.get('DJANGO_MEDIA_MAX_IMAGE_PIXELS', '50000000')
+)
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
-CORS_ALLOWED_ORIGINS = []
+CORS_ALLOWED_ORIGINS = _env_list('DJANGO_CORS_ALLOWED_ORIGINS')
+
+DATA_UPLOAD_MAX_MEMORY_SIZE = int(
+    os.environ.get('DJANGO_DATA_UPLOAD_MAX_MEMORY_SIZE', str(10 * 1024 * 1024))
+)
+FILE_UPLOAD_MAX_MEMORY_SIZE = int(
+    os.environ.get('DJANGO_FILE_UPLOAD_MAX_MEMORY_SIZE', str(10 * 1024 * 1024))
+)
+
+SECURE_SSL_REDIRECT = _env_bool('DJANGO_SECURE_SSL_REDIRECT', True)
+SECURE_HSTS_SECONDS = int(os.environ.get('DJANGO_SECURE_HSTS_SECONDS', '31536000'))
+SECURE_HSTS_INCLUDE_SUBDOMAINS = _env_bool(
+    'DJANGO_SECURE_HSTS_INCLUDE_SUBDOMAINS',
+    True,
+)
+SECURE_HSTS_PRELOAD = _env_bool('DJANGO_SECURE_HSTS_PRELOAD', False)
+SESSION_COOKIE_SECURE = _env_bool('DJANGO_SESSION_COOKIE_SECURE', True)
+SESSION_COOKIE_HTTPONLY = True
+SESSION_COOKIE_SAMESITE = 'Lax'
+CSRF_COOKIE_SECURE = _env_bool('DJANGO_CSRF_COOKIE_SECURE', True)
+CSRF_COOKIE_SAMESITE = 'Lax'
+SECURE_CONTENT_TYPE_NOSNIFF = True
+SECURE_REFERRER_POLICY = 'same-origin'
+X_FRAME_OPTIONS = 'DENY'
+if _env_bool('DJANGO_BEHIND_HTTPS_PROXY'):
+    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 
 AUTH_USER_MODEL = 'accounts.User'
 
@@ -117,8 +238,26 @@ REST_FRAMEWORK = {
     'PAGE_SIZE': 20,
     'EXCEPTION_HANDLER': 'core.exceptions.contract_exception_handler',
     'DEFAULT_THROTTLE_RATES': {
-        'login_ip': '20/minute',
-        'login_phone': '5/minute',
+        'login_ip': os.environ.get(
+            'DJANGO_LOGIN_IP_THROTTLE_RATE',
+            '20/minute',
+        ),
+        'login_phone': os.environ.get(
+            'DJANGO_LOGIN_PHONE_THROTTLE_RATE',
+            '5/minute',
+        ),
+        'token_refresh_ip': os.environ.get(
+            'DJANGO_TOKEN_REFRESH_THROTTLE_RATE',
+            '30/minute',
+        ),
+        'credential_action_user': os.environ.get(
+            'DJANGO_CREDENTIAL_ACTION_THROTTLE_RATE',
+            '10/minute',
+        ),
+        'booking_action_user': os.environ.get(
+            'DJANGO_BOOKING_ACTION_THROTTLE_RATE',
+            '30/minute',
+        ),
     },
 }
 
@@ -127,4 +266,32 @@ SIMPLE_JWT = {
     'REFRESH_TOKEN_LIFETIME': timedelta(days=7),
     'ROTATE_REFRESH_TOKENS': True,
     'BLACKLIST_AFTER_ROTATION': True,
+}
+
+LOGGING = {
+    'version': 1,
+    'disable_existing_loggers': False,
+    'formatters': {
+        'standard': {
+            'format': '{asctime} {levelname} {name} {message}',
+            'style': '{',
+        },
+    },
+    'handlers': {
+        'console': {
+            'class': 'logging.StreamHandler',
+            'formatter': 'standard',
+        },
+    },
+    'root': {
+        'handlers': ['console'],
+        'level': os.environ.get('DJANGO_LOG_LEVEL', 'INFO'),
+    },
+    'loggers': {
+        'django.security': {
+            'handlers': ['console'],
+            'level': 'WARNING',
+            'propagate': False,
+        },
+    },
 }

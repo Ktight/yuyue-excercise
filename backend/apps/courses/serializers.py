@@ -8,8 +8,21 @@ from .models import CourseBooking, CourseSchedule, CourseTemplate
 class CourseTemplateSerializer(serializers.ModelSerializer):
     class Meta:
         model = CourseTemplate
-        fields = '__all__'
-        read_only_fields = ['company', 'cover_image']
+        fields = [
+            'id',
+            'company',
+            'name',
+            'category',
+            'duration_minutes',
+            'max_capacity',
+            'difficulty',
+            'description',
+            'cover_image',
+            'status',
+            'created_at',
+            'updated_at',
+        ]
+        read_only_fields = ['company', 'cover_image', 'created_at', 'updated_at']
 
     def validate(self, attrs):
         instance = self.instance
@@ -52,8 +65,39 @@ class CourseScheduleSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = CourseSchedule
-        fields = '__all__'
-        read_only_fields = ['company']
+        fields = [
+            'id',
+            'company',
+            'store',
+            'room',
+            'course_template',
+            'trainer',
+            'course_date',
+            'start_time',
+            'end_time',
+            'capacity',
+            'booking_deadline',
+            'schedule_mode',
+            'recurring_rule',
+            'status',
+            'created_at',
+            'updated_at',
+            'bookings_count',
+            'remaining_capacity',
+            'course_template_name',
+            'trainer_name',
+            'room_name',
+        ]
+        read_only_fields = [
+            'company',
+            'created_at',
+            'updated_at',
+            'bookings_count',
+            'remaining_capacity',
+            'course_template_name',
+            'trainer_name',
+            'room_name',
+        ]
 
     @staticmethod
     def get_remaining_capacity(instance):

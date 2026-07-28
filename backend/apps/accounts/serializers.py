@@ -62,6 +62,9 @@ class LoginSerializer(serializers.Serializer):
         try:
             user = User.objects.get(phone=attrs['phone'])
         except User.DoesNotExist:
+            # Match Django's ModelBackend timing mitigation: perform one real
+            # password hash even when the account does not exist.
+            User().set_password(attrs['password'])
             raise InvalidCredentials() from None
         if not user.check_password(attrs['password']):
             raise InvalidCredentials()
@@ -144,6 +147,10 @@ class PasswordChangeSerializer(serializers.Serializer):
 
 
 class ResetPasswordSerializer(serializers.Serializer):
+    admin_password = serializers.CharField(
+        write_only=True,
+        trim_whitespace=False,
+    )
     new_password = serializers.CharField(
         write_only=True,
         trim_whitespace=False,
@@ -152,6 +159,11 @@ class ResetPasswordSerializer(serializers.Serializer):
 
     def validate_new_password(self, value):
         password_validation.validate_password(value, user=self.context['target_user'])
+        return value
+
+    def validate_admin_password(self, value):
+        if not self.context['request'].user.check_password(value):
+            raise serializers.ValidationError('管理员密码不正确。')
         return value
 
 
@@ -269,7 +281,11 @@ class UserUpdateSerializer(serializers.ModelSerializer):
             attrs['store_id'] = None
             store_id = None
         _validate_role_store(role, store_id)
-        _validate_store_tenant(request_user, store_id)
+        _validate_store_tenant(
+            request_user,
+            store_id,
+            target_company_id=self.instance.company_id,
+        )
         return attrs
 
     def to_representation(self, instance):
@@ -287,17 +303,18 @@ def _validate_role_store(role, store_id):
         raise StoreNotAllowedForRole()
 
 
-def _validate_store_tenant(request_user, store_id):
+def _validate_store_tenant(request_user, store_id, target_company_id=None):
     if store_id is None:
         return
-    if request_user.role == UserRole.SUPER_ADMIN:
-        if not Store.objects.filter(pk=store_id).exists():
-            raise serializers.ValidationError({'store_id': ['Store does not exist.']})
-        return
-    if not Store.objects.filter(
-        pk=store_id,
-        company_id=request_user.company_id,
-    ).exists():
+    company_id = (
+        target_company_id
+        if request_user.role == UserRole.SUPER_ADMIN
+        else request_user.company_id
+    )
+    queryset = Store.objects.filter(pk=store_id)
+    if company_id is not None:
+        queryset = queryset.filter(company_id=company_id)
+    if not queryset.exists():
         raise serializers.ValidationError(
-            {'store_id': ['Store does not belong to the current company.']}
+            {'store_id': ['门店不存在或不属于目标公司。']}
         )

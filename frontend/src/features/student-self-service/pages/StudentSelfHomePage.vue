@@ -42,4 +42,9 @@ onMounted(load);
   background: var(--color-brand-light);
   border-radius: var(--radius-md);
 }
+@media (max-width: 640px) {
+  .provisional {
+    display: none;
+  }
+}
 </style>

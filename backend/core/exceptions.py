@@ -1,10 +1,16 @@
 """Canonical API exceptions and the global DRF exception handler."""
 
+import math
+import logging
+
 from django.db import IntegrityError
 from django.http import Http404
 from rest_framework import exceptions, status
 from rest_framework.response import Response
 from rest_framework.views import exception_handler as drf_exception_handler
+
+
+logger = logging.getLogger(__name__)
 
 
 class ContractAPIException(exceptions.APIException):
@@ -107,6 +113,17 @@ def contract_exception_handler(exc, context):
             request_id,
             status.HTTP_400_BAD_REQUEST,
         )
+    if isinstance(exc, exceptions.Throttled):
+        response = _error_response(
+            'RATE_LIMITED',
+            '请求过于频繁，请稍后重试',
+            {},
+            request_id,
+            status.HTTP_429_TOO_MANY_REQUESTS,
+        )
+        if exc.wait is not None:
+            response['Retry-After'] = str(math.ceil(exc.wait))
+        return response
     if isinstance(exc, (exceptions.NotAuthenticated, exceptions.AuthenticationFailed)):
         return _error_response(
             'UNAUTHORIZED',
@@ -149,6 +166,11 @@ def contract_exception_handler(exc, context):
             request_id,
             response.status_code,
         )
+    logger.error(
+        'Unhandled API exception',
+        exc_info=(type(exc), exc, exc.__traceback__),
+        extra={'request_id': request_id},
+    )
     return _error_response(
         'INTERNAL_ERROR',
         '服务器内部错误',

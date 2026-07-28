@@ -122,6 +122,14 @@
   --page-padding-y: var(--space-6);
   --content-max-width: 1440px;
   --mobile-content-max-width: 640px;
+  --mobile-surface: var(--color-white);
+  --mobile-surface-muted: var(--color-neutral-50);
+  --mobile-border: var(--color-neutral-200);
+  --mobile-text: var(--color-neutral-900);
+  --mobile-text-muted: var(--color-neutral-600);
+  --mobile-control-height: 44px;
+  --mobile-header-height: 56px;
+  --mobile-nav-height: 64px;
 
   --radius-none: 0;
   --radius-sm: 0.375rem;
@@ -155,11 +163,17 @@
   --z-toast: 600;
   --z-tooltip: 700;
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
   --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --duration-instant: 80ms;
   --transition-fast: 150ms var(--ease-out);
   --duration-fast: 150ms;
+  --duration-normal: 220ms;
+  --duration-slow: 320ms;
   --transition-normal: 250ms var(--ease-out);
   --transition-slow: 350ms var(--ease-out);
+  --motion-distance-sm: 6px;
+  --motion-distance-md: 12px;
 
   --safe-area-inset-top: env(safe-area-inset-top, 0px);
   --safe-area-inset-right: env(safe-area-inset-right, 0px);

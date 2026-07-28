@@ -501,6 +501,10 @@ class TrainingPlanSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError(
                 {'linked_records_page_size': ['不得大于 100。']}
             )
+        if page > 1000:
+            raise serializers.ValidationError(
+                {'linked_records_page': ['不得大于 1000。']}
+            )
 
         records = instance.class_records.select_related(
             'attendance',

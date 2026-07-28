@@ -55,7 +55,13 @@ class StudentProfileViewSet(ContractResponseMixin, viewsets.ModelViewSet):
         return StudentProfileSerializer
 
     def get_queryset(self):
-        queryset = visible_students_for(self.request.user)
+        queryset = visible_students_for(self.request.user).select_related(
+            'user',
+            'home_store',
+            'home_store__company',
+            'primary_trainer',
+            'company',
+        ).prefetch_related('assessments')
         search = self.request.query_params.get('search', '').strip()
         if search:
             queryset = queryset.filter(

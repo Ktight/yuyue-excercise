@@ -5,6 +5,7 @@ declare module 'vue-router' {
   interface RouteMeta {
     guest?: boolean;
     roles?: readonly UserRole[];
+    resourceScope?: 'own-company' | 'own-store';
   }
 }
 

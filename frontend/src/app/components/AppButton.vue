@@ -18,14 +18,17 @@ withDefaults(
     :disabled="disabled || loading"
     :aria-busy="loading"
   >
-    <span v-if="loading">处理中…</span>
+    <span v-if="loading" class="app-button__busy">
+      <span class="app-button__spinner" aria-hidden="true" />
+      处理中…
+    </span>
     <slot v-else />
   </button>
 </template>
 
 <style scoped>
 .app-button {
-  min-height: 40px;
+  min-height: 44px;
   padding: var(--space-2) var(--space-4);
   font: inherit;
   font-weight: 600;
@@ -40,6 +43,25 @@ withDefaults(
 .app-button:hover:not(:disabled) {
   transform: translateY(-1px);
 }
+.app-button__busy {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+}
+.app-button__spinner {
+  width: 1em;
+  height: 1em;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: var(--radius-full);
+  animation: app-button-spin 700ms linear infinite;
+}
+@keyframes app-button-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
 .app-button:disabled {
   cursor: not-allowed;
   opacity: 0.55;
@@ -48,14 +70,23 @@ withDefaults(
   color: var(--color-text-on-brand);
   background: var(--color-brand);
 }
+.app-button--primary:hover:not(:disabled) {
+  background: var(--color-brand-hover);
+}
 .app-button--secondary {
   color: var(--color-brand);
   background: var(--color-surface);
   border-color: var(--color-brand);
 }
+.app-button--secondary:hover:not(:disabled) {
+  background: var(--color-brand-light);
+}
 .app-button--danger {
   color: var(--color-text-on-brand);
   background: var(--color-danger);
+}
+.app-button--danger:hover:not(:disabled) {
+  background: var(--color-error-600);
 }
 .app-button--ghost {
   color: var(--color-text-primary);

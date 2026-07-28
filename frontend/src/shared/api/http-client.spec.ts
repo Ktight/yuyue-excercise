@@ -168,6 +168,23 @@ describe('http-client error handling', () => {
     }
   });
 
+  it('preserves Retry-After on rate-limited responses', async () => {
+    server.use(
+      http.get('/api/test-429', () =>
+        HttpResponse.json(
+          { code: 'RATE_LIMITED', message: '请求过于频繁' },
+          { status: 429, headers: { 'Retry-After': '12' } },
+        ),
+      ),
+    );
+
+    await expect(httpClient.get('/test-429')).rejects.toMatchObject({
+      httpStatus: 429,
+      code: 'RATE_LIMITED',
+      retryAfterSeconds: 12,
+    });
+  });
+
   it('transforms 500 to ApiError with isServerError', async () => {
     server.use(
       http.get('/api/test-500', () => {

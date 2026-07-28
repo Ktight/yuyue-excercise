@@ -3,7 +3,7 @@
  * 登录表单 — 只负责输入和提交事件，不处理路由跳转。
  * 通过 onSubmit prop 接收异步提交函数，可捕获服务端错误。
  */
-import { reactive, ref } from 'vue';
+import { onUnmounted, reactive, ref } from 'vue';
 import { validateLoginForm } from '@/features/auth/model/login.schema';
 import type { FieldError } from '@/features/auth/model/login.schema';
 import { ApiError } from '@/shared/api';
@@ -17,6 +17,20 @@ const form = reactive({ phone: '', password: '' });
 const fieldErrors = reactive<Record<string, string>>({});
 const serverError = ref('');
 const submitting = ref(false);
+const retryAfterSeconds = ref(0);
+let retryTimer: ReturnType<typeof globalThis.setInterval> | undefined;
+
+function startRetryCountdown(seconds: number) {
+  if (retryTimer) globalThis.clearInterval(retryTimer);
+  retryAfterSeconds.value = Math.max(1, seconds);
+  retryTimer = globalThis.setInterval(() => {
+    retryAfterSeconds.value = Math.max(0, retryAfterSeconds.value - 1);
+    if (retryAfterSeconds.value === 0 && retryTimer) {
+      globalThis.clearInterval(retryTimer);
+      retryTimer = undefined;
+    }
+  }, 1000);
+}
 
 function clearErrors() {
   serverError.value = '';
@@ -44,7 +58,12 @@ async function handleSubmit() {
     await props.onSubmit(form.phone.trim(), form.password);
   } catch (error) {
     if (error instanceof ApiError) {
-      serverError.value = error.message;
+      if (error.httpStatus === 429 || error.code === 'RATE_LIMITED') {
+        startRetryCountdown(error.retryAfterSeconds ?? 60);
+        serverError.value = `${error.message}，请在倒计时结束后重试`;
+      } else {
+        serverError.value = error.message;
+      }
     } else {
       serverError.value = '登录失败，请稍后重试';
     }
@@ -52,6 +71,10 @@ async function handleSubmit() {
     submitting.value = false;
   }
 }
+
+onUnmounted(() => {
+  if (retryTimer) globalThis.clearInterval(retryTimer);
+});
 </script>
 
 <template>
@@ -70,7 +93,7 @@ async function handleSubmit() {
         autocomplete="tel"
         placeholder="请输入手机号"
         maxlength="11"
-        :disabled="submitting"
+        :disabled="submitting || retryAfterSeconds > 0"
       />
       <span v-if="fieldErrors.phone" class="login-form__error">{{ fieldErrors.phone }}</span>
     </label>
@@ -84,15 +107,21 @@ async function handleSubmit() {
         type="password"
         autocomplete="current-password"
         placeholder="请输入密码"
-        :disabled="submitting"
+        :disabled="submitting || retryAfterSeconds > 0"
       />
       <span v-if="fieldErrors.password" class="login-form__error">
         {{ fieldErrors.password }}
       </span>
     </label>
 
-    <button class="login-form__submit" type="submit" :disabled="submitting">
-      {{ submitting ? '登录中...' : '登录' }}
+    <button
+      class="login-form__submit"
+      type="submit"
+      :disabled="submitting || retryAfterSeconds > 0"
+    >
+      {{
+        submitting ? '登录中...' : retryAfterSeconds > 0 ? `${retryAfterSeconds} 秒后重试` : '登录'
+      }}
     </button>
   </form>
 </template>

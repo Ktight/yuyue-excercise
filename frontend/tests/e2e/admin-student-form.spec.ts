@@ -4,7 +4,7 @@ test('administrator creates students with readable assignments and explicit memb
   page,
 }) => {
   await page.goto('/login?redirect=/admin/students/new');
-  await page.getByLabel('手机号').fill('13800000001');
+  await page.getByLabel('手机号').fill('13800000004');
   await page.getByLabel('密码').fill('12345678');
   await page.getByRole('button', { name: '登录' }).click();
 

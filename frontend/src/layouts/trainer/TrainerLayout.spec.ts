@@ -13,7 +13,8 @@ describe('TrainerLayout', () => {
 
   it('renders brand name', () => {
     const wrapper = mount(TrainerLayout, { global });
-    expect(wrapper.text()).toContain('瑜悦练 · 训练师');
+    expect(wrapper.text()).toContain('瑜悦练 · 教练端');
+    expect(wrapper.text()).toContain('专注授课与学员成长');
   });
 
   it('renders navigation items', () => {
@@ -37,6 +38,6 @@ describe('TrainerLayout', () => {
 
   it('has working title', () => {
     const wrapper = mount(TrainerLayout, { global });
-    expect(wrapper.text()).toContain('训练师工作台');
+    expect(wrapper.text()).toContain('今日授课工作台');
   });
 });

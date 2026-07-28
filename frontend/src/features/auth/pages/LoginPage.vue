@@ -4,12 +4,13 @@
  */
 import { useRoute, useRouter } from 'vue-router';
 import { ROLE_HOME } from '../model';
-import { LoginForm } from '../components';
+import { DemoAccountPicker, LoginForm } from '../components';
 import { useAuthStore } from '../model';
 
 const router = useRouter();
 const route = useRoute();
 const authStore = useAuthStore();
+const showDemoAccounts = import.meta.env.VITE_ENABLE_MOCK === 'true';
 
 async function handleLogin(phone: string, password: string) {
   await authStore.login(phone, password);
@@ -25,10 +26,13 @@ async function handleLogin(phone: string, password: string) {
 
 <template>
   <div class="login-page">
-    <div class="login-page__card">
-      <h1 class="login-page__title">瑜悦练</h1>
-      <p class="login-page__subtitle">瑜伽馆管理系统</p>
-      <LoginForm :on-submit="handleLogin" />
+    <div class="login-page__shell" :class="{ 'login-page__shell--demo': showDemoAccounts }">
+      <div class="login-page__card">
+        <h1 class="login-page__title">瑜悦练</h1>
+        <p class="login-page__subtitle">瑜伽馆管理系统</p>
+        <LoginForm :on-submit="handleLogin" />
+      </div>
+      <DemoAccountPicker v-if="showDemoAccounts" :on-select="handleLogin" />
     </div>
   </div>
 </template>
@@ -55,6 +59,18 @@ async function handleLogin(phone: string, password: string) {
   line-height: 1;
   color: rgba(220, 79, 11, 0.035);
   pointer-events: none;
+}
+.login-page__shell {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  width: min(100%, 1080px);
+  place-items: center;
+}
+.login-page__shell--demo {
+  grid-template-columns: minmax(340px, 420px) minmax(0, 1fr);
+  gap: var(--space-10);
+  align-items: center;
 }
 
 .login-page__card {
@@ -85,14 +101,47 @@ async function handleLogin(phone: string, password: string) {
 
 @media (max-width: 640px) {
   .login-page {
-    align-items: stretch;
-    padding: var(--space-5);
+    align-items: flex-start;
+    padding: 56px 20px 28px;
+    overflow: auto;
+    background: #fff;
+  }
+  .login-page__shell,
+  .login-page__shell--demo {
+    grid-template-columns: 1fr;
+    gap: var(--space-6);
   }
   .login-page__card {
-    margin: auto 0;
-    padding: var(--space-8) var(--space-5);
+    margin: 0;
+    padding: 58px 0 0;
     border: 0;
     box-shadow: none;
+  }
+  .login-page__card::before {
+    content: '瑜';
+    position: absolute;
+    top: 0;
+    right: 18px;
+    display: grid;
+    width: 92px;
+    height: 92px;
+    place-items: center;
+    color: #d5ccc5;
+    border: 1px solid #e9e2dc;
+    border-radius: 50% 50% 45% 55%;
+    font-family: Georgia, 'Noto Serif SC', serif;
+    font-size: 38px;
+  }
+  .login-page__title,
+  .login-page__subtitle {
+    text-align: left;
+  }
+  .login-page__title {
+    color: #25211e;
+    font-size: 30px;
+  }
+  .login-page__subtitle {
+    margin-bottom: 46px;
   }
 }
 </style>

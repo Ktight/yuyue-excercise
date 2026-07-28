@@ -114,5 +114,14 @@ defineEmits<{
   .user-list__item {
     padding-inline: 0;
   }
+  .user-list__item::after {
+    content: '›';
+    margin-left: 8px;
+    color: #aaa39e;
+    font-size: 22px;
+  }
+  .user-list__meta {
+    margin-left: auto;
+  }
 }
 </style>

@@ -32,6 +32,7 @@ export interface UserUpdateRequestDto {
   isActive?: boolean;
 }
 export interface UserResetPasswordRequestDto {
+  adminPassword: string;
   newPassword: string;
 }
 export interface UserListResult {

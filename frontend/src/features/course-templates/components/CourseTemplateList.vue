@@ -92,4 +92,30 @@ defineEmits<{ select: [template: CourseTemplate] }>();
   color: var(--color-text-tertiary);
   background: var(--color-neutral-100);
 }
+@media (max-width: 640px) {
+  .ct-list {
+    gap: 10px;
+    overflow: visible;
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+  .ct-list__item {
+    padding: 14px;
+    background: #fff;
+    border: 1px solid #e8e3df;
+    border-radius: 10px;
+    box-shadow: 0 2px 8px rgba(64, 43, 29, 0.03);
+  }
+  .ct-list__item::after {
+    content: '›';
+    margin-left: 8px;
+    color: #aaa39e;
+    font-size: 22px;
+  }
+  .ct-list__status {
+    margin-left: auto;
+  }
+}
 </style>

@@ -11,7 +11,7 @@ const records = [
     improvement_tags: ['肩部放松', '呼吸节奏'],
     homework: '每日完成 2 组肩颈拉伸，每组 5 分钟。',
     has_feedback: true,
-    trainer_notes: '动作控制稳定，右肩活动度较上周提升。',
+    trainer_notes: '',
     next_focus: '继续改善胸椎灵活性',
     poses: [
       { name: '猫牛式', duration_minutes: 6, notes: '配合完整呼吸' },
@@ -30,7 +30,7 @@ const records = [
     improvement_tags: ['核心耐力'],
     homework: '隔天完成 3 组平板支撑，每组 30 秒。',
     has_feedback: false,
-    trainer_notes: '核心控制显著提升，注意腰椎保持中立。',
+    trainer_notes: '',
     next_focus: '加入侧向稳定训练',
     poses: [
       { name: '平板式', duration_minutes: 8, notes: '保持骨盆中立' },
@@ -48,7 +48,7 @@ const records = [
     improvement_tags: ['髋屈肌', '腿后侧'],
     homework: '睡前完成低弓步和半神猴式。',
     has_feedback: true,
-    trainer_notes: '左侧髋屈肌偏紧，需保持循序渐进。',
+    trainer_notes: '',
     next_focus: '左右两侧平衡',
     poses: [
       { name: '低弓步', duration_minutes: 8, notes: '左侧适当延长' },
@@ -105,8 +105,8 @@ const profile = {
   latest_assessment: {
     assessed_at: '2026-07-10',
     weight_kg: 55.8,
-    body_fat_percentage: 24.6,
-    flexibility_score: 78,
+    body_fat_percentage: null,
+    flexibility_score: 8,
   },
 };
 

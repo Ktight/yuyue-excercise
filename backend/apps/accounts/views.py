@@ -15,6 +15,7 @@ from core.permissions import IsCompanyAdmin
 from core.responses import success_response
 
 from .models import User
+from .services import revoke_user_refresh_tokens
 from .serializers import (
     ContractTokenRefreshSerializer,
     LoginSerializer,
@@ -27,7 +28,12 @@ from .serializers import (
     UserUpdateSerializer,
     token_lifetime_payload,
 )
-from .throttles import LoginIPRateThrottle, LoginPhoneRateThrottle
+from .throttles import (
+    CredentialActionRateThrottle,
+    LoginIPRateThrottle,
+    LoginPhoneRateThrottle,
+    TokenRefreshIPRateThrottle,
+)
 
 
 class LoginView(APIView):
@@ -54,6 +60,7 @@ class LoginView(APIView):
 class RefreshView(APIView):
     authentication_classes = []
     permission_classes = [AllowAny]
+    throttle_classes = [TokenRefreshIPRateThrottle]
 
     def post(self, request):
         serializer = ContractTokenRefreshSerializer(data=request.data)
@@ -62,6 +69,8 @@ class RefreshView(APIView):
 
 
 class LogoutView(APIView):
+    throttle_classes = [CredentialActionRateThrottle]
+
     def post(self, request):
         serializer = LogoutSerializer(
             data=request.data,
@@ -88,6 +97,8 @@ class CurrentUserView(APIView):
 
 
 class PasswordChangeView(APIView):
+    throttle_classes = [CredentialActionRateThrottle]
+
     def post(self, request):
         serializer = PasswordChangeSerializer(
             data=request.data,
@@ -96,6 +107,7 @@ class PasswordChangeView(APIView):
         serializer.is_valid(raise_exception=True)
         request.user.set_password(serializer.validated_data['new_password'])
         request.user.save(update_fields=['password'])
+        revoke_user_refresh_tokens(request.user)
         return success_response(data=None, message='密码修改成功')
 
 
@@ -197,6 +209,11 @@ class UserDetailView(TenantUserQuerysetMixin, RetrieveUpdateAPIView):
     def ensure_target_is_manageable(actor, target):
         if (
             actor.role == UserRole.COMPANY_ADMIN
+            and actor.company_id != target.company_id
+        ):
+            raise PermissionDenied('只能管理当前公司的用户。')
+        if (
+            actor.role == UserRole.COMPANY_ADMIN
             and target.role not in {UserRole.STORE_MANAGER, UserRole.TRAINER}
         ):
             raise PermissionDenied('公司管理员只能管理门店经理或教练。')
@@ -204,15 +221,17 @@ class UserDetailView(TenantUserQuerysetMixin, RetrieveUpdateAPIView):
 
 class UserResetPasswordView(UserDetailView):
     http_method_names = ['post', 'options']
+    throttle_classes = [CredentialActionRateThrottle]
 
     def post(self, request, *args, **kwargs):
         user = self.get_object()
         self.ensure_target_is_manageable(request.user, user)
         serializer = ResetPasswordSerializer(
             data=request.data,
-            context={'target_user': user},
+            context={'request': request, 'target_user': user},
         )
         serializer.is_valid(raise_exception=True)
         user.set_password(serializer.validated_data['new_password'])
         user.save(update_fields=['password'])
+        revoke_user_refresh_tokens(user)
         return success_response(data=None, message='密码重置成功')

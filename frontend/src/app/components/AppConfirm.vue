@@ -89,38 +89,40 @@ onUnmounted(closeEnvironment);
 
 <template>
   <Teleport to="body">
-    <div v-if="visible" class="app-confirm-overlay" @click.self="emit('cancel')">
-      <div
-        ref="dialog"
-        class="app-confirm"
-        role="dialog"
-        aria-modal="true"
-        :aria-labelledby="title ? 'app-confirm-title' : undefined"
-        :aria-label="title ? undefined : '确认操作'"
-        tabindex="-1"
-        @keydown="handleKeydown"
-      >
-        <h3 v-if="title" id="app-confirm-title" class="app-confirm__title">{{ title }}</h3>
-        <p v-if="message" class="app-confirm__message">{{ message }}</p>
-        <div class="app-confirm__actions">
-          <button
-            type="button"
-            class="app-confirm__btn app-confirm__btn--cancel"
-            @click="emit('cancel')"
-          >
-            {{ cancelText || '取消' }}
-          </button>
-          <button
-            type="button"
-            class="app-confirm__btn app-confirm__btn--confirm"
-            :class="{ 'app-confirm__btn--danger': danger }"
-            @click="emit('confirm')"
-          >
-            {{ confirmText || '确认' }}
-          </button>
+    <Transition name="app-confirm-motion">
+      <div v-if="visible" class="app-confirm-overlay" @click.self="emit('cancel')">
+        <div
+          ref="dialog"
+          class="app-confirm"
+          role="dialog"
+          aria-modal="true"
+          :aria-labelledby="title ? 'app-confirm-title' : undefined"
+          :aria-label="title ? undefined : '确认操作'"
+          tabindex="-1"
+          @keydown="handleKeydown"
+        >
+          <h3 v-if="title" id="app-confirm-title" class="app-confirm__title">{{ title }}</h3>
+          <p v-if="message" class="app-confirm__message">{{ message }}</p>
+          <div class="app-confirm__actions">
+            <button
+              type="button"
+              class="app-confirm__btn app-confirm__btn--cancel"
+              @click="emit('cancel')"
+            >
+              {{ cancelText || '取消' }}
+            </button>
+            <button
+              type="button"
+              class="app-confirm__btn app-confirm__btn--confirm"
+              :class="{ 'app-confirm__btn--danger': danger }"
+              @click="emit('confirm')"
+            >
+              {{ confirmText || '确认' }}
+            </button>
+          </div>
         </div>
       </div>
-    </div>
+    </Transition>
   </Teleport>
 </template>
 
@@ -134,6 +136,33 @@ onUnmounted(closeEnvironment);
   justify-content: center;
   background: rgba(0, 0, 0, 0.4);
   padding: var(--space-4);
+}
+
+.app-confirm-motion-enter-active,
+.app-confirm-motion-leave-active {
+  transition: opacity var(--duration-normal) var(--ease-standard);
+}
+
+.app-confirm-motion-enter-active .app-confirm,
+.app-confirm-motion-leave-active .app-confirm {
+  transition:
+    opacity var(--duration-normal) var(--ease-standard),
+    transform var(--duration-normal) var(--ease-out);
+}
+
+.app-confirm-motion-enter-from,
+.app-confirm-motion-leave-to,
+.app-confirm-motion-enter-from .app-confirm,
+.app-confirm-motion-leave-to .app-confirm {
+  opacity: 0;
+}
+
+.app-confirm-motion-enter-from .app-confirm {
+  transform: translateY(var(--motion-distance-md)) scale(0.98);
+}
+
+.app-confirm-motion-leave-to .app-confirm {
+  transform: translateY(calc(var(--motion-distance-sm) * -1)) scale(0.99);
 }
 
 .app-confirm {

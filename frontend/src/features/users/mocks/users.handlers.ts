@@ -54,7 +54,12 @@ export const usersHandlers = [
     const user = MOCK_USERS.find((item) => item.id === Number(params.id));
     if (!user)
       return HttpResponse.json({ code: 'USER_NOT_FOUND', message: '用户不存在' }, { status: 404 });
-    const body = (await request.json()) as { new_password?: string };
+    const body = (await request.json()) as components['schemas']['ResetPasswordRequest'];
+    if (!body.admin_password)
+      return HttpResponse.json(
+        { code: 'VALIDATION_ERROR', message: '请输入当前管理员密码' },
+        { status: 400 },
+      );
     if (!body.new_password || body.new_password.length < 8)
       return HttpResponse.json(
         { code: 'VALIDATION_ERROR', message: '密码至少 8 位' },

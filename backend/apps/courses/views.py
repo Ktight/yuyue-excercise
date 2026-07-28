@@ -2,11 +2,12 @@ from django.db.models import Count, Exists, F, OuterRef, Q
 from django.utils import timezone
 from rest_framework import serializers, viewsets
 from rest_framework.decorators import action
-from rest_framework.exceptions import PermissionDenied
+from rest_framework.exceptions import MethodNotAllowed, PermissionDenied
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.status import HTTP_201_CREATED
 from rest_framework.views import APIView
 
+from apps.accounts.throttles import BookingActionRateThrottle
 from apps.members.models import StudentProfile
 from apps.members.services import validate_member_card
 from core.constants import CourseCategory, CourseDifficulty, ResourceStatus, UserRole
@@ -41,11 +42,22 @@ class CourseTemplateViewSet(ContractResponseMixin, viewsets.ModelViewSet):
         queryset = super().get_queryset()
         user = self.request.user
         requested_company = self.request.query_params.get('company_id')
+        if requested_company:
+            try:
+                requested_company = int(requested_company)
+            except (TypeError, ValueError):
+                raise serializers.ValidationError(
+                    {'company_id': ['必须为整数。']}
+                ) from None
+            if requested_company < 1:
+                raise serializers.ValidationError(
+                    {'company_id': ['必须大于或等于 1。']}
+                )
         if user.role == UserRole.SUPER_ADMIN:
             if requested_company:
                 queryset = queryset.filter(company_id=requested_company)
         else:
-            if requested_company and str(requested_company) != str(user.company_id):
+            if requested_company and requested_company != user.company_id:
                 raise PermissionDenied('不能筛选其他公司的课程模板。')
             queryset = queryset.filter(company_id=user.company_id)
 
@@ -97,12 +109,7 @@ class CourseTemplateViewSet(ContractResponseMixin, viewsets.ModelViewSet):
 
 class CourseScheduleViewSet(ContractResponseMixin, viewsets.ModelViewSet):
     http_method_names = ['get', 'post', 'patch', 'delete', 'head', 'options']
-    queryset = CourseSchedule.objects.select_related(
-        'course_template',
-        'trainer',
-        'room',
-        'store',
-    ).all()
+    queryset = CourseSchedule.objects.all()
 
     def get_serializer_class(self):
         if self.action == 'create':
@@ -118,8 +125,18 @@ class CourseScheduleViewSet(ContractResponseMixin, viewsets.ModelViewSet):
             )
         return [permission() for permission in permission_classes]
 
+    def get_throttles(self):
+        if self.action in {'book', 'cancel_booking'}:
+            return [BookingActionRateThrottle()]
+        return super().get_throttles()
+
     def get_queryset(self):
-        queryset = super().get_queryset().annotate(
+        queryset = super().get_queryset().select_related(
+            'course_template',
+            'trainer',
+            'room',
+            'store',
+        ).annotate(
             bookings_count=Count(
                 'bookings',
                 filter=Q(bookings__status='booked'),
@@ -272,6 +289,7 @@ def _booking_student_id(request):
 
 class BookingCreateView(APIView):
     permission_classes = [IsAuthenticated]
+    throttle_classes = [BookingActionRateThrottle]
 
     @staticmethod
     def create_response(request, schedule_id):
@@ -305,6 +323,11 @@ class BookingViewSet(ContractResponseMixin, viewsets.ModelViewSet):
         'student',
     )
 
+    def get_throttles(self):
+        if self.action in {'create', 'cancel', 'destroy'}:
+            return [BookingActionRateThrottle()]
+        return super().get_throttles()
+
     def get_queryset(self):
         queryset = super().get_queryset()
         user = self.request.user
@@ -327,6 +350,14 @@ class BookingViewSet(ContractResponseMixin, viewsets.ModelViewSet):
             )
         return BookingCreateView.create_response(request, schedule_id)
 
+    def destroy(self, request, *args, **kwargs):
+        """Reject the router's implicit hard-delete route.
+
+        Bookings must go through a cancellation action so membership balances
+        and audit state are restored atomically.
+        """
+        raise MethodNotAllowed('DELETE')
+
     @action(detail=True, methods=['delete'], url_path='cancel')
     def cancel(self, request, pk=None):
         return BookingCancelView.cancel_response(request, pk)
@@ -334,6 +365,7 @@ class BookingViewSet(ContractResponseMixin, viewsets.ModelViewSet):
 
 class BookingCancelView(APIView):
     permission_classes = [IsAuthenticated]
+    throttle_classes = [BookingActionRateThrottle]
 
     @staticmethod
     def cancel_response(request, booking_id, schedule_id=None):

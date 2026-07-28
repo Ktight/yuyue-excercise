@@ -3,7 +3,11 @@ import { computed, onMounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
 import { AppError, AppLoading, AppPage } from '@/app/components';
 import { fetchUser, resetUserPassword, updateUser } from '@/features/users/api';
-import { UserEditForm, UserPasswordResetForm } from '@/features/users/components';
+import {
+  UserAccountStatusActions,
+  UserEditForm,
+  UserPasswordResetForm,
+} from '@/features/users/components';
 import type { UserDto, UserUpdateRequestDto } from '@/features/users/model';
 import { canEditUser, canResetUserPassword } from '@/features/users/model';
 import { useAuthStore } from '@/features/auth';
@@ -29,8 +33,12 @@ async function save(value: UserUpdateRequestDto) {
   user.value = await updateUser(userId.value, value);
   notice.value = '用户资料已保存';
 }
-async function resetPassword(password: string) {
-  await resetUserPassword(userId.value, { newPassword: password });
+async function resetPassword(adminPassword: string, newPassword: string) {
+  await resetUserPassword(userId.value, { adminPassword, newPassword });
+}
+async function toggleAccountStatus(isActive: boolean) {
+  user.value = await updateUser(userId.value, { isActive });
+  notice.value = isActive ? '用户已重新启用' : '用户已停用';
 }
 onMounted(load);
 </script>
@@ -54,6 +62,11 @@ onMounted(load);
       <UserPasswordResetForm
         v-if="canResetUserPassword(auth.userRole, user.role)"
         :on-submit="resetPassword"
+      />
+      <UserAccountStatusActions
+        v-if="canEditUser(auth.userRole, user.role)"
+        :user="user"
+        :on-toggle="toggleAccountStatus"
       />
     </template>
   </AppPage>

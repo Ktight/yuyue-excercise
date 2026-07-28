@@ -2,7 +2,7 @@
  * Global style entry. The order is a public contract: later layers may
  * refine earlier layers, while component-scoped styles remain unchanged.
  */
-@layer reset, tokens, theme, base, layout, components, utilities;
+@layer reset, tokens, theme, base, layout, components, motion, utilities;
 
 @import './reset.css' layer(reset);
 @import './tokens.css' layer(tokens);
@@ -10,4 +10,5 @@
 @import './base.css' layer(base);
 @import './layout.css' layer(layout);
 @import './components.css' layer(components);
+@import './motion.css' layer(motion);
 @import './utilities.css' layer(utilities);

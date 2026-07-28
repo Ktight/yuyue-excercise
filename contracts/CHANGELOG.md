@@ -1,5 +1,12 @@
 # Contract Changelog
 
+## CONTRACT-20260728-15
+
+- Released contract version `1.10.1` as a backward-compatible security hardening patch.
+- Documented stable `429 RATE_LIMITED` responses for refresh, logout, password changes, administrator password resets, bookings and booking cancellations.
+- Capped standard and training-plan linked-record page numbers at 1000 to prevent unbounded deep pagination.
+- Preserved all existing success payloads, business error codes and frontend field shapes.
+
 ## CONTRACT-20260724-13
 
 - Released contract version `1.9.1` as a backward-compatible correctness and readiness patch.
@@ -141,3 +148,10 @@
 ## CONTRACT-20260721-01
 
 - 建立 7 组已确认枚举的唯一事实来源和 Phase 2 初版草案。
+## CONTRACT-20260728-12
+
+- Released contract version `1.10.0` for the read-only student self-service surface used by the current frontend adapter.
+- Froze self-scoped home, profile archive, completed class-record list/detail and training-plan list/detail responses.
+- Removed draft-only duplicate student booking and body-assessment history routes; existing booking APIs remain the source of truth.
+- Redacted internal trainer notes and sensitive profile/assessment fields, and explicitly returns unknown body-fat percentage as null rather than inferring health data.
+- Promoted student self-service to `CONTRACT_READY / API_READY` after role, own-object, cross-student, draft-record and response-shape tests passed.
