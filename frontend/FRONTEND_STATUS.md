@@ -1,5 +1,20 @@
 # 瑜悦练前端工作状态
 
+## Phase 13 contracts 1.10.1 与生产交接（2026-07-28）
+
+当前状态：`READY_FOR_INTEGRATION / FRONTEND_VERIFIED / PRODUCTION_NOT_VERIFIED`。
+
+- 已接收 `b1e2242` 安全修复、`6f74086` 生产配置和 `f0f3ab0` 前端交接文档；
+- Phase 13 生产配置没有改变前端 API 路径、字段、权限或错误码；
+- contracts 1.10.1 已重新生成类型，补充登录、刷新、修改密码、预约和密码重置等操作的
+  正式 429 响应声明；
+- Phase 12 已有统一 `Retry-After`、`RATE_LIMITED` 与登录倒计时处理，无需在页面重复实现；
+- `check:all` 通过：496 个源文件边界、74 个测试文件共 215 项测试、944 个模块生产构建
+  与包体预算全部通过；
+- 生产/预生产 HTTPS Origin、API Base URL、CORS 正反向验证和真实账号联调尚未执行；
+- 完整接收记录见 `PHASE_13_FRONTEND_DELIVERY.md`，真实环境验收前不得标记
+  `PRODUCTION_VERIFIED`。
+
 ## Phase 12 contracts 1.10.0 前端适配（2026-07-28）
 
 当前状态：`CONTRACT_READY / API_READY / UI_READY / MOCK_READY / FRONTEND_VERIFIED / REAL_API_NOT_VERIFIED`。

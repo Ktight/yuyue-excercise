@@ -3465,6 +3465,7 @@ export interface operations {
         };
       };
       401: components['responses']['Unauthorized'];
+      429: components['responses']['RateLimited'];
       500: components['responses']['ServerError'];
     };
   };
@@ -3491,6 +3492,7 @@ export interface operations {
         };
       };
       401: components['responses']['Unauthorized'];
+      429: components['responses']['RateLimited'];
       500: components['responses']['ServerError'];
     };
   };
@@ -3567,6 +3569,7 @@ export interface operations {
       };
       400: components['responses']['BadRequest'];
       401: components['responses']['Unauthorized'];
+      429: components['responses']['RateLimited'];
       500: components['responses']['ServerError'];
     };
   };
@@ -3788,6 +3791,7 @@ export interface operations {
       403: components['responses']['Forbidden'];
       404: components['responses']['NotFound'];
       409: components['responses']['Conflict'];
+      429: components['responses']['RateLimited'];
     };
   };
   retrieveBooking: {
@@ -3840,6 +3844,7 @@ export interface operations {
       403: components['responses']['Forbidden'];
       404: components['responses']['NotFound'];
       409: components['responses']['Conflict'];
+      429: components['responses']['RateLimited'];
     };
   };
   uploadClassMediaFile: {
@@ -5157,6 +5162,7 @@ export interface operations {
       403: components['responses']['Forbidden'];
       404: components['responses']['NotFound'];
       409: components['responses']['Conflict'];
+      429: components['responses']['RateLimited'];
     };
   };
   cancelScheduleBooking: {
@@ -5185,6 +5191,7 @@ export interface operations {
       403: components['responses']['Forbidden'];
       404: components['responses']['NotFound'];
       409: components['responses']['Conflict'];
+      429: components['responses']['RateLimited'];
     };
   };
   listStores: {
@@ -6056,6 +6063,7 @@ export interface operations {
       401: components['responses']['Unauthorized'];
       403: components['responses']['Forbidden'];
       404: components['responses']['NotFound'];
+      429: components['responses']['RateLimited'];
       500: components['responses']['ServerError'];
     };
   };

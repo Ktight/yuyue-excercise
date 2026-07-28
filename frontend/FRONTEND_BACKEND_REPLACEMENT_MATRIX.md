@@ -1,7 +1,10 @@
 # 前端—后端最终替换总台账
 
 更新日期：2026-07-28
-契约基线：contracts 1.10.0（Phase 12 `df2db2a`）
+契约基线：contracts 1.10.1（安全修复 `b1e2242`，Phase 13 生产交接 `6f74086`）
+
+Phase 13 没有改变业务接口。contracts 1.10.1 为敏感和高频操作补充正式 429 响应声明；
+前端统一限流处理已经覆盖，待预生产环境完成 CORS、HTTPS 和真实账号验收。
 
 Phase 12 及全项目后端缺口的逐路径核对、GitHub 缓存基线和后端回传模板见
 `PHASE_12_BACKEND_HANDOFF.md`。
