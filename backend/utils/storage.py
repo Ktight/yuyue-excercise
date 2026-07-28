@@ -1,12 +1,14 @@
 """Storage helpers for class media uploads."""
 
 from pathlib import Path
-from urllib.parse import urljoin
+from urllib.parse import urljoin, urlsplit
 from uuid import uuid4
 
 from django.conf import settings
 from django.core.files.storage import FileSystemStorage, default_storage
 from PIL import Image, ImageOps
+
+from utils.media_validation import open_image_with_limits
 
 
 def get_upload_path(instance, filename):
@@ -44,6 +46,17 @@ def get_media_storage():
     return default_storage
 
 
+def get_public_media_url(storage_url):
+    """Return a URL derived only from trusted storage and deployment settings."""
+    parsed = urlsplit(storage_url)
+    if parsed.scheme and parsed.netloc:
+        return storage_url
+    base_url = settings.MEDIA_PUBLIC_BASE_URL
+    if not base_url:
+        raise ValueError('DJANGO_MEDIA_PUBLIC_BASE_URL must be configured.')
+    return urljoin(f"{base_url.rstrip('/')}/", storage_url.lstrip('/'))
+
+
 def generate_thumbnail(image_path, size=(300, 300)):
     """Create a JPEG thumbnail beside a local image and return its media URL."""
     media_root = Path(settings.MEDIA_ROOT).resolve()
@@ -61,7 +74,7 @@ def generate_thumbnail(image_path, size=(300, 300)):
     thumbnail_path = media_root / thumbnail_relative
     thumbnail_path.parent.mkdir(parents=True, exist_ok=True)
 
-    with Image.open(source_path) as source_image:
+    with open_image_with_limits(source_path) as source_image:
         image = ImageOps.exif_transpose(source_image)
         image.thumbnail(size, Image.Resampling.LANCZOS)
         if image.mode not in ('RGB', 'L'):

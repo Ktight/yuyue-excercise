@@ -1,4 +1,5 @@
 from datetime import timedelta
+from unittest.mock import patch
 
 import pytest
 from django.core.cache import cache
@@ -40,6 +41,22 @@ def test_login_failure_rejects_invalid_password(api_client, company_admin_user):
     assert response.data['code'] == 'INVALID_CREDENTIALS'
 
 
+def test_login_missing_account_performs_dummy_password_hash(api_client):
+    with patch('apps.accounts.serializers.User.set_password') as set_password:
+        response = api_client.post(
+            '/api/auth/login/',
+            {
+                'phone': '13928888888',
+                'password': 'incorrect-password',
+            },
+            format='json',
+        )
+
+    assert response.status_code == 401
+    assert response.data['code'] == 'INVALID_CREDENTIALS'
+    set_password.assert_called_once_with('incorrect-password')
+
+
 def test_login_is_rate_limited_by_phone(api_client):
     cache.clear()
     payload = {
@@ -54,6 +71,47 @@ def test_login_is_rate_limited_by_phone(api_client):
 
     assert [response.status_code for response in responses[:5]] == [401] * 5
     assert responses[5].status_code == 429
+    cache.clear()
+
+
+def test_refresh_is_rate_limited_by_ip(api_client):
+    cache.clear()
+    responses = [
+        api_client.post(
+            '/api/auth/refresh/',
+            {'refresh_token': 'invalid-token'},
+            format='json',
+        )
+        for _ in range(31)
+    ]
+
+    assert [response.status_code for response in responses[:30]] == [401] * 30
+    assert responses[30].status_code == 429
+    assert responses[30].data['code'] == 'RATE_LIMITED'
+    cache.clear()
+
+
+def test_password_change_is_rate_limited_by_user(
+    api_client,
+    company_admin_user,
+):
+    cache.clear()
+    api_client.force_authenticate(company_admin_user)
+    responses = [
+        api_client.post(
+            '/api/auth/change-password/',
+            {
+                'old_password': 'wrong-password',
+                'new_password': 'ReplacementPass123!',
+            },
+            format='json',
+        )
+        for _ in range(11)
+    ]
+
+    assert [response.status_code for response in responses[:10]] == [400] * 10
+    assert responses[10].status_code == 429
+    assert responses[10].data['code'] == 'RATE_LIMITED'
     cache.clear()
 
 

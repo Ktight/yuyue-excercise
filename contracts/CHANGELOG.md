@@ -1,5 +1,12 @@
 # Contract Changelog
 
+## CONTRACT-20260728-15
+
+- Released contract version `1.10.1` as a backward-compatible security hardening patch.
+- Documented stable `429 RATE_LIMITED` responses for refresh, logout, password changes, administrator password resets, bookings and booking cancellations.
+- Capped standard and training-plan linked-record page numbers at 1000 to prevent unbounded deep pagination.
+- Preserved all existing success payloads, business error codes and frontend field shapes.
+
 ## CONTRACT-20260724-13
 
 - Released contract version `1.9.1` as a backward-compatible correctness and readiness patch.

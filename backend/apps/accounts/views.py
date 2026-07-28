@@ -28,7 +28,12 @@ from .serializers import (
     UserUpdateSerializer,
     token_lifetime_payload,
 )
-from .throttles import LoginIPRateThrottle, LoginPhoneRateThrottle
+from .throttles import (
+    CredentialActionRateThrottle,
+    LoginIPRateThrottle,
+    LoginPhoneRateThrottle,
+    TokenRefreshIPRateThrottle,
+)
 
 
 class LoginView(APIView):
@@ -55,6 +60,7 @@ class LoginView(APIView):
 class RefreshView(APIView):
     authentication_classes = []
     permission_classes = [AllowAny]
+    throttle_classes = [TokenRefreshIPRateThrottle]
 
     def post(self, request):
         serializer = ContractTokenRefreshSerializer(data=request.data)
@@ -63,6 +69,8 @@ class RefreshView(APIView):
 
 
 class LogoutView(APIView):
+    throttle_classes = [CredentialActionRateThrottle]
+
     def post(self, request):
         serializer = LogoutSerializer(
             data=request.data,
@@ -89,6 +97,8 @@ class CurrentUserView(APIView):
 
 
 class PasswordChangeView(APIView):
+    throttle_classes = [CredentialActionRateThrottle]
+
     def post(self, request):
         serializer = PasswordChangeSerializer(
             data=request.data,
@@ -199,6 +209,11 @@ class UserDetailView(TenantUserQuerysetMixin, RetrieveUpdateAPIView):
     def ensure_target_is_manageable(actor, target):
         if (
             actor.role == UserRole.COMPANY_ADMIN
+            and actor.company_id != target.company_id
+        ):
+            raise PermissionDenied('只能管理当前公司的用户。')
+        if (
+            actor.role == UserRole.COMPANY_ADMIN
             and target.role not in {UserRole.STORE_MANAGER, UserRole.TRAINER}
         ):
             raise PermissionDenied('公司管理员只能管理门店经理或教练。')
@@ -206,6 +221,7 @@ class UserDetailView(TenantUserQuerysetMixin, RetrieveUpdateAPIView):
 
 class UserResetPasswordView(UserDetailView):
     http_method_names = ['post', 'options']
+    throttle_classes = [CredentialActionRateThrottle]
 
     def post(self, request, *args, **kwargs):
         user = self.get_object()

@@ -19,10 +19,16 @@ from core.mixins import ContractResponseMixin
 from core.permissions import IsCompanyAdmin, IsTrainer
 from core.responses import success_response
 from utils.media_validation import (
+    open_image_with_limits,
     validate_image_content,
     validate_video_signature,
 )
-from utils.storage import generate_thumbnail, get_media_storage, get_upload_path
+from utils.storage import (
+    generate_thumbnail,
+    get_media_storage,
+    get_public_media_url,
+    get_upload_path,
+)
 
 from .models import (
     ClassMedia,
@@ -493,19 +499,23 @@ class FileUploadView(APIView):
         saved_name = storage.save(upload_path, uploaded_file)
 
         try:
+            file_url = get_public_media_url(storage.url(saved_name))
             thumbnail_url = self._thumbnail_url(
-                request,
                 storage,
                 saved_name,
                 media_type,
             )
-        except (OSError, UnidentifiedImageError, ValueError):
+        except (
+            Image.DecompressionBombError,
+            OSError,
+            UnidentifiedImageError,
+            ValueError,
+        ):
             storage.delete(saved_name)
             raise serializers.ValidationError(
                 {'file': ['无法读取图片文件。']}
             ) from None
 
-        file_url = request.build_absolute_uri(storage.url(saved_name))
         try:
             UploadedMediaAsset.objects.create(
                 company_id=company_id,
@@ -538,10 +548,15 @@ class FileUploadView(APIView):
                 'webp': {'WEBP'},
             }
             try:
-                with Image.open(uploaded_file) as image:
+                with open_image_with_limits(uploaded_file) as image:
                     image.verify()
                     image_format = image.format
-            except (OSError, UnidentifiedImageError, ValueError):
+            except (
+                Image.DecompressionBombError,
+                OSError,
+                UnidentifiedImageError,
+                ValueError,
+            ):
                 raise serializers.ValidationError(
                     {'file': ['无法识别或文件内容已损坏。']}
                 ) from None
@@ -573,7 +588,7 @@ class FileUploadView(APIView):
             )
 
     @staticmethod
-    def _thumbnail_url(request, storage: Storage, saved_name, media_type):
+    def _thumbnail_url(storage: Storage, saved_name, media_type):
         if media_type != 'image':
             return ''
         try:
@@ -581,4 +596,4 @@ class FileUploadView(APIView):
         except NotImplementedError:
             return ''
         relative_url = generate_thumbnail(image_path)
-        return request.build_absolute_uri(relative_url)
+        return get_public_media_url(relative_url)

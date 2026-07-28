@@ -9,12 +9,17 @@ from core.responses import success_payload, success_response
 
 
 class TenantManager(models.Manager):
-    """Base manager for tenant-aware querysets."""
+    """Request-independent manager with an explicit tenant-scoping helper.
 
-    def get_queryset(self):
-        queryset = super().get_queryset()
-        # Phase 3: filter this queryset by the active request company.
-        return queryset
+    Managers intentionally do not read thread-local request state: background
+    jobs, commands and ASGI tasks must pass the tenant they are authorized to
+    access.
+    """
+
+    def for_company(self, company_id):
+        if company_id is None:
+            raise ValueError('company_id is required for tenant-scoped queries.')
+        return self.get_queryset().filter(company_id=company_id)
 
 
 class TenantModelMixin(models.Model):

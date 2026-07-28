@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: 瑜悦练 API
-  version: 1.10.0
+  version: 1.10.1
   description: Project API contract. CONTRACT_READY/API_READY modules may be integrated; DRAFT modules are design and Mock
     only. See status.json.
 servers:
@@ -325,6 +325,8 @@ paths:
                 $ref: '#/components/schemas/TokenRefreshSuccessResponse'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/RateLimited'
         '500':
           $ref: '#/components/responses/ServerError'
   /api/auth/logout/:
@@ -355,6 +357,8 @@ paths:
                 $ref: '#/components/schemas/EmptySuccessResponse'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/RateLimited'
         '500':
           $ref: '#/components/responses/ServerError'
   /api/auth/me/:
@@ -442,6 +446,8 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/RateLimited'
         '500':
           $ref: '#/components/responses/ServerError'
   /api/body-assessments/:
@@ -728,6 +734,8 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/RateLimited'
   /api/bookings/{booking_id}/:
     parameters:
     - name: booking_id
@@ -802,6 +810,8 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/RateLimited'
   /api/upload/:
     post:
       operationId: uploadClassMediaFile
@@ -2435,6 +2445,8 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/RateLimited'
   /api/schedules/{schedule_id}/bookings/{booking_id}/:
     parameters:
     - name: schedule_id
@@ -2481,6 +2493,8 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/RateLimited'
   /api/stores/:
     get:
       operationId: listStores
@@ -3221,6 +3235,7 @@ paths:
         schema:
           type: integer
           minimum: 1
+          maximum: 1000
           default: 1
       - name: linked_records_page_size
         in: query
@@ -3556,6 +3571,8 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
         '500':
           $ref: '#/components/responses/ServerError'
 components:
@@ -8838,6 +8855,7 @@ components:
       schema:
         type: integer
         minimum: 1
+        maximum: 1000
         default: 1
     PageSizeParameter:
       name: page_size

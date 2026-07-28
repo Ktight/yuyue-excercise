@@ -1,5 +1,5 @@
 {
-  "contract_version": "1.10.0",
+  "contract_version": "1.10.1",
   "modules": {
     "system": {"contract": "DRAFT", "api": "IN_PROGRESS"},
     "auth": {"contract": "CONTRACT_READY", "api": "API_READY"},
