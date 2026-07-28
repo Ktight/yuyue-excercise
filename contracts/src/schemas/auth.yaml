@@ -110,8 +110,13 @@ UserUpdateRequest:
 ResetPasswordRequest:
   type: object
   additionalProperties: false
-  required: [new_password]
-  properties: {new_password: {type: string, minLength: 8, writeOnly: true}}
+  required: [admin_password, new_password]
+  properties:
+    admin_password:
+      type: string
+      writeOnly: true
+      description: 当前管理员密码，用于执行敏感操作前重新认证
+    new_password: {type: string, minLength: 8, writeOnly: true}
 UserListData:
   type: object
   additionalProperties: false

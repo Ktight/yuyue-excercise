@@ -209,6 +209,9 @@ NotFound:
 Conflict:
   <<: *errorResponse
   description: 唯一性或资源状态冲突
+RateLimited:
+  <<: *errorResponse
+  description: 请求频率超过限制，响应包含 Retry-After 头
 ServerError:
   <<: *errorResponse
   description: 内部错误，不泄露 traceback 或配置

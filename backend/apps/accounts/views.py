@@ -15,6 +15,7 @@ from core.permissions import IsCompanyAdmin
 from core.responses import success_response
 
 from .models import User
+from .services import revoke_user_refresh_tokens
 from .serializers import (
     ContractTokenRefreshSerializer,
     LoginSerializer,
@@ -96,6 +97,7 @@ class PasswordChangeView(APIView):
         serializer.is_valid(raise_exception=True)
         request.user.set_password(serializer.validated_data['new_password'])
         request.user.save(update_fields=['password'])
+        revoke_user_refresh_tokens(request.user)
         return success_response(data=None, message='密码修改成功')
 
 
@@ -210,9 +212,10 @@ class UserResetPasswordView(UserDetailView):
         self.ensure_target_is_manageable(request.user, user)
         serializer = ResetPasswordSerializer(
             data=request.data,
-            context={'target_user': user},
+            context={'request': request, 'target_user': user},
         )
         serializer.is_valid(raise_exception=True)
         user.set_password(serializer.validated_data['new_password'])
         user.save(update_fields=['password'])
+        revoke_user_refresh_tokens(user)
         return success_response(data=None, message='密码重置成功')

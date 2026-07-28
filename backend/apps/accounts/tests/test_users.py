@@ -4,6 +4,7 @@ from datetime import date
 
 from django.test import override_settings
 from rest_framework.test import APITestCase
+from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken
 from rest_framework_simplejwt.tokens import RefreshToken
 
 from core.constants import UserRole
@@ -243,22 +244,46 @@ class UserManagementAPITests(APITestCase):
         self.assertEqual(response.data['data']['total'], User.objects.count())
 
     def test_company_admin_can_reset_managed_users_password(self):
+        RefreshToken.for_user(self.same_company)
         self.authenticate(self.company_admin)
         response = self.client.post(
             f'/api/users/{self.same_company.id}/reset-password/',
-            {'new_password': 'ResetPass456!'},
+            {
+                'admin_password': 'StrongPass123!',
+                'new_password': 'ResetPass456!',
+            },
             format='json',
         )
         self.assertEqual(response.status_code, 200)
         self.same_company.refresh_from_db()
         self.assertTrue(self.same_company.check_password('ResetPass456!'))
+        self.assertTrue(
+            BlacklistedToken.objects.filter(token__user=self.same_company).exists()
+        )
 
     def test_reset_password_hides_cross_tenant_user(self):
         self.authenticate(self.company_admin)
         response = self.client.post(
             f'/api/users/{self.other_company.id}/reset-password/',
-            {'new_password': 'ResetPass456!'},
+            {
+                'admin_password': 'StrongPass123!',
+                'new_password': 'ResetPass456!',
+            },
             format='json',
         )
         self.assertEqual(response.status_code, 404)
         self.assertEqual(response.data['code'], 'USER_NOT_FOUND')
+
+    def test_reset_password_requires_admin_reauthentication(self):
+        self.authenticate(self.company_admin)
+        response = self.client.post(
+            f'/api/users/{self.same_company.id}/reset-password/',
+            {
+                'admin_password': 'wrong-password',
+                'new_password': 'ResetPass456!',
+            },
+            format='json',
+        )
+        self.assertEqual(response.status_code, 400)
+        self.same_company.refresh_from_db()
+        self.assertTrue(self.same_company.check_password('StrongPass123!'))

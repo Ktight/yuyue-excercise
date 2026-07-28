@@ -144,6 +144,10 @@ class PasswordChangeSerializer(serializers.Serializer):
 
 
 class ResetPasswordSerializer(serializers.Serializer):
+    admin_password = serializers.CharField(
+        write_only=True,
+        trim_whitespace=False,
+    )
     new_password = serializers.CharField(
         write_only=True,
         trim_whitespace=False,
@@ -152,6 +156,11 @@ class ResetPasswordSerializer(serializers.Serializer):
 
     def validate_new_password(self, value):
         password_validation.validate_password(value, user=self.context['target_user'])
+        return value
+
+    def validate_admin_password(self, value):
+        if not self.context['request'].user.check_password(value):
+            raise serializers.ValidationError('管理员密码不正确。')
         return value
 
 
