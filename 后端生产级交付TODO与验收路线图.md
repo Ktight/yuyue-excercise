@@ -18,8 +18,9 @@
 | BE-BIZ-02 注册与短信 | 🟡 部分完成 | 最小注册、验证码单次使用、密码校验、稳定错误码、多维限流、HTTP JSON 短信适配器与真实 HTTP 测试已完成 | 真实供应商沙箱、重试/熔断、成本告警仍需供应商凭据和环境 |
 | BE-BIZ-04 课堂记录 | 🟡 核心闭环完成 | 仅 `present/late` 可创建；`draft -> completed`；完成后不可编辑 | amendment/version 修订机制仍未实现 |
 | BE-BIZ-05 反馈闭环 | 🟡 核心闭环完成 | 学员本人仅对已完成课堂记录提交一次不可变反馈 | 撤回/申诉/投诉升级规则仍待产品和合规确认 |
-| BE-INF-01 PostgreSQL/Redis CI | 🟡 配置完成待远程证据 | CI 启动 PostgreSQL 18、Redis 8、MinIO；执行数据库、缓存、对象存储往返测试；修复 `core/tests` 未收集问题 | 推送后远程 CI 必须实际通过；本机 PostgreSQL 仍需密码完成认证 SQL |
+| BE-INF-01 PostgreSQL/Redis CI | 🟡 本机通过、CI 修复中 | 本机 PostgreSQL 客户端/服务端 18.1 认证 SQL 成功，Redis 5.0.14.1 PING 成功；CI 启动 PostgreSQL 18、Redis 8、MinIO 并收集基础设施测试 | 修复 Runner 缺少 `redis-cli` 的环境假设后，远程 CI 必须全部通过 |
 | 对象存储生产接入 | 🟡 代码侧完成 | S3-compatible storage、生产 fail-closed 配置、MinIO CI 往返测试已配置 | 生产凭据、私有桶策略、正式域名和生命周期规则 |
+| BE-SEC-01 数据库一致性 | 🟡 审计完成待实现 | 已盘点 22 个模型、193 个属性、59 个关系；当前 SQLite 45 条领域记录，业务键重复 0、外键违规 0 | PostgreSQL 认证审计、Check/Exclusion/跨表一致性约束和迁移前扫描 |
 
 ### 本次验证证据
 
@@ -28,7 +29,7 @@
 - 前端：TypeScript、ESLint 通过；Vitest 60 个文件、177 项测试通过。
 - 契约：67 paths、104 operations、12 组枚举、265 个示例全部通过。
 - 迁移漂移：无变化。
-- 本机 PostgreSQL：`127.0.0.1:5432` 正在监听，客户端 18.1；因未提供密码，尚无认证后的服务端版本 SQL 证据。
+- 本机 PostgreSQL：`127.0.0.1:5432` 正在监听，客户端与服务端均为 18.1，SCRAM 认证 SQL 成功。
 - 本机 Redis：真实 `PING/PONG` 通过，版本 5.0.14.1；CI 使用 Redis 8。
 
 ### 前端交接
@@ -39,8 +40,8 @@
 
 ### 下一执行批次
 
-1. 获取 PostgreSQL 本机账号密码，运行 `backend/scripts/verify_local_infrastructure.ps1`，保存认证 SQL 结果。
-2. 推送当前变更并取得 GitHub Actions 对 PostgreSQL 18、Redis 8、短信 HTTP transport、MinIO 的真实通过记录。
+1. [已完成] 使用 `backend/scripts/verify_local_infrastructure.ps1` 完成本机 PostgreSQL 18.1 SCRAM 认证 SQL 和 Redis PING。
+2. [进行中] PR #13 已触发 GitHub Actions；修复 Runner Redis 客户端假设后，取得 PostgreSQL 18、Redis 8、短信 HTTP transport、MinIO 的真实通过记录。
 3. 前端按交接文档完成真实 API 的五角色、双租户联调，并保存请求与页面证据。
 4. 配置短信供应商沙箱与生产 S3 凭据，完成外部依赖故障和权限测试。
 5. 继续 Gate 1 未完成项：账号找回/会话撤销、会员权益账本、排课生命周期与统一授权策略。

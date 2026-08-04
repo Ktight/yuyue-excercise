@@ -20,28 +20,37 @@ $redisCli = Join-Path $RedisBin 'redis-cli.exe'
 
 foreach ($executable in @($pgReady, $pgConfig, $psql, $redisCli)) {
     if (-not (Test-Path -LiteralPath $executable)) {
-        throw "缺少可执行文件：$executable"
+        throw "Required executable is missing: $executable"
     }
 }
 
 & $pgReady -h $PostgresHost -p $PostgresPort
 if ($LASTEXITCODE -ne 0) {
-    throw 'PostgreSQL 未监听或尚未就绪。'
+    throw 'PostgreSQL is not listening or is not ready.'
 }
 $postgresBinaryVersion = (& $pgConfig --version).Trim()
 
 if ([string]::IsNullOrWhiteSpace($PostgresPassword)) {
-    throw '请通过 -PostgresPassword 或 YUYUE_POSTGRES_PASSWORD 提供数据库密码，以完成真实 SQL 验证。'
+    throw 'Provide -PostgresPassword or YUYUE_POSTGRES_PASSWORD for authenticated SQL verification.'
 }
 $previousPgPassword = $env:PGPASSWORD
 try {
     $env:PGPASSWORD = $PostgresPassword
-    $postgresServerVersion = (
-        & $psql -h $PostgresHost -p $PostgresPort -U $PostgresUser `
-            -d $PostgresDatabase -v ON_ERROR_STOP=1 -tAc 'SHOW server_version;'
-    ).Trim()
+    $postgresServerVersionOutput = & $psql `
+        -h $PostgresHost `
+        -p $PostgresPort `
+        -U $PostgresUser `
+        -d $PostgresDatabase `
+        -v ON_ERROR_STOP=1 `
+        -tAc 'SHOW server_version;'
     if ($LASTEXITCODE -ne 0) {
-        throw 'PostgreSQL 身份认证或 SQL 查询失败。'
+        throw 'PostgreSQL authentication or SQL verification failed.'
+    }
+    $postgresServerVersion = (
+        $postgresServerVersionOutput | Out-String
+    ).Trim()
+    if ([string]::IsNullOrWhiteSpace($postgresServerVersion)) {
+        throw 'PostgreSQL returned an empty server version.'
     }
 }
 finally {
@@ -54,13 +63,13 @@ if (-not [string]::IsNullOrWhiteSpace($RedisPassword)) {
 }
 $redisPong = (& $redisCli @redisArgs ping).Trim()
 if ($LASTEXITCODE -ne 0 -or $redisPong -ne 'PONG') {
-    throw 'Redis PING 验证失败。'
+    throw 'Redis PING verification failed.'
 }
 $redisVersionLine = & $redisCli @redisArgs INFO server |
     Select-String '^redis_version:' |
     Select-Object -First 1
 if ($null -eq $redisVersionLine) {
-    throw '无法读取 Redis 版本。'
+    throw 'Unable to read the Redis server version.'
 }
 
 [pscustomobject]@{

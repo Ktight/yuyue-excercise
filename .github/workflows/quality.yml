@@ -91,7 +91,7 @@ jobs:
       - name: Verify service connectivity
         run: |
           pg_isready --host 127.0.0.1 --port 5432 --username "$POSTGRES_USER" --dbname "$POSTGRES_DB"
-          redis-cli --host 127.0.0.1 --port 6379 ping
+          python -c "import os, redis; client = redis.from_url(os.environ['REDIS_URL']); assert client.ping() is True"
       - name: Validate Django
         working-directory: backend
         run: |
