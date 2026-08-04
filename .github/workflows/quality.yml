@@ -80,14 +80,19 @@ jobs:
             --env MINIO_ROOT_USER="$OBJECT_STORAGE_ACCESS_KEY" \
             --env MINIO_ROOT_PASSWORD="$OBJECT_STORAGE_SECRET_KEY" \
             minio/minio:latest server /data --address :9000
+          ready=0
           for attempt in {1..30}; do
             if curl --fail --silent http://127.0.0.1:9000/minio/health/live; then
-              exit 0
+              ready=1
+              break
             fi
             sleep 2
           done
-          docker logs minio-ci
-          exit 1
+          if [ "$ready" -ne 1 ]; then
+            docker logs minio-ci
+            exit 1
+          fi
+          python -c "import boto3, os; boto3.client('s3', endpoint_url=os.environ['OBJECT_STORAGE_ENDPOINT_URL'], aws_access_key_id=os.environ['OBJECT_STORAGE_ACCESS_KEY'], aws_secret_access_key=os.environ['OBJECT_STORAGE_SECRET_KEY'], region_name=os.environ['OBJECT_STORAGE_REGION']).create_bucket(Bucket=os.environ['OBJECT_STORAGE_BUCKET'])"
       - name: Verify service connectivity
         run: |
           pg_isready --host 127.0.0.1 --port 5432 --username "$POSTGRES_USER" --dbname "$POSTGRES_DB"
