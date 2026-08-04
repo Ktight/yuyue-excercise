@@ -99,8 +99,25 @@ jobs:
           OBJECT_STORAGE_ENDPOINT_URL=https://s3.example.test python manage.py check --deploy --fail-level WARNING --settings=config.settings.production
           python manage.py migrate --noinput --settings=config.settings.test
       - name: Run backend tests
+        id: backend-tests
         working-directory: backend
-        run: pytest --ds=config.settings.test
+        run: |
+          set -o pipefail
+          pytest --ds=config.settings.test 2>&1 | tee "$RUNNER_TEMP/backend-pytest.log"
+      - name: Publish backend test failure
+        if: failure() && steps.backend-tests.outcome == 'failure'
+        run: |
+          {
+            echo '### Backend pytest failure'
+            echo '```text'
+            tail -n 160 "$RUNNER_TEMP/backend-pytest.log"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          details="$(tail -n 160 "$RUNNER_TEMP/backend-pytest.log")"
+          details="${details//'%'/'%25'}"
+          details="${details//$'\r'/'%0D'}"
+          details="${details//$'\n'/'%0A'}"
+          echo "::error title=Backend pytest failure::$details"
       - name: Validate generated contracts
         run: |
           python contracts/scripts/bundle_openapi.py
