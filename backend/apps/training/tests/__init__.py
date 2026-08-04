@@ -453,6 +453,16 @@ class PhaseEightAPITests(APITestCase):
         MEDIA_ROOT=TEST_MEDIA_ROOT,
         ALLOWED_HOSTS=['testserver', 'api.example.com'],
         MEDIA_PUBLIC_BASE_URL='https://media.example.com',
+        STORAGES={
+            'default': {
+                'BACKEND': 'django.core.files.storage.FileSystemStorage',
+            },
+            'staticfiles': {
+                'BACKEND': (
+                    'django.contrib.staticfiles.storage.StaticFilesStorage'
+                ),
+            },
+        },
     )
     def test_image_upload_thumbnail_limit_and_role(self):
         image = Image.new('RGB', (640, 480), 'blue')
