@@ -13,13 +13,13 @@
 | --- | --- | --- | --- |
 | BE-G0-01 签到/考勤状态机 | ✅ 已冻结 | `pending -> checked_in -> present/late/absent/leave`；学员签到、教练确认、权限、原因、审计字段和取消预约边界已落地 | 后续若增加补签/更正，必须另行冻结 amendment 契约，不得覆盖历史 |
 | BE-G0-02 简单注册范围 | ✅ 已冻结 | 手机验证、密码、姓名、同意版本；注册后账号 `active` 并返回 JWT | 注册后的会员/门店关系属于独立后续业务，不得重新塞回注册流程 |
-| BE-G0-04 契约版本治理 | 🟡 代码侧完成 | 契约统一为 `2.0.0`，OpenAPI、枚举、示例和前端生成类型已同步 | 仍需合并提交、发布 tag 和远程 CI 证据 |
+| BE-G0-04 契约版本治理 | 🟡 代码与 CI 完成 | 契约统一为 `2.0.0`，OpenAPI、枚举、示例和前端生成类型已同步；PR #13 CI 已验证无漂移 | 仍需评审合并和发布 tag |
 | BE-BIZ-01 考勤重构 | ✅ 本期范围完成 | 新预约建立 `pending`，历史有效预约迁移回填；学员本人签到；教练/范围管理员确认；统计仅计算最终状态 | 管理员更正历史与独立修订记录属于后续增强 |
 | BE-BIZ-02 注册与短信 | 🟡 部分完成 | 最小注册、验证码单次使用、密码校验、稳定错误码、多维限流、HTTP JSON 短信适配器与真实 HTTP 测试已完成 | 真实供应商沙箱、重试/熔断、成本告警仍需供应商凭据和环境 |
 | BE-BIZ-04 课堂记录 | 🟡 核心闭环完成 | 仅 `present/late` 可创建；`draft -> completed`；完成后不可编辑 | amendment/version 修订机制仍未实现 |
 | BE-BIZ-05 反馈闭环 | 🟡 核心闭环完成 | 学员本人仅对已完成课堂记录提交一次不可变反馈 | 撤回/申诉/投诉升级规则仍待产品和合规确认 |
-| BE-INF-01 PostgreSQL/Redis CI | 🟡 本机通过、CI 修复中 | 本机 PostgreSQL 客户端/服务端 18.1 认证 SQL 成功，Redis 5.0.14.1 PING 成功；CI 启动 PostgreSQL 18、Redis 8、MinIO 并收集基础设施测试 | 修复 Runner 缺少 `redis-cli` 的环境假设后，远程 CI 必须全部通过 |
-| 对象存储生产接入 | 🟡 代码侧完成 | S3-compatible storage、生产 fail-closed 配置、MinIO CI 往返测试已配置 | 生产凭据、私有桶策略、正式域名和生命周期规则 |
+| BE-INF-01 PostgreSQL/Redis CI | ✅ 当前门禁通过 | 本机 PostgreSQL 18.1 SCRAM SQL、Redis 5.0.14.1 PING 成功；GitHub CI `30899099364` 使用 PostgreSQL 18、Redis 8、MinIO 完成迁移、连接和往返测试 | 仍需并发事务用例、上一正式版本升级演练和故障模式测试 |
+| 对象存储生产接入 | 🟡 代码与 CI 完成 | S3-compatible storage、生产 fail-closed 配置、MinIO 建桶及真实 S3 往返测试已通过 | 生产凭据、私有桶策略、正式域名、生命周期规则和恶意文件扫描 |
 | BE-SEC-01 数据库一致性 | 🟡 审计完成待实现 | 已盘点 22 个模型、193 个属性、59 个关系；当前 SQLite 45 条领域记录，业务键重复 0、外键违规 0 | PostgreSQL 认证审计、Check/Exclusion/跨表一致性约束和迁移前扫描 |
 
 ### 本次验证证据
@@ -31,6 +31,7 @@
 - 迁移漂移：无变化。
 - 本机 PostgreSQL：`127.0.0.1:5432` 正在监听，客户端与服务端均为 18.1，SCRAM 认证 SQL 成功。
 - 本机 Redis：真实 `PING/PONG` 通过，版本 5.0.14.1；CI 使用 Redis 8。
+- 远程 CI：GitHub Actions `30899099364` 全绿；后端及契约任务、前端质量门禁与 Chromium E2E 均通过。
 
 ### 前端交接
 
@@ -41,7 +42,7 @@
 ### 下一执行批次
 
 1. [已完成] 使用 `backend/scripts/verify_local_infrastructure.ps1` 完成本机 PostgreSQL 18.1 SCRAM 认证 SQL 和 Redis PING。
-2. [进行中] PR #13 已触发 GitHub Actions；修复 Runner Redis 客户端假设后，取得 PostgreSQL 18、Redis 8、短信 HTTP transport、MinIO 的真实通过记录。
+2. [已完成] PR #13 的 GitHub Actions `30899099364` 全绿，已取得 PostgreSQL 18、Redis 8、短信 HTTP transport、MinIO 和 Chromium E2E 的 CI 通过记录。
 3. 前端按交接文档完成真实 API 的五角色、双租户联调，并保存请求与页面证据。
 4. 配置短信供应商沙箱与生产 S3 凭据，完成外部依赖故障和权限测试。
 5. 继续 Gate 1 未完成项：账号找回/会话撤销、会员权益账本、排课生命周期与统一授权策略。
@@ -55,10 +56,10 @@
 
 1. **冻结结果尚需真实前端 UAT**：最小注册和“学员签到 -> 教练确认 -> 课堂记录 -> 学员反馈”已经冻结并实现，但尚缺五角色、双租户真实 API 浏览器证据。
 2. **历史修订机制仍缺失**：核心状态机已符合目标业务，但管理员补签、更正和课堂记录 amendment/version 仍需独立契约，不能直接覆盖历史。
-3. **正式环境只完成配置，尚缺远程证据**：CI 已配置 PostgreSQL 18、Redis 8、短信 HTTP transport 和 MinIO 往返测试，但当前工作树尚未推送触发远程运行；本机 PostgreSQL 也缺少认证密码。
+3. **类生产基础设施已有 CI 证据，但正式环境尚未接入**：CI 已通过 PostgreSQL 18、Redis 8、短信 HTTP transport 和 MinIO 往返测试；真实短信供应商沙箱、生产数据库/Redis/对象存储凭据与策略仍待配置。
 4. **敏感数据生产保护不足**：健康数据、课堂媒体、删除/更正、访问审计、保留期限、私有对象与短时授权访问尚未形成完整策略。
 5. **运维闭环不足**：缺少真正的 readiness、结构化日志、指标/链路追踪、告警、备份恢复演练、容量验证和成熟的迁移/回滚流程。
-6. **发布治理尚未闭环**：工作树契约已统一为 2.0.0，但仍需代码评审、合并提交、远程 CI、发布 tag、镜像 tag 和最终 OpenAPI 版本一致性证据。
+6. **发布治理尚未闭环**：工作树契约已统一为 2.0.0 且远程 CI 已通过，但仍需代码评审、合并提交、发布 tag、镜像 tag 和最终 OpenAPI 版本一致性证据。
 
 因此建议采用“先冻结业务与契约，后完成核心闭环，再建设生产基础设施，最后真实 UAT”的顺序，禁止继续以新增页面或新增零散接口替代闭环工作。
 
@@ -83,7 +84,7 @@
 | 迁移漂移检查 | 通过 | `makemigrations --check --dry-run` 显示无变化 |
 | Django 生产安全检查 | 通过 | 未开启 HSTS preload 时保留 1 个预期警告；正式域名确认后再启用 |
 | 契约静态校验 | 通过 | 67 paths、104 operations、12 组枚举、265 个示例 |
-| PostgreSQL/Redis 集成测试 | CI 已配置，本机部分验证 | CI 测试设置使用真实 PostgreSQL/Redis；本机 PostgreSQL 监听正常但缺认证密码，Redis PING 通过 |
+| PostgreSQL/Redis 集成测试 | CI 与本机验证通过 | CI 使用真实 PostgreSQL 18/Redis 8 并通过基础设施测试；本机 PostgreSQL 18.1 SCRAM SQL 与 Redis PING 通过 |
 | 短信与对象存储 | 代码和 CI 测试已配置 | HTTP SMS adapter 有真实 HTTP transport 测试；MinIO 有 S3 往返测试；真实供应商和生产桶凭据仍待接入 |
 | 真实多端 E2E/UAT | 未形成证据 | PDF 也明确标记真实 API 联调未完全闭环 |
 | 备份恢复、故障切换、容量测试 | 无证据 | 属于上线阻断项 |
@@ -91,9 +92,9 @@
 ### 2.3 当前仓库状态风险
 
 - 工作树存在大量未提交修改和未跟踪文件，不能把工作树内容等同于已合并交付。
-- 工作树中的 `root.yaml`、`status.json`、README、Changelog 和生成 OpenAPI 已统一为 2.0.0，但尚无合并提交、发布 tag 和远程 CI 证据。
-- 本地 `backend\venv` 仍引用 C 盘 Python 3.14；Docker 使用 Python 3.11，CI 与锁文件使用 Python 3.12。开发、CI、生产版本仍需统一，并将可重建虚拟环境固定在 D 盘。
-- 本地后端全量测试使用开发数据库；真实 PostgreSQL/Redis/S3 测试已进入 CI，但在远程 CI 通过前不能视为已有生产环境证据。
+- 工作树中的 `root.yaml`、`status.json`、README、Changelog 和生成 OpenAPI 已统一为 2.0.0，远程 CI 已验证无漂移，但尚未合并或发布 tag。
+- 本地 `backend\venv` 已使用 D 盘 Python 3.12.13 按锁文件重建并通过全量测试；CI 与锁文件同为 Python 3.12，Docker 仍为 Python 3.11，后续需统一生产镜像 minor 版本。
+- 本地后端全量测试使用开发数据库；真实 PostgreSQL/Redis/S3 测试已在 CI 通过，但该结果是类生产门禁证据，不等同于正式生产环境验收。
 
 ## 3. 生产级“完成定义”
 
@@ -412,10 +413,10 @@
 
 1. **ATTENDANCE-RFC — 已完成**：考勤状态机、动作权限、时间窗口、迁移和错误码已冻结并实现。
 2. **REGISTRATION-RFC — 已完成**：最小注册 Schema 已冻结，复杂 onboarding 已从正式路由和契约移除。
-3. **CONTRACT-BASELINE — 代码侧完成**：工作树已统一到 2.0.0；待合并、tag 和远程 CI。
+3. **CONTRACT-BASELINE — 代码与 CI 完成**：工作树已统一到 2.0.0 且远程 CI 已验证；待评审合并和发布 tag。
 4. **AUTHZ-MATRIX — 待继续**：为当前 104 个操作维护五角色/租户权限矩阵与测试缺口。
 5. **DATA-OWNERSHIP — 待继续**：冻结核心实体唯一数据源、历史、更正、删除和保留规则。
-6. **POSTGRES-REDIS-CI — 配置完成待证据**：真实引擎和 S3 往返测试已配置；待远程 CI、并发用例和上一版本升级演练。
+6. **POSTGRES-REDIS-CI — 当前门禁通过**：真实 PostgreSQL 18、Redis 8 和 S3 往返测试已在 CI 通过；待并发用例、故障模式和上一版本升级演练。
 7. **MEDIA-SECURITY — 部分完成**：S3-compatible storage 已接入；私有授权访问、扫描、缩略图和清理方案仍待实现。
 8. **AUDIT-PRIVACY — 待继续**：统一审计模型、PII 分类、访问/删除/导出策略。
 9. **OBSERVABILITY-DR — 待继续**：日志/指标/追踪/SLO/告警、备份恢复与演练。
