@@ -67,3 +67,57 @@ class CredentialActionRateThrottle(AuthenticatedUserRateThrottle):
 
 class BookingActionRateThrottle(AuthenticatedUserRateThrottle):
     scope = 'booking_action_user'
+
+
+class _AnonymousIPThrottle(SimpleRateThrottle):
+    def get_cache_key(self, request, view):
+        return self.cache_format % {
+            'scope': self.scope,
+            'ident': self.get_ident(request),
+        }
+
+
+class VerificationIPRateThrottle(_AnonymousIPThrottle):
+    scope = 'verification_ip'
+
+
+class VerificationIPDailyRateThrottle(_AnonymousIPThrottle):
+    scope = 'verification_ip_daily'
+
+
+class RegistrationIPRateThrottle(_AnonymousIPThrottle):
+    scope = 'registration_ip'
+
+
+class VerificationPhoneRateThrottle(SimpleRateThrottle):
+    scope = 'verification_phone'
+
+    def get_cache_key(self, request, view):
+        phone = str(request.data.get('phone', '')).strip()
+        if not phone:
+            return None
+        digest = hmac_new(
+            settings.SECRET_KEY.encode('utf-8'),
+            phone.encode('utf-8'),
+            sha256,
+        ).hexdigest()
+        return self.cache_format % {'scope': self.scope, 'ident': digest}
+
+
+class VerificationPhoneDailyRateThrottle(VerificationPhoneRateThrottle):
+    scope = 'verification_phone_daily'
+
+
+class VerificationDeviceRateThrottle(SimpleRateThrottle):
+    scope = 'verification_device'
+
+    def get_cache_key(self, request, view):
+        device_id = str(request.data.get('device_id', '')).strip()
+        if not device_id:
+            return None
+        digest = hmac_new(
+            settings.SECRET_KEY.encode('utf-8'),
+            device_id.encode('utf-8'),
+            sha256,
+        ).hexdigest()
+        return self.cache_format % {'scope': self.scope, 'ident': digest}

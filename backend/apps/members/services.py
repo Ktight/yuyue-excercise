@@ -7,6 +7,11 @@ def validate_member_card(student_profile):
     """Return whether a student's membership card can currently be used."""
 
     today = timezone.localdate()
+    if (
+        student_profile.member_card_start is None
+        or student_profile.member_card_expire is None
+    ):
+        return False, '会员信息尚未完善'
     if not student_profile.member_card_active:
         return False, '会员卡已停用'
     if student_profile.member_card_start > today:
@@ -43,6 +48,11 @@ def get_membership_status(student_profile):
     if is_valid:
         return MembershipStatus.ACTIVE, reason
     if not student_profile.member_card_active:
+        return MembershipStatus.SUSPENDED, reason
+    if (
+        student_profile.member_card_start is None
+        or student_profile.member_card_expire is None
+    ):
         return MembershipStatus.SUSPENDED, reason
     if student_profile.member_card_start > timezone.localdate():
         return MembershipStatus.SUSPENDED, reason

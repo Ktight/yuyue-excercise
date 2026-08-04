@@ -1,7 +1,7 @@
 export type StudentGender = 'male' | 'female';
 export type MembershipType = 'count' | 'month' | 'quarter' | 'year' | 'stored';
 export type MembershipState = 'active' | 'expired' | 'suspended' | 'exhausted';
-export type StudentStatus = 'active' | 'inactive';
+export type StudentStatus = 'active' | 'inactive' | 'unclaimed';
 
 export interface StudentUser {
   id: number;
@@ -20,8 +20,8 @@ export interface MembershipStatusDetail {
 export interface Membership {
   cardType: MembershipType;
   status: MembershipState;
-  startsOn: string;
-  expiresOn: string;
+  startsOn: string | null;
+  expiresOn: string | null;
   remainingCount: number | null;
   balanceMinor: number | null;
   active: boolean;
@@ -29,16 +29,16 @@ export interface Membership {
 
 export interface Student {
   id: number;
-  user: StudentUser;
-  companyId: number;
-  homeStoreId: number;
+  user: StudentUser | null;
+  companyId: number | null;
+  homeStoreId: number | null;
   primaryTrainerId: number | null;
-  gender: StudentGender;
+  gender: StudentGender | '';
   birthDate: string | null;
   emergencyContact: string;
   membershipType: MembershipType;
-  membershipStartsOn: string;
-  membershipExpiresOn: string;
+  membershipStartsOn: string | null;
+  membershipExpiresOn: string | null;
   membershipBalance: number;
   membershipActive: boolean;
   membershipStatus: MembershipStatusDetail;
@@ -74,7 +74,7 @@ export interface StudentQuery {
 export interface StudentCreateInput {
   name: string;
   phone: string;
-  password?: string;
+  password: string;
   homeStoreId: number;
   primaryTrainerId: number | null;
   gender: StudentGender;

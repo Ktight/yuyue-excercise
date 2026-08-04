@@ -7,6 +7,7 @@ const base = {
   company_id: 1,
   store_id: 1,
   is_active: true,
+  account_status: 'active',
 } as const;
 
 export const MOCK_USERS: UserDto[] = [

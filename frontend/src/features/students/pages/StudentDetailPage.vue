@@ -33,7 +33,7 @@ async function save(value: StudentCreateInput | StudentUpdateInput) {
 onMounted(load);
 </script>
 <template>
-  <AppPage :title="student?.user.name || '学员详情'"
+  <AppPage :title="student?.user?.name || '学员详情'"
     ><AppLoading v-if="loading" /><AppError v-else-if="error" :message="error" /><template
       v-else-if="student"
       ><StudentDetailTabs v-model="tab" /><StudentForm

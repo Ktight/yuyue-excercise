@@ -25,13 +25,15 @@ type WireEligibilitySuccess = components['schemas']['StudentEligibilitySuccessRe
 export function mapStudent(value: WireStudent): Student {
   return {
     id: value.id,
-    user: {
-      id: value.user.id,
-      name: value.user.name,
-      phone: value.user.phone,
-      avatar: value.user.avatar,
-      isActive: value.user.is_active,
-    },
+    user: value.user
+      ? {
+          id: value.user.id,
+          name: value.user.name,
+          phone: value.user.phone,
+          avatar: value.user.avatar,
+          isActive: value.user.is_active,
+        }
+      : null,
     companyId: value.company,
     homeStoreId: value.home_store,
     primaryTrainerId: value.primary_trainer,
@@ -100,10 +102,10 @@ export async function fetchStudent(id: number): Promise<Student> {
 
 export async function createStudent(value: StudentCreateInput): Promise<Student> {
   const body: WireCreate = {
-    user: { name: value.name, phone: value.phone, password: value.password || undefined },
-    home_store: value.homeStoreId,
+    user: { name: value.name, phone: value.phone, password: value.password },
+    home_store: value.homeStoreId ?? undefined,
     primary_trainer: value.primaryTrainerId,
-    gender: value.gender,
+    gender: value.gender || undefined,
     birth_date: value.birthDate,
     emergency_contact: value.emergencyContact,
     member_card_type: value.membershipType,
@@ -123,9 +125,9 @@ export async function createStudent(value: StudentCreateInput): Promise<Student>
 
 export async function updateStudent(id: number, value: StudentUpdateInput): Promise<Student> {
   const body: WireUpdate = {
-    home_store: value.homeStoreId,
+    home_store: value.homeStoreId ?? undefined,
     primary_trainer: value.primaryTrainerId,
-    gender: value.gender,
+    gender: value.gender || undefined,
     birth_date: value.birthDate,
     emergency_contact: value.emergencyContact,
     health_notes: value.healthNotes,
@@ -149,8 +151,8 @@ export async function updateMembership(
 ): Promise<Membership> {
   const body: WireMembershipUpdate = {
     card_type: value.cardType,
-    starts_on: value.startsOn,
-    expires_on: value.expiresOn,
+    starts_on: value.startsOn ?? undefined,
+    expires_on: value.expiresOn ?? undefined,
     remaining_count: value.remainingCount ?? undefined,
     balance_minor: value.balanceMinor ?? undefined,
     active: value.active,

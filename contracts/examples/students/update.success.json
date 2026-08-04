@@ -4,6 +4,9 @@
   "data": {
     "id": 1,
     "user": {"id": 5, "name": "Demo Student", "phone": "13910000004", "avatar": null, "is_active": true},
+    "phone_normalized": "13910000004",
+    "display_name": "Demo Student",
+    "claim_status": "claimed",
     "company": 1,
     "home_store": 1,
     "primary_trainer": 4,

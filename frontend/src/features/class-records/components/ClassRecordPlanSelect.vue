@@ -21,7 +21,7 @@ watch(
       const students = await collectPaginatedItems((page, pageSize) =>
         fetchStudents({ page, pageSize }),
       );
-      const profile = students.find((item) => item.user.id === userId);
+      const profile = students.find((item) => item.user?.id === userId);
       if (profile)
         items.value = await collectPaginatedItems((page, pageSize) =>
           fetchTrainingPlans({

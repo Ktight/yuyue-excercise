@@ -63,6 +63,7 @@
       '200': {description: 更新后的当前用户, content: {application/json: {schema: {$ref: '../schemas/auth.yaml#/UserSuccessResponse'}}}}
       '400': {$ref: '../schemas/common.yaml#/BadRequest'}
       '401': {$ref: '../schemas/common.yaml#/Unauthorized'}
+      '429': {$ref: '../schemas/common.yaml#/RateLimited'}
       '500': {$ref: '../schemas/common.yaml#/ServerError'}
 /api/auth/change-password/:
   post:

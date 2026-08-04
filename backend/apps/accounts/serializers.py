@@ -7,7 +7,7 @@ from rest_framework_simplejwt.settings import api_settings
 from rest_framework_simplejwt.tokens import TokenError
 from rest_framework_simplejwt.tokens import RefreshToken
 
-from core.constants import UserRole
+from core.constants import AccountStatus, UserRole
 from core.exceptions import (
     AccountDisabled,
     ConflictError,
@@ -17,6 +17,7 @@ from core.exceptions import (
     StoreNotAllowedForRole,
     StoreRequiredForRole,
 )
+from core.serializers import RejectUnknownFieldsMixin
 from apps.companies.models import Store
 
 from .models import User
@@ -50,11 +51,12 @@ class UserSerializer(serializers.ModelSerializer):
             'company_id',
             'store_id',
             'is_active',
+            'account_status',
         ]
         read_only_fields = fields
 
 
-class LoginSerializer(serializers.Serializer):
+class LoginSerializer(RejectUnknownFieldsMixin, serializers.Serializer):
     phone = serializers.CharField(max_length=20, validators=[PHONE_VALIDATOR])
     password = serializers.CharField(write_only=True, trim_whitespace=False)
 
@@ -70,16 +72,27 @@ class LoginSerializer(serializers.Serializer):
             raise InvalidCredentials()
         if not user.is_active:
             raise AccountDisabled()
+        if user.account_status != AccountStatus.ACTIVE:
+            raise AccountDisabled()
         attrs['user'] = user
         return attrs
 
 
-class ContractTokenRefreshSerializer(serializers.Serializer):
+class ContractTokenRefreshSerializer(
+    RejectUnknownFieldsMixin,
+    serializers.Serializer,
+):
     refresh_token = serializers.CharField(write_only=True)
 
     def validate(self, attrs):
         try:
             refresh = RefreshToken(attrs['refresh_token'])
+            if not User.objects.filter(
+                pk=refresh.get('user_id'),
+                is_active=True,
+                account_status=AccountStatus.ACTIVE,
+            ).exists():
+                raise RefreshTokenInvalid()
             access_token = refresh.access_token
             if api_settings.ROTATE_REFRESH_TOKENS:
                 if api_settings.BLACKLIST_AFTER_ROTATION:
@@ -97,7 +110,7 @@ class ContractTokenRefreshSerializer(serializers.Serializer):
         }
 
 
-class LogoutSerializer(serializers.Serializer):
+class LogoutSerializer(RejectUnknownFieldsMixin, serializers.Serializer):
     refresh_token = serializers.CharField(write_only=True)
 
     def validate_refresh_token(self, value):
@@ -117,7 +130,10 @@ class LogoutSerializer(serializers.Serializer):
             raise RefreshTokenInvalid() from None
 
 
-class UserProfileSerializer(serializers.ModelSerializer):
+class UserProfileSerializer(
+    RejectUnknownFieldsMixin,
+    serializers.ModelSerializer,
+):
     class Meta:
         model = User
         fields = ['name', 'avatar']
@@ -130,7 +146,10 @@ class UserProfileSerializer(serializers.ModelSerializer):
         return attrs
 
 
-class PasswordChangeSerializer(serializers.Serializer):
+class PasswordChangeSerializer(
+    RejectUnknownFieldsMixin,
+    serializers.Serializer,
+):
     old_password = serializers.CharField(write_only=True, trim_whitespace=False)
     new_password = serializers.CharField(
         write_only=True,
@@ -146,7 +165,10 @@ class PasswordChangeSerializer(serializers.Serializer):
         return attrs
 
 
-class ResetPasswordSerializer(serializers.Serializer):
+class ResetPasswordSerializer(
+    RejectUnknownFieldsMixin,
+    serializers.Serializer,
+):
     admin_password = serializers.CharField(
         write_only=True,
         trim_whitespace=False,
@@ -167,7 +189,10 @@ class ResetPasswordSerializer(serializers.Serializer):
         return value
 
 
-class UserCreateSerializer(serializers.ModelSerializer):
+class UserCreateSerializer(
+    RejectUnknownFieldsMixin,
+    serializers.ModelSerializer,
+):
     phone = serializers.CharField(max_length=20, validators=[PHONE_VALIDATOR])
     password = serializers.CharField(
         write_only=True,
@@ -235,7 +260,10 @@ class UserCreateSerializer(serializers.ModelSerializer):
         return UserSerializer(instance).data
 
 
-class UserUpdateSerializer(serializers.ModelSerializer):
+class UserUpdateSerializer(
+    RejectUnknownFieldsMixin,
+    serializers.ModelSerializer,
+):
     store_id = serializers.IntegerField(required=False, allow_null=True, min_value=1)
 
     class Meta:
@@ -290,6 +318,15 @@ class UserUpdateSerializer(serializers.ModelSerializer):
 
     def to_representation(self, instance):
         return UserSerializer(instance).data
+
+    def update(self, instance, validated_data):
+        if 'is_active' in validated_data:
+            instance.account_status = (
+                AccountStatus.ACTIVE
+                if validated_data['is_active']
+                else AccountStatus.DISABLED
+            )
+        return super().update(instance, validated_data)
 
 
 class UserListSerializer(UserCreateSerializer):

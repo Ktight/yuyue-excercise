@@ -143,7 +143,12 @@ def plan_summary(plan):
 
 def _membership(profile):
     today = timezone.localdate()
-    if not profile.member_card_active:
+    if (
+        profile.member_card_start is None
+        or profile.member_card_expire is None
+    ):
+        status = 'frozen'
+    elif not profile.member_card_active:
         status = 'frozen'
     elif profile.member_card_expire < today:
         status = 'expired'
@@ -157,7 +162,11 @@ def _membership(profile):
     return {
         'type_label': profile.get_member_card_type_display(),
         'status': status,
-        'expires_at': profile.member_card_expire.isoformat(),
+        'expires_at': (
+            profile.member_card_expire.isoformat()
+            if profile.member_card_expire
+            else None
+        ),
         'remaining_sessions': (
             max(profile.member_card_balance, 0)
             if profile.member_card_type == MemberCardType.COUNT
@@ -188,7 +197,7 @@ def profile_archive(profile):
         'student_name': profile.user.name,
         'phone': profile.user.phone,
         'avatar_url': profile.user.avatar,
-        'store_name': profile.home_store.name,
+        'store_name': profile.home_store.name if profile.home_store else '',
         'trainer_name': (
             profile.primary_trainer.name if profile.primary_trainer else ''
         ),

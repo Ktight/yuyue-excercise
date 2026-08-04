@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: 瑜悦练 API
-  version: 1.10.1
+  version: 2.0.0
   description: Project API contract. CONTRACT_READY/API_READY modules may be integrated; DRAFT modules are design and Mock
     only. See status.json.
 servers:
@@ -23,7 +23,8 @@ paths:
       - trainer
       - student
       x-tenant-scope: company
-      description: Company-scoped attendance list. Students see only their own records.
+      description: Company-scoped attendance list. Students see only themselves; trainers see only schedules assigned to them;
+        store managers see only their store.
       parameters:
       - $ref: '#/components/parameters/PageParameter'
       - $ref: '#/components/parameters/PageSizeParameter'
@@ -72,7 +73,7 @@ paths:
       - trainer
       - student
       x-tenant-scope: company
-      description: Students may retrieve only their own attendance records.
+      description: Retrieve one attendance record within the same visibility rules as the list endpoint.
       responses:
         '200':
           description: Attendance detail
@@ -96,22 +97,18 @@ paths:
         format: int64
         minimum: 1
     post:
-      operationId: checkInAttendance
+      operationId: studentCheckInAttendance
       tags:
       - attendance
       x-status: API_READY
       x-roles:
-      - super_admin
-      - company_admin
-      - store_manager
-      - trainer
       - student
-      x-tenant-scope: company
-      description: Students may check in only themselves. Check-in at or before schedule start is present; later check-in
-        is late.
+      x-tenant-scope: self
+      description: The booked student records their own arrival during the configured check-in window. This changes pending
+        to checked_in; it does not decide the final attendance result.
       responses:
         '200':
-          description: Checked in
+          description: Student arrival recorded
           content:
             application/json:
               schema:
@@ -124,41 +121,11 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
-  /api/attendances/batch-check-in/:
-    post:
-      operationId: batchCheckInAttendances
-      tags:
-      - attendance
-      x-status: API_READY
-      x-roles:
-      - super_admin
-      - company_admin
-      - store_manager
-      - trainer
-      x-tenant-scope: company
-      description: Atomically checks in selected students for one schedule.
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/AttendanceBatchCheckInRequest'
-      responses:
-        '200':
-          description: Batch checked in
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/AttendanceBatchSuccessResponse'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
-  /api/attendances/{attendance_id}/mark-leave/:
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /api/attendances/{attendance_id}/confirm/:
     parameters:
     - name: attendance_id
       in: path
@@ -168,7 +135,7 @@ paths:
         format: int64
         minimum: 1
     post:
-      operationId: markAttendanceLeave
+      operationId: confirmAttendance
       tags:
       - attendance
       x-status: API_READY
@@ -177,10 +144,18 @@ paths:
       - company_admin
       - store_manager
       - trainer
-      x-tenant-scope: company
+      x-tenant-scope: company-or-store-or-assigned-schedule
+      description: The assigned trainer or scoped manager confirms the final attendance result. present and late require prior
+        student check-in; absent and leave require a reason.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AttendanceConfirmationRequest'
       responses:
         '200':
-          description: Marked as leave
+          description: Final attendance confirmed
           content:
             application/json:
               schema:
@@ -193,38 +168,10 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
-  /api/attendances/auto-create/:
-    post:
-      operationId: autoCreateAttendances
-      tags:
-      - attendance
-      x-status: API_READY
-      x-roles:
-      - super_admin
-      - company_admin
-      - store_manager
-      - trainer
-      x-tenant-scope: company
-      description: Idempotently creates absent attendance rows for active bookings in one schedule.
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/AttendanceScheduleRequest'
-      responses:
-        '200':
-          description: Creation count
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/AttendanceAutoCreateSuccessResponse'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/RateLimited'
   /api/attendances/stats/:
     get:
       operationId: getAttendanceStats
@@ -238,8 +185,8 @@ paths:
       - trainer
       - student
       x-tenant-scope: company
-      description: At least one dimension is required. Students may request only their own student dimension and cannot request
-        course statistics.
+      description: Statistics include confirmed final attendance only. Students may request only their own student dimension
+        and cannot request schedule statistics.
       parameters:
       - name: student_id
         in: query
@@ -254,7 +201,7 @@ paths:
           minimum: 1
       responses:
         '200':
-          description: Student and/or course statistics
+          description: Student and/or schedule statistics
           content:
             application/json:
               schema:
@@ -267,6 +214,8 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
   /api/auth/login/:
     post:
       operationId: authLogin
@@ -414,6 +363,8 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/RateLimited'
         '500':
           $ref: '#/components/responses/ServerError'
   /api/auth/change-password/:
@@ -525,6 +476,8 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
   /api/body-assessments/{assessment_id}/:
     parameters:
     - name: assessment_id
@@ -590,6 +543,8 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
     delete:
       operationId: deleteBodyAssessment
       tags:
@@ -614,6 +569,8 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
   /api/students/{student_id}/body-assessment-trend/:
     parameters:
     - name: student_id
@@ -684,10 +641,42 @@ paths:
       - student
       x-tenant-scope: company
       description: Students see their own bookings; trainers see bookings for their schedules; managers and company administrators
-        see company bookings.
+        see company bookings. Results support server-side schedule, status and date filtering with stable ordering.
       parameters:
       - $ref: '#/components/parameters/PageParameter'
       - $ref: '#/components/parameters/PageSizeParameter'
+      - name: schedule_id
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+      - name: status
+        in: query
+        schema:
+          type: string
+          enum:
+          - booked
+          - cancelled
+      - name: date_from
+        in: query
+        schema:
+          type: string
+          format: date
+      - name: date_to
+        in: query
+        schema:
+          type: string
+          format: date
+      - name: ordering
+        in: query
+        schema:
+          type: string
+          enum:
+          - schedule_date
+          - -schedule_date
+          - created_at
+          - -created_at
+          default: -schedule_date
       responses:
         '200':
           description: Booking list
@@ -695,6 +684,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/BookingListSuccessResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -819,12 +810,10 @@ paths:
       - class-media
       x-status: API_READY
       x-roles:
-      - super_admin
-      - company_admin
-      - store_manager
       - trainer
       x-tenant-scope: company
-      description: Saves an image or video up to 10MB. Images receive a JPEG thumbnail bounded to 300x300 pixels.
+      description: Trainers upload their own image or video up to 10MB, then attach the returned URL to one of their draft
+        class records. Images receive a JPEG thumbnail bounded to 300x300 pixels.
       requestBody:
         required: true
         content:
@@ -857,6 +846,8 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/RateLimited'
   /api/class-records/{record_id}/media/:
     parameters:
     - name: record_id
@@ -1345,6 +1336,8 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/RateLimited'
   /api/class-templates/{template_id}/:
     parameters:
     - name: template_id
@@ -1408,6 +1401,8 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
     delete:
       operationId: deleteClassTemplate
       tags:
@@ -1430,6 +1425,8 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
   /api/companies/:
     get:
       operationId: listCompanies
@@ -1481,6 +1478,8 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/RateLimited'
   /api/companies/{company_id}/:
     parameters:
     - name: company_id
@@ -1542,6 +1541,8 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
     delete:
       operationId: deleteCompany
       tags:
@@ -1559,6 +1560,8 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
   /api/course-templates/:
     get:
       operationId: listCourseTemplates
@@ -1626,8 +1629,8 @@ paths:
       - super_admin
       - company_admin
       x-tenant-scope: company
-      description: Company is derived from the authenticated user. Private templates require max_capacity=1 and names are
-        unique per company.
+      description: Company is derived from the authenticated user; super administrators must provide company_id. Private templates
+        require max_capacity=1 and names are unique per company.
       requestBody:
         required: true
         content:
@@ -1649,6 +1652,8 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '409':
           $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/RateLimited'
   /api/course-templates/{template_id}/:
     parameters:
     - name: template_id
@@ -1716,6 +1721,8 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/RateLimited'
     delete:
       operationId: deleteCourseTemplate
       tags:
@@ -1742,6 +1749,8 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/RateLimited'
   /api/dashboards/admin/:
     get:
       operationId: getAdminDashboard
@@ -1850,6 +1859,8 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/RateLimited'
   /api/feedback/{feedback_id}/:
     parameters:
     - name: feedback_id
@@ -1885,6 +1896,99 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+  /api/auth/verification-codes/:
+    post:
+      operationId: requestStudentRegistrationVerificationCode
+      tags:
+      - Student registration
+      security: []
+      x-status: API_READY
+      x-roles:
+      - public
+      x-tenant-scope: none
+      description: Uniform acceptance response that never reveals whether the phone is registered. Codes are hashed, short-lived
+        and rate-limited independently by IP, phone and device.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VerificationCodeRequest'
+      responses:
+        '202':
+          description: Delivery accepted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VerificationAcceptedResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          description: SMS provider unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/auth/verification-codes/verify/:
+    post:
+      operationId: verifyStudentRegistrationCode
+      tags:
+      - Student registration
+      security: []
+      x-status: API_READY
+      x-roles:
+      - public
+      x-tenant-scope: none
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VerificationCodeVerifyRequest'
+      responses:
+        '200':
+          description: One-time registration token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VerificationTokenResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /api/auth/student-registration/:
+    post:
+      operationId: registerStudent
+      tags:
+      - Student registration
+      security: []
+      x-status: API_READY
+      x-roles:
+      - public
+      x-tenant-scope: none
+      description: Consumes a one-time verified-phone token and creates an active student account that can log in immediately.
+        Only password, display name and consent version are accepted; company, store, trainer and role are not client fields.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StudentRegistrationRequest'
+      responses:
+        '201':
+          description: Registered and login-ready
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StudentRegistrationResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/RateLimited'
   /api/reminders/:
     get:
       operationId: listReminders
@@ -1964,6 +2068,8 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
         '500':
           $ref: '#/components/responses/ServerError'
   /api/reminders/{reminder_id}/dismiss/:
@@ -2006,6 +2112,8 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
         '500':
           $ref: '#/components/responses/ServerError'
   /api/reports/:
@@ -2115,6 +2223,8 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/RateLimited'
   /api/rooms/{room_id}/:
     parameters:
     - name: room_id
@@ -2178,6 +2288,8 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
     delete:
       operationId: deleteRoom
       tags:
@@ -2197,6 +2309,8 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
   /api/schedules/:
     get:
       operationId: listSchedules
@@ -2245,6 +2359,20 @@ paths:
           - private
           - small_group
           - group
+      - name: difficulty
+        in: query
+        schema:
+          type: string
+          enum:
+          - beginner
+          - intermediate
+          - advanced
+      - name: search
+        in: query
+        description: Matches course-template name or trainer name.
+        schema:
+          type: string
+          maxLength: 100
       - name: status
         in: query
         schema:
@@ -2259,6 +2387,18 @@ paths:
         schema:
           type: integer
           minimum: 1
+      - name: ordering
+        in: query
+        schema:
+          type: string
+          enum:
+          - course_date
+          - -course_date
+          - start_time
+          - -start_time
+          - created_at
+          - -created_at
+          default: course_date
       responses:
         '200':
           description: Schedule list
@@ -2305,6 +2445,8 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '409':
           $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/RateLimited'
   /api/schedules/{schedule_id}/:
     parameters:
     - name: schedule_id
@@ -2375,6 +2517,8 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/RateLimited'
     delete:
       operationId: deleteSchedule
       tags:
@@ -2443,10 +2587,10 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
-        '409':
-          $ref: '#/components/responses/Conflict'
         '429':
           $ref: '#/components/responses/RateLimited'
+        '409':
+          $ref: '#/components/responses/Conflict'
   /api/schedules/{schedule_id}/bookings/{booking_id}/:
     parameters:
     - name: schedule_id
@@ -2550,6 +2694,8 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '409':
           $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/RateLimited'
   /api/stores/{store_id}/:
     parameters:
     - name: store_id
@@ -2612,6 +2758,8 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
     delete:
       operationId: deleteStore
       tags:
@@ -2630,6 +2778,8 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
   /api/student/home/:
     get:
       operationId: getStudentHome
@@ -2846,6 +2996,7 @@ paths:
         schema:
           type: integer
           minimum: 0
+          maximum: 3650
       responses:
         '200':
           description: Student list
@@ -2870,8 +3021,9 @@ paths:
       - store_manager
       - trainer
       x-tenant-scope: company
-      description: Atomically creates a role=student User and StudentProfile. Company is derived from the token. Phone is
-        globally unique. Trainers are automatically assigned when primary_trainer is omitted.
+      description: Creates a prebuilt unclaimed StudentProfile when password is omitted; no unusable/default account is created.
+        An explicitly supplied password preserves the administrative claimed-account flow. Company and store are derived server-side.
+        Trainers are automatically assigned when primary_trainer is omitted.
       requestBody:
         required: true
         content:
@@ -2893,6 +3045,8 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '409':
           $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/RateLimited'
   /api/students/{student_id}/:
     parameters:
     - name: student_id
@@ -2964,6 +3118,8 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/RateLimited'
   /api/students/{student_id}/membership/:
     parameters:
     - name: student_id
@@ -3030,6 +3186,8 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
   /api/students/{student_id}/eligibility/:
     parameters:
     - name: student_id
@@ -3208,6 +3366,8 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/RateLimited'
   /api/training-plans/{plan_id}/:
     parameters:
     - name: plan_id
@@ -3289,6 +3449,8 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
     delete:
       operationId: deleteTrainingPlan
       tags:
@@ -3312,6 +3474,8 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
   /api/training-plans/{plan_id}/complete/:
     parameters:
     - name: plan_id
@@ -3345,6 +3509,8 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/RateLimited'
   /api/training-plans/{plan_id}/pause/:
     parameters:
     - name: plan_id
@@ -3378,6 +3544,8 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/RateLimited'
   /api/users/:
     get:
       operationId: usersList
@@ -3464,6 +3632,8 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/RateLimited'
         '500':
           $ref: '#/components/responses/ServerError'
   /api/users/{user_id}/:
@@ -3530,6 +3700,8 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/RateLimited'
         '500':
           $ref: '#/components/responses/ServerError'
   /api/users/{user_id}/reset-password/:
@@ -3826,6 +3998,7 @@ components:
       - company_id
       - store_id
       - is_active
+      - account_status
       properties:
         id:
           type: integer
@@ -3857,6 +4030,8 @@ components:
           nullable: true
         is_active:
           type: boolean
+        account_status:
+          $ref: '#/components/schemas/AccountStatus'
     LoginRequest:
       type: object
       additionalProperties: false
@@ -4533,6 +4708,11 @@ components:
       - category
       - difficulty
       properties:
+        company_id:
+          type: integer
+          format: int64
+          minimum: 1
+          description: Required for super_admin; company administrators are always bound to their token company.
         name:
           type: string
           minLength: 1
@@ -5042,6 +5222,231 @@ components:
           type: string
         data:
           $ref: '#/components/schemas/FeedbackListData'
+    AccountStatus:
+      type: string
+      enum:
+      - pending_verification
+      - pending_approval
+      - active
+      - disabled
+    ProfileClaimStatus:
+      type: string
+      enum:
+      - unclaimed
+      - claimed
+      - conflict
+    VerificationPurpose:
+      type: string
+      enum:
+      - student_registration
+    VerificationCodeRequest:
+      type: object
+      additionalProperties: false
+      required:
+      - phone
+      - purpose
+      properties:
+        phone:
+          type: string
+          pattern: ^1[3-9][0-9]{9}$
+        purpose:
+          $ref: '#/components/schemas/VerificationPurpose'
+        device_id:
+          type: string
+          minLength: 1
+          maxLength: 128
+          writeOnly: true
+    VerificationAcceptedData:
+      type: object
+      additionalProperties: false
+      required:
+      - accepted
+      - retry_after
+      - expires_in
+      properties:
+        accepted:
+          type: boolean
+          enum:
+          - true
+        retry_after:
+          type: integer
+          minimum: 1
+        expires_in:
+          type: integer
+          minimum: 1
+    VerificationAcceptedResponse:
+      type: object
+      additionalProperties: false
+      required:
+      - code
+      - message
+      - data
+      properties:
+        code:
+          type: string
+          enum:
+          - OK
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/VerificationAcceptedData'
+    VerificationCodeVerifyRequest:
+      type: object
+      additionalProperties: false
+      required:
+      - phone
+      - purpose
+      - code
+      properties:
+        phone:
+          type: string
+          pattern: ^1[3-9][0-9]{9}$
+        purpose:
+          $ref: '#/components/schemas/VerificationPurpose'
+        code:
+          type: string
+          pattern: ^\d{6}$
+          writeOnly: true
+    VerificationTokenData:
+      type: object
+      additionalProperties: false
+      required:
+      - verification_token
+      - expires_in
+      properties:
+        verification_token:
+          type: string
+          minLength: 32
+          writeOnly: true
+        expires_in:
+          type: integer
+          minimum: 1
+    VerificationTokenResponse:
+      type: object
+      additionalProperties: false
+      required:
+      - code
+      - message
+      - data
+      properties:
+        code:
+          type: string
+          enum:
+          - OK
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/VerificationTokenData'
+    StudentRegistrationRequest:
+      type: object
+      additionalProperties: false
+      required:
+      - verification_token
+      - password
+      - display_name
+      - consent_version
+      properties:
+        verification_token:
+          type: string
+          minLength: 32
+          writeOnly: true
+        password:
+          type: string
+          minLength: 8
+          maxLength: 128
+          writeOnly: true
+        display_name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        consent_version:
+          type: string
+          minLength: 1
+          maxLength: 32
+    RegisteredStudent:
+      type: object
+      additionalProperties: false
+      required:
+      - id
+      - phone
+      - name
+      - role
+      properties:
+        id:
+          type: integer
+          format: int64
+          minimum: 1
+          readOnly: true
+        phone:
+          type: string
+          pattern: ^1[3-9][0-9]{9}$
+          readOnly: true
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+          readOnly: true
+        role:
+          type: string
+          enum:
+          - student
+          readOnly: true
+    StudentRegistrationData:
+      type: object
+      additionalProperties: false
+      required:
+      - registration_id
+      - account_status
+      - user
+      - access_token
+      - refresh_token
+      - token_type
+      - expires_in
+      - refresh_expires_in
+      properties:
+        registration_id:
+          type: string
+          pattern: ^reg_[1-9][0-9]*$
+        account_status:
+          type: string
+          enum:
+          - active
+        user:
+          $ref: '#/components/schemas/RegisteredStudent'
+        access_token:
+          type: string
+          writeOnly: true
+        refresh_token:
+          type: string
+          writeOnly: true
+        token_type:
+          type: string
+          enum:
+          - Bearer
+        expires_in:
+          type: integer
+          enum:
+          - 1800
+        refresh_expires_in:
+          type: integer
+          enum:
+          - 604800
+    StudentRegistrationResponse:
+      type: object
+      additionalProperties: false
+      required:
+      - code
+      - message
+      - data
+      properties:
+        code:
+          type: string
+          enum:
+          - OK
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/StudentRegistrationData'
     Company:
       type: object
       additionalProperties: false
@@ -5849,6 +6254,10 @@ components:
       - status
       - checked_by
       - checked_by_name
+      - confirmed_at
+      - confirmed_by
+      - confirmed_by_name
+      - confirmation_note
       - created_at
       - updated_at
       properties:
@@ -5892,10 +6301,13 @@ components:
         status:
           type: string
           enum:
+          - pending
+          - checked_in
           - present
           - late
           - absent
           - leave
+          readOnly: true
         checked_by:
           type: integer
           format: int64
@@ -5905,6 +6317,25 @@ components:
         checked_by_name:
           type: string
           nullable: true
+          readOnly: true
+        confirmed_at:
+          type: string
+          format: date-time
+          nullable: true
+          readOnly: true
+        confirmed_by:
+          type: integer
+          format: int64
+          minimum: 1
+          nullable: true
+          readOnly: true
+        confirmed_by_name:
+          type: string
+          nullable: true
+          readOnly: true
+        confirmation_note:
+          type: string
+          maxLength: 255
           readOnly: true
         created_at:
           type: string
@@ -5969,91 +6400,24 @@ components:
           type: string
         data:
           $ref: '#/components/schemas/AttendanceListData'
-    AttendanceScheduleRequest:
+    AttendanceConfirmationRequest:
       type: object
       additionalProperties: false
       required:
-      - schedule_id
+      - status
       properties:
-        schedule_id:
-          type: integer
-          format: int64
-          minimum: 1
-    AttendanceBatchCheckInRequest:
-      type: object
-      additionalProperties: false
-      required:
-      - schedule_id
-      - student_ids
-      properties:
-        schedule_id:
-          type: integer
-          format: int64
-          minimum: 1
-        student_ids:
-          type: array
-          minItems: 1
-          uniqueItems: true
-          description: accounts.User primary keys, not StudentProfile IDs.
-          items:
-            type: integer
-            format: int64
-            minimum: 1
-    AttendanceBatchData:
-      type: object
-      additionalProperties: false
-      required:
-      - updated_count
-      - items
-      properties:
-        updated_count:
-          type: integer
-          minimum: 0
-        items:
-          type: array
-          items:
-            $ref: '#/components/schemas/Attendance'
-    AttendanceBatchSuccessResponse:
-      type: object
-      additionalProperties: false
-      required:
-      - code
-      - message
-      - data
-      properties:
-        code:
+        status:
           type: string
           enum:
-          - OK
-        message:
+          - present
+          - late
+          - absent
+          - leave
+        note:
           type: string
-        data:
-          $ref: '#/components/schemas/AttendanceBatchData'
-    AttendanceAutoCreateData:
-      type: object
-      additionalProperties: false
-      required:
-      - created_count
-      properties:
-        created_count:
-          type: integer
-          minimum: 0
-    AttendanceAutoCreateSuccessResponse:
-      type: object
-      additionalProperties: false
-      required:
-      - code
-      - message
-      - data
-      properties:
-        code:
-          type: string
-          enum:
-          - OK
-        message:
-          type: string
-        data:
-          $ref: '#/components/schemas/AttendanceAutoCreateData'
+          maxLength: 255
+          default: ''
+          description: Required when status is absent or leave.
     StudentAttendanceStats:
       type: object
       additionalProperties: false
@@ -6413,6 +6777,8 @@ components:
         attendance_status:
           type: string
           enum:
+          - pending
+          - checked_in
           - present
           - late
           - absent
@@ -6520,8 +6886,7 @@ components:
           format: int64
           minimum: 1
           nullable: true
-          description: Optional TrainingPlan ID. When omitted, the active plan is linked automatically; explicit null suppresses
-            automatic linking.
+          description: Optional TrainingPlan ID. Explicit null keeps the record unlinked.
         theme:
           type: string
           minLength: 1
@@ -8147,6 +8512,7 @@ components:
       required:
       - name
       - phone
+      - password
       properties:
         name:
           type: string
@@ -8210,9 +8576,11 @@ components:
         starts_on:
           type: string
           format: date
+          nullable: true
         expires_on:
           type: string
           format: date
+          nullable: true
         remaining_count:
           type: integer
           minimum: 0
@@ -8274,6 +8642,9 @@ components:
       required:
       - id
       - user
+      - phone_normalized
+      - display_name
+      - claim_status
       - company
       - home_store
       - primary_trainer
@@ -8299,11 +8670,26 @@ components:
         id:
           $ref: '#/components/schemas/Id'
         user:
-          $ref: '#/components/schemas/StudentUser'
+          allOf:
+          - $ref: '#/components/schemas/StudentUser'
+          nullable: true
+        phone_normalized:
+          type: string
+          pattern: ^1[3-9][0-9]{9}$
+        display_name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        claim_status:
+          $ref: '#/components/schemas/ProfileClaimStatus'
         company:
-          $ref: '#/components/schemas/Id'
+          allOf:
+          - $ref: '#/components/schemas/Id'
+          nullable: true
         home_store:
-          $ref: '#/components/schemas/Id'
+          allOf:
+          - $ref: '#/components/schemas/Id'
+          nullable: true
         primary_trainer:
           type: integer
           format: int64
@@ -8312,6 +8698,7 @@ components:
         gender:
           type: string
           enum:
+          - ''
           - male
           - female
         birth_date:
@@ -8332,9 +8719,11 @@ components:
         member_card_start:
           type: string
           format: date
+          nullable: true
         member_card_expire:
           type: string
           format: date
+          nullable: true
         member_card_balance:
           type: integer
           minimum: 0
@@ -8362,7 +8751,11 @@ components:
           - $ref: '#/components/schemas/BodyAssessment'
           nullable: true
         status:
-          $ref: '#/components/schemas/ResourceStatus'
+          type: string
+          enum:
+          - active
+          - inactive
+          - unclaimed
         created_at:
           type: string
           format: date-time

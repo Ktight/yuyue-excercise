@@ -1,4 +1,5 @@
 import type { components } from '@/generated/api-types';
+
 export type MockAttendance = components['schemas']['Attendance'];
 export const MOCK_ATTENDANCES: MockAttendance[] = [
   {
@@ -10,11 +11,15 @@ export const MOCK_ATTENDANCES: MockAttendance[] = [
     student_name: '演示学员',
     schedule_name: '流瑜伽基础',
     check_in_time: null,
-    status: 'absent',
+    status: 'pending',
     checked_by: null,
     checked_by_name: null,
-    created_at: '2026-07-22T10:00:00+08:00',
-    updated_at: '2026-07-22T10:00:00+08:00',
+    confirmed_at: null,
+    confirmed_by: null,
+    confirmed_by_name: null,
+    confirmation_note: '',
+    created_at: '2026-08-04T10:00:00+08:00',
+    updated_at: '2026-08-04T10:00:00+08:00',
   },
   {
     id: 2,
@@ -24,11 +29,15 @@ export const MOCK_ATTENDANCES: MockAttendance[] = [
     student: 5,
     student_name: '示例学员',
     schedule_name: '流瑜伽基础',
-    check_in_time: '2026-07-22T10:02:00+08:00',
-    status: 'present',
-    checked_by: 4,
-    checked_by_name: 'Mock 教练',
-    created_at: '2026-07-22T10:00:00+08:00',
-    updated_at: '2026-07-22T10:02:00+08:00',
+    check_in_time: '2026-08-04T10:02:00+08:00',
+    status: 'checked_in',
+    checked_by: 5,
+    checked_by_name: '示例学员',
+    confirmed_at: null,
+    confirmed_by: null,
+    confirmed_by_name: null,
+    confirmation_note: '',
+    created_at: '2026-08-04T10:00:00+08:00',
+    updated_at: '2026-08-04T10:02:00+08:00',
   },
 ];

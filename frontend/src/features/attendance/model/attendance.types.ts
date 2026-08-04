@@ -1,4 +1,4 @@
-export type AttendanceStatus = 'present' | 'late' | 'absent' | 'leave';
+export type AttendanceStatus = 'pending' | 'checked_in' | 'present' | 'late' | 'absent' | 'leave';
 export interface Attendance {
   id: number;
   companyId: number;
@@ -11,6 +11,10 @@ export interface Attendance {
   status: AttendanceStatus;
   checkedById: number | null;
   checkedByName: string | null;
+  confirmedAt: string | null;
+  confirmedById: number | null;
+  confirmedByName: string | null;
+  confirmationNote: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -25,10 +29,6 @@ export interface AttendanceListResult {
   page: number;
   pageSize: number;
   total: number;
-}
-export interface AttendanceBatchResult {
-  updatedCount: number;
-  items: Attendance[];
 }
 export interface StudentAttendanceStats {
   studentId: number;

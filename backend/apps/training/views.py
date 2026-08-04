@@ -11,6 +11,7 @@ from rest_framework.decorators import action
 from rest_framework.exceptions import NotFound, PermissionDenied
 from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.permissions import BasePermission, SAFE_METHODS
+from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
 from core.constants import UserRole
@@ -18,11 +19,8 @@ from core.exceptions import ConflictError
 from core.mixins import ContractResponseMixin
 from core.permissions import IsCompanyAdmin, IsTrainer
 from core.responses import success_response
-from utils.media_validation import (
-    open_image_with_limits,
-    validate_image_content,
-    validate_video_signature,
-)
+from core.throttles import BusinessMutationRateThrottle
+from utils.media_validation import validate_image_content, validate_video_signature
 from utils.storage import (
     generate_thumbnail,
     get_media_storage,
@@ -73,6 +71,15 @@ class ClassRecordPermission(BasePermission):
         if trainer_id is None and getattr(obj, 'class_record', None):
             trainer_id = obj.class_record.trainer_id
         return trainer_id == request.user.id
+
+
+class ClassMediaUploadPermission(BasePermission):
+    """Only trainers may upload assets that can be attached to class records."""
+
+    message = '只有训练师可以上传课时媒体。'
+
+    def has_permission(self, request, view):
+        return getattr(request.user, 'role', None) == UserRole.TRAINER
 
 
 class ClassTemplatePermission(BasePermission):
@@ -261,6 +268,7 @@ class ClassMediaViewSet(ContractResponseMixin, viewsets.ModelViewSet):
 
 class ClassTemplateViewSet(ContractResponseMixin, viewsets.ModelViewSet):
     http_method_names = ['get', 'post', 'patch', 'delete', 'head', 'options']
+    throttle_classes = [BusinessMutationRateThrottle]
     serializer_class = ClassTemplateSerializer
     permission_classes = [ClassTemplatePermission]
     queryset = ClassTemplate.objects.select_related(
@@ -317,6 +325,7 @@ class TrainingPlanViewSet(ContractResponseMixin, viewsets.ModelViewSet):
         'head',
         'options',
     ]
+    throttle_classes = [BusinessMutationRateThrottle]
     serializer_class = TrainingPlanSerializer
     permission_classes = [TrainingPlanPermission]
     queryset = TrainingPlan.objects.select_related(
@@ -345,12 +354,18 @@ class TrainingPlanViewSet(ContractResponseMixin, viewsets.ModelViewSet):
             or self.request.query_params.get('student')
         )
         if student_id:
+            student_id = serializers.IntegerField(
+                min_value=1
+            ).run_validation(student_id)
             queryset = queryset.filter(student_id=student_id)
         trainer_id = (
             self.request.query_params.get('trainer_id')
             or self.request.query_params.get('trainer')
         )
         if trainer_id:
+            trainer_id = serializers.IntegerField(
+                min_value=1
+            ).run_validation(trainer_id)
             queryset = queryset.filter(trainer_id=trainer_id)
         status_value = self.request.query_params.get('status')
         if status_value:
@@ -438,7 +453,9 @@ class BatchClassRecordView(APIView):
 
 
 class FileUploadView(APIView):
-    permission_classes = [IsTrainer]
+    permission_classes = [ClassMediaUploadPermission]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = 'class_media_upload'
     parser_classes = [MultiPartParser, FormParser]
     max_file_size = 10 * 1024 * 1024
     allowed_media_types = {'image', 'video'}
@@ -473,8 +490,6 @@ class FileUploadView(APIView):
             raise serializers.ValidationError(
                 {'file': ['文件扩展名与媒体类型不匹配或不受支持。']}
             )
-        self._validate_file_content(uploaded_file, media_type, extension)
-
         try:
             if media_type == 'image':
                 validate_image_content(uploaded_file, extension)
@@ -536,57 +551,6 @@ class FileUploadView(APIView):
             },
             status=status.HTTP_201_CREATED,
         )
-
-    @staticmethod
-    def _validate_file_content(uploaded_file, media_type, extension):
-        """Reject files whose actual format does not match their declared type."""
-        if media_type == 'image':
-            expected_formats = {
-                'gif': {'GIF'},
-                'jpeg': {'JPEG'},
-                'jpg': {'JPEG'},
-                'png': {'PNG'},
-                'webp': {'WEBP'},
-            }
-            try:
-                with open_image_with_limits(uploaded_file) as image:
-                    image.verify()
-                    image_format = image.format
-            except (
-                Image.DecompressionBombError,
-                OSError,
-                UnidentifiedImageError,
-                ValueError,
-            ):
-                raise serializers.ValidationError(
-                    {'file': ['无法识别或文件内容已损坏。']}
-                ) from None
-            finally:
-                uploaded_file.seek(0)
-            if image_format not in expected_formats[extension]:
-                raise serializers.ValidationError(
-                    {'file': ['图片实际格式与文件扩展名不匹配。']}
-                )
-            return
-
-        header = uploaded_file.read(16)
-        uploaded_file.seek(0)
-        is_valid_video = (
-            extension in {'mp4', 'mov'}
-            and len(header) >= 8
-            and header[4:8] == b'ftyp'
-        ) or (
-            extension == 'avi'
-            and header.startswith(b'RIFF')
-            and header[8:12] == b'AVI '
-        ) or (
-            extension in {'mkv', 'webm'}
-            and header.startswith(b'\x1aE\xdf\xa3')
-        )
-        if not is_valid_video:
-            raise serializers.ValidationError(
-                {'file': ['无法识别视频格式或文件扩展名不匹配。']}
-            )
 
     @staticmethod
     def _thumbnail_url(storage: Storage, saved_name, media_type):

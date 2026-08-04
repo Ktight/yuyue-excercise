@@ -78,10 +78,6 @@ STATIC_ROOT = Path(
         str(BASE_DIR / 'staticfiles'),  # noqa: F405
     )
 ).resolve()
-STATICFILES_STORAGE = (
-    'django.contrib.staticfiles.storage.ManifestStaticFilesStorage'
-)
-
 CORS_ALLOWED_ORIGINS = _https_origins('DJANGO_CORS_ALLOWED_ORIGINS')
 if not CORS_ALLOWED_ORIGINS:
     raise ImproperlyConfigured(
@@ -115,6 +111,62 @@ JWT_SIGNING_KEY = _required_setting('JWT_SIGNING_KEY')
 SIMPLE_JWT = {
     **SIMPLE_JWT,  # noqa: F405
     'SIGNING_KEY': JWT_SIGNING_KEY,
+}
+
+SMS_BACKEND = _required_setting('DJANGO_SMS_BACKEND')
+if SMS_BACKEND == 'apps.accounts.sms_backends.DisabledSMSBackend':
+    raise ImproperlyConfigured(
+        'DJANGO_SMS_BACKEND must be a production provider adapter.'
+    )
+if SMS_BACKEND == 'apps.accounts.sms_backends.HTTPJSONSMSBackend':
+    SMS_HTTP_ENDPOINT_URL = _required_setting('DJANGO_SMS_HTTP_ENDPOINT_URL')
+    SMS_HTTP_API_TOKEN = _required_setting('DJANGO_SMS_HTTP_API_TOKEN')
+    SMS_HTTP_TEMPLATE_ID = _required_setting('DJANGO_SMS_HTTP_TEMPLATE_ID')
+    sms_endpoint = urlsplit(SMS_HTTP_ENDPOINT_URL)
+    if sms_endpoint.scheme != 'https' or not sms_endpoint.netloc:
+        raise ImproperlyConfigured(
+            'DJANGO_SMS_HTTP_ENDPOINT_URL must be an absolute HTTPS URL.'
+        )
+
+OBJECT_STORAGE_ENDPOINT_URL = _required_setting(
+    'OBJECT_STORAGE_ENDPOINT_URL'
+)
+OBJECT_STORAGE_ACCESS_KEY = _required_setting('OBJECT_STORAGE_ACCESS_KEY')
+OBJECT_STORAGE_SECRET_KEY = _required_setting('OBJECT_STORAGE_SECRET_KEY')
+OBJECT_STORAGE_BUCKET = _required_setting('OBJECT_STORAGE_BUCKET')
+OBJECT_STORAGE_REGION = os.environ.get(
+    'OBJECT_STORAGE_REGION',
+    'us-east-1',
+).strip()
+object_storage_url = urlsplit(OBJECT_STORAGE_ENDPOINT_URL)
+if (
+    object_storage_url.scheme != 'https'
+    or not object_storage_url.netloc
+    or object_storage_url.username
+    or object_storage_url.password
+):
+    raise ImproperlyConfigured(
+        'OBJECT_STORAGE_ENDPOINT_URL must be an HTTPS URL without credentials.'
+    )
+STORAGES = {
+    'default': {
+        'BACKEND': 'storages.backends.s3.S3Storage',
+        'OPTIONS': {
+            'access_key': OBJECT_STORAGE_ACCESS_KEY,
+            'secret_key': OBJECT_STORAGE_SECRET_KEY,
+            'bucket_name': OBJECT_STORAGE_BUCKET,
+            'endpoint_url': OBJECT_STORAGE_ENDPOINT_URL,
+            'region_name': OBJECT_STORAGE_REGION,
+            'addressing_style': 'path',
+            'signature_version': 's3v4',
+            'default_acl': None,
+            'querystring_auth': False,
+            'file_overwrite': False,
+        },
+    },
+    'staticfiles': {
+        'BACKEND': 'django.contrib.staticfiles.storage.ManifestStaticFilesStorage',
+    },
 }
 
 MEDIA_PUBLIC_BASE_URL = _required_setting('DJANGO_MEDIA_PUBLIC_BASE_URL')

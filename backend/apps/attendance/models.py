@@ -22,9 +22,9 @@ class Attendance(TenantModelMixin):
     )
     check_in_time = models.DateTimeField(null=True, blank=True)
     status = models.CharField(
-        max_length=10,
+        max_length=12,
         choices=AttendanceStatus.CHOICES,
-        default=AttendanceStatus.ABSENT,
+        default=AttendanceStatus.PENDING,
     )
     checked_by = models.ForeignKey(
         'accounts.User',
@@ -33,6 +33,15 @@ class Attendance(TenantModelMixin):
         on_delete=models.SET_NULL,
         related_name='checked_attendances',
     )
+    confirmed_at = models.DateTimeField(null=True, blank=True)
+    confirmed_by = models.ForeignKey(
+        'accounts.User',
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name='confirmed_attendances',
+    )
+    confirmation_note = models.CharField(max_length=255, blank=True)
 
     class Meta:
         db_table = 'attendances'

@@ -258,6 +258,38 @@ REST_FRAMEWORK = {
             'DJANGO_BOOKING_ACTION_THROTTLE_RATE',
             '30/minute',
         ),
+        'class_media_upload': os.environ.get(
+            'DJANGO_CLASS_MEDIA_UPLOAD_THROTTLE_RATE',
+            '30/hour',
+        ),
+        'business_mutation_user': os.environ.get(
+            'DJANGO_BUSINESS_MUTATION_THROTTLE_RATE',
+            '120/minute',
+        ),
+        'verification_ip': os.environ.get(
+            'DJANGO_VERIFICATION_IP_THROTTLE_RATE',
+            '10/hour',
+        ),
+        'verification_ip_daily': os.environ.get(
+            'DJANGO_VERIFICATION_IP_DAILY_THROTTLE_RATE',
+            '100/day',
+        ),
+        'verification_phone': os.environ.get(
+            'DJANGO_VERIFICATION_PHONE_THROTTLE_RATE',
+            '5/hour',
+        ),
+        'verification_phone_daily': os.environ.get(
+            'DJANGO_VERIFICATION_PHONE_DAILY_THROTTLE_RATE',
+            '10/day',
+        ),
+        'verification_device': os.environ.get(
+            'DJANGO_VERIFICATION_DEVICE_THROTTLE_RATE',
+            '5/hour',
+        ),
+        'registration_ip': os.environ.get(
+            'DJANGO_REGISTRATION_IP_THROTTLE_RATE',
+            '20/hour',
+        ),
     },
 }
 
@@ -266,7 +298,39 @@ SIMPLE_JWT = {
     'REFRESH_TOKEN_LIFETIME': timedelta(days=7),
     'ROTATE_REFRESH_TOKENS': True,
     'BLACKLIST_AFTER_ROTATION': True,
+    'USER_AUTHENTICATION_RULE': 'apps.accounts.authentication.active_account_rule',
 }
+
+SMS_BACKEND = os.environ.get(
+    'DJANGO_SMS_BACKEND',
+    'apps.accounts.sms_backends.DisabledSMSBackend',
+)
+SMS_HTTP_ENDPOINT_URL = os.environ.get(
+    'DJANGO_SMS_HTTP_ENDPOINT_URL',
+    '',
+).strip()
+SMS_HTTP_API_TOKEN = os.environ.get(
+    'DJANGO_SMS_HTTP_API_TOKEN',
+    '',
+).strip()
+SMS_HTTP_SENDER = os.environ.get('DJANGO_SMS_HTTP_SENDER', '').strip()
+SMS_HTTP_TEMPLATE_ID = os.environ.get(
+    'DJANGO_SMS_HTTP_TEMPLATE_ID',
+    '',
+).strip()
+SMS_HTTP_TIMEOUT_SECONDS = float(
+    os.environ.get('DJANGO_SMS_HTTP_TIMEOUT_SECONDS', '5')
+)
+SMS_HTTP_ALLOW_INSECURE = _env_bool('DJANGO_SMS_HTTP_ALLOW_INSECURE', False)
+REGISTRATION_CODE_TTL_SECONDS = int(
+    os.environ.get('DJANGO_REGISTRATION_CODE_TTL_SECONDS', '300')
+)
+REGISTRATION_TOKEN_TTL_SECONDS = int(
+    os.environ.get('DJANGO_REGISTRATION_TOKEN_TTL_SECONDS', '600')
+)
+REGISTRATION_CODE_MAX_ATTEMPTS = int(
+    os.environ.get('DJANGO_REGISTRATION_CODE_MAX_ATTEMPTS', '5')
+)
 
 LOGGING = {
     'version': 1,

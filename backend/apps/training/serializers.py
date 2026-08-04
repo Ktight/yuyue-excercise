@@ -3,6 +3,7 @@ from rest_framework import serializers
 from apps.attendance.models import Attendance
 from apps.courses.models import CourseSchedule
 from core.constants import UserRole
+from core.serializers import RejectUnknownFieldsMixin
 
 from .models import (
     ClassMedia,
@@ -104,11 +105,12 @@ class ClassMediaSerializer(serializers.ModelSerializer):
 
         asset = UploadedMediaAsset.objects.filter(
             company_id=user.company_id,
+            uploader=user,
             file_url=file_url,
         ).first()
         if asset is None:
             raise serializers.ValidationError(
-                {'file_url': ['媒体必须来自当前公司的上传接口。']}
+                {'file_url': ['媒体必须来自当前训练师的上传接口。']}
             )
         if asset.media_type != media_type:
             raise serializers.ValidationError(
@@ -365,7 +367,10 @@ class BatchClassRecordSerializer(serializers.Serializer):
         return normalized
 
 
-class ClassTemplateSerializer(serializers.ModelSerializer):
+class ClassTemplateSerializer(
+    RejectUnknownFieldsMixin,
+    serializers.ModelSerializer,
+):
     trainer_name = serializers.CharField(source='trainer.name', read_only=True)
     course_template_name = serializers.CharField(
         source='course_template.name',
@@ -419,7 +424,10 @@ class ClassTemplateSerializer(serializers.ModelSerializer):
         return validate_pose_sequence(value)
 
 
-class TrainingPlanSerializer(serializers.ModelSerializer):
+class TrainingPlanSerializer(
+    RejectUnknownFieldsMixin,
+    serializers.ModelSerializer,
+):
     student_name = serializers.CharField(
         source='student.user.name',
         read_only=True,

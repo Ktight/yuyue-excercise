@@ -45,7 +45,9 @@ class CourseTemplate(TenantModelMixin):
                 name='unique_course_template_name_per_company',
             ),
             models.CheckConstraint(
-                check=~Q(category=CourseCategory.PRIVATE) | Q(max_capacity=1),
+                condition=(
+                    ~Q(category=CourseCategory.PRIVATE) | Q(max_capacity=1)
+                ),
                 name='private_course_capacity_is_one',
             ),
         ]

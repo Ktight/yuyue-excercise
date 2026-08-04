@@ -34,7 +34,7 @@ onMounted(async () => {
   students.value = await collectPaginatedItems((page, pageSize) =>
     fetchStudents({ page, pageSize }),
   );
-  studentId.value = students.value[0]?.user.id ?? 0;
+  studentId.value = students.value.find((student) => student.user)?.user?.id ?? 0;
   applyPreset();
 });
 </script>
@@ -42,7 +42,9 @@ onMounted(async () => {
   <form @submit.prevent="submit">
     <label
       >学员<select v-model.number="studentId">
-        <option v-for="s in students" :key="s.id" :value="s.user.id">{{ s.user.name }}</option>
+        <option v-for="s in students" :key="s.id" :value="s.user?.id || 0" :disabled="!s.user">
+          {{ s.user?.name || '历史档案' }}
+        </option>
       </select></label
     ><label
       >范围<select v-model="preset" @change="applyPreset">

@@ -26,7 +26,12 @@ def validate_image_content(uploaded_file, extension):
                 raise ValueError(
                     'Image content does not match its file extension.'
                 )
-    except (Image.DecompressionBombError, OSError, UnidentifiedImageError) as exc:
+    except (
+        Image.DecompressionBombError,
+        OSError,
+        SyntaxError,
+        UnidentifiedImageError,
+    ) as exc:
         raise ValueError('Image content is not readable.') from exc
     finally:
         uploaded_file.seek(position)

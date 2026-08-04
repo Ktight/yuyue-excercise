@@ -19,7 +19,7 @@ export interface ClassRecord {
   id: number;
   companyId: number;
   attendanceId: number | null;
-  attendanceStatus: 'present' | 'late' | 'absent' | 'leave' | null;
+  attendanceStatus: 'pending' | 'checked_in' | 'present' | 'late' | 'absent' | 'leave' | null;
   scheduleId: number | null;
   studentId: number;
   studentName: string;

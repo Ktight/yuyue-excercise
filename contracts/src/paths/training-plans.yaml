@@ -33,6 +33,7 @@
       '400': {$ref: '../schemas/common.yaml#/BadRequest'}
       '401': {$ref: '../schemas/common.yaml#/Unauthorized'}
       '403': {$ref: '../schemas/common.yaml#/Forbidden'}
+      '429': {$ref: '../schemas/common.yaml#/RateLimited'}
 
 /api/training-plans/{plan_id}/:
   parameters:
@@ -69,6 +70,7 @@
       '401': {$ref: '../schemas/common.yaml#/Unauthorized'}
       '403': {$ref: '../schemas/common.yaml#/Forbidden'}
       '404': {$ref: '../schemas/common.yaml#/NotFound'}
+      '429': {$ref: '../schemas/common.yaml#/RateLimited'}
   delete:
     operationId: deleteTrainingPlan
     tags: [training-plans]
@@ -81,6 +83,7 @@
       '401': {$ref: '../schemas/common.yaml#/Unauthorized'}
       '403': {$ref: '../schemas/common.yaml#/Forbidden'}
       '404': {$ref: '../schemas/common.yaml#/NotFound'}
+      '429': {$ref: '../schemas/common.yaml#/RateLimited'}
 
 /api/training-plans/{plan_id}/complete/:
   parameters:
@@ -98,6 +101,7 @@
       '403': {$ref: '../schemas/common.yaml#/Forbidden'}
       '404': {$ref: '../schemas/common.yaml#/NotFound'}
       '409': {$ref: '../schemas/common.yaml#/Conflict'}
+      '429': {$ref: '../schemas/common.yaml#/RateLimited'}
 
 /api/training-plans/{plan_id}/pause/:
   parameters:
@@ -115,3 +119,4 @@
       '403': {$ref: '../schemas/common.yaml#/Forbidden'}
       '404': {$ref: '../schemas/common.yaml#/NotFound'}
       '409': {$ref: '../schemas/common.yaml#/Conflict'}
+      '429': {$ref: '../schemas/common.yaml#/RateLimited'}

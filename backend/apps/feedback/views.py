@@ -9,6 +9,7 @@ from core.constants import UserRole
 from core.mixins import ContractResponseMixin
 from core.permissions import IsTrainer
 from core.responses import success_response
+from core.throttles import BusinessMutationRateThrottle
 
 from .models import StudentFeedback
 from .serializers import (
@@ -41,6 +42,7 @@ class StudentFeedbackViewSet(ContractResponseMixin, viewsets.ModelViewSet):
     http_method_names = ['get', 'post', 'head', 'options']
     serializer_class = StudentFeedbackSerializer
     permission_classes = [StudentFeedbackPermission]
+    throttle_classes = [BusinessMutationRateThrottle]
     queryset = StudentFeedback.objects.select_related(
         'company',
         'class_record',

@@ -13,6 +13,7 @@ from core.constants import UserRole
 from core.exceptions import ResourceNotFound
 from core.permissions import IsCompanyAdmin
 from core.responses import success_response
+from core.throttles import BusinessMutationRateThrottle
 
 from .models import User
 from .services import revoke_user_refresh_tokens
@@ -82,6 +83,8 @@ class LogoutView(APIView):
 
 
 class CurrentUserView(APIView):
+    throttle_classes = [BusinessMutationRateThrottle]
+
     def get(self, request):
         return success_response(data=UserSerializer(request.user).data)
 
@@ -156,7 +159,9 @@ class TenantUserQuerysetMixin:
 
 
 class UserListCreateView(TenantUserQuerysetMixin, ListCreateAPIView):
+    http_method_names = ['get', 'post', 'head', 'options']
     permission_classes = [IsCompanyAdmin]
+    throttle_classes = [BusinessMutationRateThrottle]
 
     def get_serializer_class(self):
         return UserListSerializer if self.request.method == 'POST' else UserSerializer
@@ -175,7 +180,9 @@ class UserListCreateView(TenantUserQuerysetMixin, ListCreateAPIView):
 
 
 class UserDetailView(TenantUserQuerysetMixin, RetrieveUpdateAPIView):
+    http_method_names = ['get', 'patch', 'head', 'options']
     permission_classes = [IsCompanyAdmin]
+    throttle_classes = [BusinessMutationRateThrottle]
     lookup_url_kwarg = 'user_id'
 
     def get_object(self):

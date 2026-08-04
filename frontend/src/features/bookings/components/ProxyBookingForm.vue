@@ -38,8 +38,13 @@ async function submit() {
     <label
       >代预约学员<select v-model="studentUserId" required>
         <option :value="undefined" disabled>请选择学员</option>
-        <option v-for="student in students" :key="student.id" :value="student.user.id">
-          {{ student.user.name }} · {{ student.user.phone }}
+        <option
+          v-for="student in students"
+          :key="student.id"
+          :value="student.user?.id"
+          :disabled="!student.user"
+        >
+          {{ student.user?.name || '历史档案' }} · {{ student.user?.phone || '未绑定账号' }}
         </option>
       </select></label
     ><button :disabled="saving">{{ saving ? '预约中…' : '确认代预约' }}</button>

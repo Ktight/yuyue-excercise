@@ -17,8 +17,8 @@ const saving = ref(false);
 const error = ref('');
 const today = toLocalDateInputValue();
 const form = reactive({
-  name: props.initial?.user.name ?? '',
-  phone: props.initial?.user.phone ?? '',
+  name: props.initial?.user?.name ?? '',
+  phone: props.initial?.user?.phone ?? '',
   password: '',
   homeStoreId: props.initial?.homeStoreId ?? null,
   primaryTrainerId: props.initial?.primaryTrainerId ?? null,
@@ -71,7 +71,7 @@ async function submit() {
               ...profile,
               name: form.name,
               phone: form.phone,
-              password: form.password || undefined,
+              password: form.password,
               membershipType: form.membershipType,
               membershipStartsOn: form.membershipStartsOn,
               membershipExpiresOn: form.membershipExpiresOn,
@@ -107,7 +107,8 @@ async function submit() {
         v-model="form.password"
         type="password"
         minlength="8"
-        placeholder="留空由后端采用默认策略" /></label
+        required
+        placeholder="至少 8 位" /></label
     ><StudentAssignmentSelects
       v-model:store-id="form.homeStoreId"
       v-model:trainer-id="form.primaryTrainerId"

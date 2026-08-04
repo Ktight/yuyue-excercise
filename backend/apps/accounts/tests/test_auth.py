@@ -4,7 +4,9 @@ from unittest.mock import patch
 import pytest
 from django.core.cache import cache
 from django.utils import timezone
-from rest_framework_simplejwt.tokens import AccessToken
+from rest_framework_simplejwt.tokens import AccessToken, RefreshToken
+
+from core.constants import AccountStatus
 
 
 pytestmark = pytest.mark.django_db
@@ -127,6 +129,21 @@ def test_expired_access_token_is_rejected(api_client, company_admin_user):
 
     assert response.status_code == 401
     assert response.data['code'] == 'UNAUTHORIZED'
+
+
+def test_disabled_account_cannot_refresh_tokens(api_client, company_admin_user):
+    refresh = RefreshToken.for_user(company_admin_user)
+    company_admin_user.account_status = AccountStatus.DISABLED
+    company_admin_user.save(update_fields=['account_status'])
+
+    response = api_client.post(
+        '/api/auth/refresh/',
+        {'refresh_token': str(refresh)},
+        format='json',
+    )
+
+    assert response.status_code == 401
+    assert response.data['code'] == 'REFRESH_TOKEN_INVALID'
 
 
 def test_role_permissions_protect_management_apis(

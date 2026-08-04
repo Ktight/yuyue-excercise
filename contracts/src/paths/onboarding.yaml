@@ -1,0 +1,51 @@
+/api/auth/verification-codes/:
+  post:
+    operationId: requestStudentRegistrationVerificationCode
+    tags: [Student registration]
+    security: []
+    x-status: API_READY
+    x-roles: [public]
+    x-tenant-scope: none
+    description: Uniform acceptance response that never reveals whether the phone is registered. Codes are hashed, short-lived and rate-limited independently by IP, phone and device.
+    requestBody:
+      required: true
+      content: {application/json: {schema: {$ref: '../schemas/onboarding.yaml#/VerificationCodeRequest'}}}
+    responses:
+      '202': {description: Delivery accepted, content: {application/json: {schema: {$ref: '../schemas/onboarding.yaml#/VerificationAcceptedResponse'}}}}
+      '400': {$ref: '../schemas/common.yaml#/BadRequest'}
+      '429': {$ref: '../schemas/common.yaml#/RateLimited'}
+      '503': {description: SMS provider unavailable, content: {application/json: {schema: {$ref: '../schemas/common.yaml#/ErrorResponse'}}}}
+
+/api/auth/verification-codes/verify/:
+  post:
+    operationId: verifyStudentRegistrationCode
+    tags: [Student registration]
+    security: []
+    x-status: API_READY
+    x-roles: [public]
+    x-tenant-scope: none
+    requestBody:
+      required: true
+      content: {application/json: {schema: {$ref: '../schemas/onboarding.yaml#/VerificationCodeVerifyRequest'}}}
+    responses:
+      '200': {description: One-time registration token, content: {application/json: {schema: {$ref: '../schemas/onboarding.yaml#/VerificationTokenResponse'}}}}
+      '400': {$ref: '../schemas/common.yaml#/BadRequest'}
+      '429': {$ref: '../schemas/common.yaml#/RateLimited'}
+
+/api/auth/student-registration/:
+  post:
+    operationId: registerStudent
+    tags: [Student registration]
+    security: []
+    x-status: API_READY
+    x-roles: [public]
+    x-tenant-scope: none
+    description: Consumes a one-time verified-phone token and creates an active student account that can log in immediately. Only password, display name and consent version are accepted; company, store, trainer and role are not client fields.
+    requestBody:
+      required: true
+      content: {application/json: {schema: {$ref: '../schemas/onboarding.yaml#/StudentRegistrationRequest'}}}
+    responses:
+      '201': {description: Registered and login-ready, content: {application/json: {schema: {$ref: '../schemas/onboarding.yaml#/StudentRegistrationResponse'}}}}
+      '400': {$ref: '../schemas/common.yaml#/BadRequest'}
+      '409': {$ref: '../schemas/common.yaml#/Conflict'}
+      '429': {$ref: '../schemas/common.yaml#/RateLimited'}

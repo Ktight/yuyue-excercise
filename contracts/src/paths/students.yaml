@@ -15,7 +15,7 @@
       - {name: membership_status, in: query, schema: {type: string, enum: [valid, expired, insufficient]}}
       - {name: store_id, in: query, schema: {type: integer, minimum: 1}}
       - {name: trainer_id, in: query, schema: {type: integer, minimum: 1}}
-      - {name: expiring_days, in: query, schema: {type: integer, minimum: 0}}
+      - {name: expiring_days, in: query, schema: {type: integer, minimum: 0, maximum: 3650}}
     responses:
       '200': {description: Student list, content: {application/json: {schema: {$ref: '../schemas/students.yaml#/StudentListSuccessResponse'}}}}
       '400': {$ref: '../schemas/common.yaml#/BadRequest'}
@@ -27,7 +27,7 @@
     x-status: API_READY
     x-roles: [super_admin, company_admin, store_manager, trainer]
     x-tenant-scope: company
-    description: Atomically creates a role=student User and StudentProfile. Company is derived from the token. Phone is globally unique. Trainers are automatically assigned when primary_trainer is omitted.
+    description: Creates a prebuilt unclaimed StudentProfile when password is omitted; no unusable/default account is created. An explicitly supplied password preserves the administrative claimed-account flow. Company and store are derived server-side. Trainers are automatically assigned when primary_trainer is omitted.
     requestBody:
       required: true
       content: {application/json: {schema: {$ref: '../schemas/students.yaml#/StudentCreateRequest'}}}
@@ -37,6 +37,7 @@
       '401': {$ref: '../schemas/common.yaml#/Unauthorized'}
       '403': {$ref: '../schemas/common.yaml#/Forbidden'}
       '409': {$ref: '../schemas/common.yaml#/Conflict'}
+      '429': {$ref: '../schemas/common.yaml#/RateLimited'}
 /api/students/{student_id}/:
   parameters:
     - {name: student_id, in: path, required: true, schema: {type: integer, format: int64, minimum: 1}}
@@ -69,6 +70,7 @@
       '403': {$ref: '../schemas/common.yaml#/Forbidden'}
       '404': {$ref: '../schemas/common.yaml#/NotFound'}
       '409': {$ref: '../schemas/common.yaml#/Conflict'}
+      '429': {$ref: '../schemas/common.yaml#/RateLimited'}
 /api/students/{student_id}/membership/:
   parameters:
     - {name: student_id, in: path, required: true, schema: {type: integer, format: int64, minimum: 1}}
@@ -99,6 +101,7 @@
       '401': {$ref: '../schemas/common.yaml#/Unauthorized'}
       '403': {$ref: '../schemas/common.yaml#/Forbidden'}
       '404': {$ref: '../schemas/common.yaml#/NotFound'}
+      '429': {$ref: '../schemas/common.yaml#/RateLimited'}
 /api/students/{student_id}/eligibility/:
   parameters:
     - {name: student_id, in: path, required: true, schema: {type: integer, format: int64, minimum: 1}}

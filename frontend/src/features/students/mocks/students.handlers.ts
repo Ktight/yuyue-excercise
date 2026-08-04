@@ -24,8 +24,8 @@ export const studentsHandlers = [
     const items = MOCK_STUDENTS.filter(
       (item) =>
         (!search ||
-          item.user.name.toLowerCase().includes(search) ||
-          item.user.phone.includes(search)) &&
+          item.display_name.toLowerCase().includes(search) ||
+          item.phone_normalized.includes(search)) &&
         (!status || item.status === status) &&
         (!membership ||
           (membership === 'valid'
@@ -55,6 +55,9 @@ export const studentsHandlers = [
         avatar: null,
         is_active: true,
       },
+      phone_normalized: body.user.phone,
+      display_name: body.user.name,
+      claim_status: 'claimed',
       company: 1,
       home_store: body.home_store,
       primary_trainer: body.primary_trainer ?? null,

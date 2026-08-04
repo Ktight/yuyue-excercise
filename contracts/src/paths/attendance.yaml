@@ -5,7 +5,7 @@
     x-status: API_READY
     x-roles: [super_admin, company_admin, store_manager, trainer, student]
     x-tenant-scope: company
-    description: Company-scoped attendance list. Students see only their own records.
+    description: Company-scoped attendance list. Students see only themselves; trainers see only schedules assigned to them; store managers see only their store.
     parameters:
       - {$ref: '../root.yaml#/components/parameters/PageParameter'}
       - {$ref: '../root.yaml#/components/parameters/PageSizeParameter'}
@@ -26,7 +26,7 @@
     x-status: API_READY
     x-roles: [super_admin, company_admin, store_manager, trainer, student]
     x-tenant-scope: company
-    description: Students may retrieve only their own attendance records.
+    description: Retrieve one attendance record within the same visibility rules as the list endpoint.
     responses:
       '200': {description: Attendance detail, content: {application/json: {schema: {$ref: '../schemas/records.yaml#/AttendanceSuccessResponse'}}}}
       '401': {$ref: '../schemas/common.yaml#/Unauthorized'}
@@ -37,69 +37,42 @@
   parameters:
     - {name: attendance_id, in: path, required: true, schema: {type: integer, format: int64, minimum: 1}}
   post:
-    operationId: checkInAttendance
+    operationId: studentCheckInAttendance
     tags: [attendance]
     x-status: API_READY
-    x-roles: [super_admin, company_admin, store_manager, trainer, student]
-    x-tenant-scope: company
-    description: Students may check in only themselves. Check-in at or before schedule start is present; later check-in is late.
+    x-roles: [student]
+    x-tenant-scope: self
+    description: The booked student records their own arrival during the configured check-in window. This changes pending to checked_in; it does not decide the final attendance result.
     responses:
-      '200': {description: Checked in, content: {application/json: {schema: {$ref: '../schemas/records.yaml#/AttendanceSuccessResponse'}}}}
+      '200': {description: Student arrival recorded, content: {application/json: {schema: {$ref: '../schemas/records.yaml#/AttendanceSuccessResponse'}}}}
       '400': {$ref: '../schemas/common.yaml#/BadRequest'}
       '401': {$ref: '../schemas/common.yaml#/Unauthorized'}
       '403': {$ref: '../schemas/common.yaml#/Forbidden'}
       '404': {$ref: '../schemas/common.yaml#/NotFound'}
+      '409': {$ref: '../schemas/common.yaml#/Conflict'}
+      '429': {$ref: '../schemas/common.yaml#/RateLimited'}
 
-/api/attendances/batch-check-in/:
-  post:
-    operationId: batchCheckInAttendances
-    tags: [attendance]
-    x-status: API_READY
-    x-roles: [super_admin, company_admin, store_manager, trainer]
-    x-tenant-scope: company
-    description: Atomically checks in selected students for one schedule.
-    requestBody:
-      required: true
-      content: {application/json: {schema: {$ref: '../schemas/records.yaml#/AttendanceBatchCheckInRequest'}}}
-    responses:
-      '200': {description: Batch checked in, content: {application/json: {schema: {$ref: '../schemas/records.yaml#/AttendanceBatchSuccessResponse'}}}}
-      '400': {$ref: '../schemas/common.yaml#/BadRequest'}
-      '401': {$ref: '../schemas/common.yaml#/Unauthorized'}
-      '403': {$ref: '../schemas/common.yaml#/Forbidden'}
-      '404': {$ref: '../schemas/common.yaml#/NotFound'}
-
-/api/attendances/{attendance_id}/mark-leave/:
+/api/attendances/{attendance_id}/confirm/:
   parameters:
     - {name: attendance_id, in: path, required: true, schema: {type: integer, format: int64, minimum: 1}}
   post:
-    operationId: markAttendanceLeave
+    operationId: confirmAttendance
     tags: [attendance]
     x-status: API_READY
     x-roles: [super_admin, company_admin, store_manager, trainer]
-    x-tenant-scope: company
+    x-tenant-scope: company-or-store-or-assigned-schedule
+    description: The assigned trainer or scoped manager confirms the final attendance result. present and late require prior student check-in; absent and leave require a reason.
+    requestBody:
+      required: true
+      content: {application/json: {schema: {$ref: '../schemas/records.yaml#/AttendanceConfirmationRequest'}}}
     responses:
-      '200': {description: Marked as leave, content: {application/json: {schema: {$ref: '../schemas/records.yaml#/AttendanceSuccessResponse'}}}}
+      '200': {description: Final attendance confirmed, content: {application/json: {schema: {$ref: '../schemas/records.yaml#/AttendanceSuccessResponse'}}}}
       '400': {$ref: '../schemas/common.yaml#/BadRequest'}
       '401': {$ref: '../schemas/common.yaml#/Unauthorized'}
       '403': {$ref: '../schemas/common.yaml#/Forbidden'}
       '404': {$ref: '../schemas/common.yaml#/NotFound'}
-
-/api/attendances/auto-create/:
-  post:
-    operationId: autoCreateAttendances
-    tags: [attendance]
-    x-status: API_READY
-    x-roles: [super_admin, company_admin, store_manager, trainer]
-    x-tenant-scope: company
-    description: Idempotently creates absent attendance rows for active bookings in one schedule.
-    requestBody:
-      required: true
-      content: {application/json: {schema: {$ref: '../schemas/records.yaml#/AttendanceScheduleRequest'}}}
-    responses:
-      '200': {description: Creation count, content: {application/json: {schema: {$ref: '../schemas/records.yaml#/AttendanceAutoCreateSuccessResponse'}}}}
-      '400': {$ref: '../schemas/common.yaml#/BadRequest'}
-      '401': {$ref: '../schemas/common.yaml#/Unauthorized'}
-      '403': {$ref: '../schemas/common.yaml#/Forbidden'}
+      '409': {$ref: '../schemas/common.yaml#/Conflict'}
+      '429': {$ref: '../schemas/common.yaml#/RateLimited'}
 
 /api/attendances/stats/:
   get:
@@ -108,13 +81,14 @@
     x-status: API_READY
     x-roles: [super_admin, company_admin, store_manager, trainer, student]
     x-tenant-scope: company
-    description: At least one dimension is required. Students may request only their own student dimension and cannot request course statistics.
+    description: Statistics include confirmed final attendance only. Students may request only their own student dimension and cannot request schedule statistics.
     parameters:
       - {name: student_id, in: query, description: "accounts.User primary key, not StudentProfile ID.", schema: {type: integer, minimum: 1}}
       - {name: schedule_id, in: query, schema: {type: integer, minimum: 1}}
     responses:
-      '200': {description: Student and/or course statistics, content: {application/json: {schema: {$ref: '../schemas/records.yaml#/AttendanceStatsSuccessResponse'}}}}
+      '200': {description: Student and/or schedule statistics, content: {application/json: {schema: {$ref: '../schemas/records.yaml#/AttendanceStatsSuccessResponse'}}}}
       '400': {$ref: '../schemas/common.yaml#/BadRequest'}
       '401': {$ref: '../schemas/common.yaml#/Unauthorized'}
       '403': {$ref: '../schemas/common.yaml#/Forbidden'}
       '404': {$ref: '../schemas/common.yaml#/NotFound'}
+      '429': {$ref: '../schemas/common.yaml#/RateLimited'}
