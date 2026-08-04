@@ -34,6 +34,7 @@
       '403': {$ref: '../schemas/common.yaml#/Forbidden'}
       '404': {$ref: '../schemas/common.yaml#/NotFound'}
       '409': {$ref: '../schemas/common.yaml#/Conflict'}
+      '429': {$ref: '../schemas/common.yaml#/RateLimited'}
 
 /api/feedback/{feedback_id}/:
   parameters:

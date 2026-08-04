@@ -20,6 +20,7 @@ CourseTemplateCreateRequest:
   additionalProperties: false
   required: [name, category, difficulty]
   properties:
+    company_id: {type: integer, format: int64, minimum: 1, description: Required for super_admin; company administrators are always bound to their token company.}
     name: {type: string, minLength: 1, maxLength: 100}
     category: {type: string, enum: [private, small_group, group]}
     duration_minutes: {type: integer, minimum: 1, maximum: 1440, default: 60}

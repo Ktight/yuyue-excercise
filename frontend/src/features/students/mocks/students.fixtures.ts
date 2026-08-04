@@ -6,6 +6,9 @@ export const MOCK_STUDENTS: MockStudent[] = [
   {
     id: 1,
     user: { id: 5, name: '示例学员', phone: '13910000004', avatar: null, is_active: true },
+    phone_normalized: '13910000004',
+    display_name: '示例学员',
+    claim_status: 'claimed',
     company: 1,
     home_store: 1,
     primary_trainer: 4,

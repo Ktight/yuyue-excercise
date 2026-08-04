@@ -7,7 +7,7 @@ from rest_framework_simplejwt.settings import api_settings
 from rest_framework_simplejwt.tokens import TokenError
 from rest_framework_simplejwt.tokens import RefreshToken
 
-from core.constants import UserRole
+from core.constants import AccountStatus, UserRole
 from core.exceptions import (
     AccountDisabled,
     ConflictError,
@@ -17,6 +17,7 @@ from core.exceptions import (
     StoreNotAllowedForRole,
     StoreRequiredForRole,
 )
+from core.serializers import RejectUnknownFieldsMixin
 from apps.companies.models import Store
 
 from .models import User
@@ -50,11 +51,12 @@ class UserSerializer(serializers.ModelSerializer):
             'company_id',
             'store_id',
             'is_active',
+            'account_status',
         ]
         read_only_fields = fields
 
 
-class LoginSerializer(serializers.Serializer):
+class LoginSerializer(RejectUnknownFieldsMixin, serializers.Serializer):
     phone = serializers.CharField(max_length=20, validators=[PHONE_VALIDATOR])
     password = serializers.CharField(write_only=True, trim_whitespace=False)
 
@@ -62,21 +64,35 @@ class LoginSerializer(serializers.Serializer):
         try:
             user = User.objects.get(phone=attrs['phone'])
         except User.DoesNotExist:
+            # Match Django's ModelBackend timing mitigation: perform one real
+            # password hash even when the account does not exist.
+            User().set_password(attrs['password'])
             raise InvalidCredentials() from None
         if not user.check_password(attrs['password']):
             raise InvalidCredentials()
         if not user.is_active:
             raise AccountDisabled()
+        if user.account_status != AccountStatus.ACTIVE:
+            raise AccountDisabled()
         attrs['user'] = user
         return attrs
 
 
-class ContractTokenRefreshSerializer(serializers.Serializer):
+class ContractTokenRefreshSerializer(
+    RejectUnknownFieldsMixin,
+    serializers.Serializer,
+):
     refresh_token = serializers.CharField(write_only=True)
 
     def validate(self, attrs):
         try:
             refresh = RefreshToken(attrs['refresh_token'])
+            if not User.objects.filter(
+                pk=refresh.get('user_id'),
+                is_active=True,
+                account_status=AccountStatus.ACTIVE,
+            ).exists():
+                raise RefreshTokenInvalid()
             access_token = refresh.access_token
             if api_settings.ROTATE_REFRESH_TOKENS:
                 if api_settings.BLACKLIST_AFTER_ROTATION:
@@ -94,7 +110,7 @@ class ContractTokenRefreshSerializer(serializers.Serializer):
         }
 
 
-class LogoutSerializer(serializers.Serializer):
+class LogoutSerializer(RejectUnknownFieldsMixin, serializers.Serializer):
     refresh_token = serializers.CharField(write_only=True)
 
     def validate_refresh_token(self, value):
@@ -114,7 +130,10 @@ class LogoutSerializer(serializers.Serializer):
             raise RefreshTokenInvalid() from None
 
 
-class UserProfileSerializer(serializers.ModelSerializer):
+class UserProfileSerializer(
+    RejectUnknownFieldsMixin,
+    serializers.ModelSerializer,
+):
     class Meta:
         model = User
         fields = ['name', 'avatar']
@@ -127,7 +146,10 @@ class UserProfileSerializer(serializers.ModelSerializer):
         return attrs
 
 
-class PasswordChangeSerializer(serializers.Serializer):
+class PasswordChangeSerializer(
+    RejectUnknownFieldsMixin,
+    serializers.Serializer,
+):
     old_password = serializers.CharField(write_only=True, trim_whitespace=False)
     new_password = serializers.CharField(
         write_only=True,
@@ -143,7 +165,14 @@ class PasswordChangeSerializer(serializers.Serializer):
         return attrs
 
 
-class ResetPasswordSerializer(serializers.Serializer):
+class ResetPasswordSerializer(
+    RejectUnknownFieldsMixin,
+    serializers.Serializer,
+):
+    admin_password = serializers.CharField(
+        write_only=True,
+        trim_whitespace=False,
+    )
     new_password = serializers.CharField(
         write_only=True,
         trim_whitespace=False,
@@ -154,8 +183,16 @@ class ResetPasswordSerializer(serializers.Serializer):
         password_validation.validate_password(value, user=self.context['target_user'])
         return value
 
+    def validate_admin_password(self, value):
+        if not self.context['request'].user.check_password(value):
+            raise serializers.ValidationError('管理员密码不正确。')
+        return value
 
-class UserCreateSerializer(serializers.ModelSerializer):
+
+class UserCreateSerializer(
+    RejectUnknownFieldsMixin,
+    serializers.ModelSerializer,
+):
     phone = serializers.CharField(max_length=20, validators=[PHONE_VALIDATOR])
     password = serializers.CharField(
         write_only=True,
@@ -223,7 +260,10 @@ class UserCreateSerializer(serializers.ModelSerializer):
         return UserSerializer(instance).data
 
 
-class UserUpdateSerializer(serializers.ModelSerializer):
+class UserUpdateSerializer(
+    RejectUnknownFieldsMixin,
+    serializers.ModelSerializer,
+):
     store_id = serializers.IntegerField(required=False, allow_null=True, min_value=1)
 
     class Meta:
@@ -269,11 +309,24 @@ class UserUpdateSerializer(serializers.ModelSerializer):
             attrs['store_id'] = None
             store_id = None
         _validate_role_store(role, store_id)
-        _validate_store_tenant(request_user, store_id)
+        _validate_store_tenant(
+            request_user,
+            store_id,
+            target_company_id=self.instance.company_id,
+        )
         return attrs
 
     def to_representation(self, instance):
         return UserSerializer(instance).data
+
+    def update(self, instance, validated_data):
+        if 'is_active' in validated_data:
+            instance.account_status = (
+                AccountStatus.ACTIVE
+                if validated_data['is_active']
+                else AccountStatus.DISABLED
+            )
+        return super().update(instance, validated_data)
 
 
 class UserListSerializer(UserCreateSerializer):
@@ -287,17 +340,18 @@ def _validate_role_store(role, store_id):
         raise StoreNotAllowedForRole()
 
 
-def _validate_store_tenant(request_user, store_id):
+def _validate_store_tenant(request_user, store_id, target_company_id=None):
     if store_id is None:
         return
-    if request_user.role == UserRole.SUPER_ADMIN:
-        if not Store.objects.filter(pk=store_id).exists():
-            raise serializers.ValidationError({'store_id': ['Store does not exist.']})
-        return
-    if not Store.objects.filter(
-        pk=store_id,
-        company_id=request_user.company_id,
-    ).exists():
+    company_id = (
+        target_company_id
+        if request_user.role == UserRole.SUPER_ADMIN
+        else request_user.company_id
+    )
+    queryset = Store.objects.filter(pk=store_id)
+    if company_id is not None:
+        queryset = queryset.filter(company_id=company_id)
+    if not queryset.exists():
         raise serializers.ValidationError(
-            {'store_id': ['Store does not belong to the current company.']}
+            {'store_id': ['门店不存在或不属于目标公司。']}
         )

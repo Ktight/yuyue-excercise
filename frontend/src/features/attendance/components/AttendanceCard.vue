@@ -4,24 +4,25 @@ withDefaults(
   defineProps<{
     attendance: Attendance;
     staff?: boolean;
-    selected?: boolean;
     disabled?: boolean;
   }>(),
-  { staff: false, selected: false, disabled: false },
+  { staff: false, disabled: false },
 );
-defineEmits<{ checkIn: [number]; leave: [number]; select: [number, boolean] }>();
-const labels = { present: '已到', late: '迟到', absent: '缺席', leave: '请假' };
+defineEmits<{
+  checkIn: [number];
+  confirm: [number, 'present' | 'late' | 'absent' | 'leave'];
+}>();
+const labels = {
+  pending: '待学员签到',
+  checked_in: '待教练确认',
+  present: '已到',
+  late: '迟到',
+  absent: '缺席',
+  leave: '请假',
+};
 </script>
 <template>
   <article class="card">
-    <input
-      v-if="staff"
-      type="checkbox"
-      :checked="selected"
-      :disabled="disabled"
-      :aria-label="`选择 ${attendance.studentName}`"
-      @change="$emit('select', attendance.studentId, ($event.target as HTMLInputElement).checked)"
-    />
     <div class="main">
       <strong>{{ attendance.studentName }}</strong>
       <p>{{ attendance.scheduleName }}</p>
@@ -32,17 +33,35 @@ const labels = { present: '已到', late: '迟到', absent: '缺席', leave: '�
     <span>{{ labels[attendance.status] }}</span>
     <div class="actions">
       <button
-        v-if="attendance.status === 'absent'"
+        v-if="!staff && attendance.status === 'pending'"
         :disabled="disabled"
         @click="$emit('checkIn', attendance.id)"
       >
         签到</button
       ><button
-        v-if="staff && attendance.status === 'absent'"
+        v-if="staff && attendance.status === 'checked_in'"
         :disabled="disabled"
-        @click="$emit('leave', attendance.id)"
+        @click="$emit('confirm', attendance.id, 'present')"
       >
-        请假
+        到课</button
+      ><button
+        v-if="staff && attendance.status === 'checked_in'"
+        :disabled="disabled"
+        @click="$emit('confirm', attendance.id, 'late')"
+      >
+        迟到</button
+      ><button
+        v-if="staff && ['pending', 'checked_in'].includes(attendance.status)"
+        :disabled="disabled"
+        @click="$emit('confirm', attendance.id, 'leave')"
+      >
+        请假</button
+      ><button
+        v-if="staff && ['pending', 'checked_in'].includes(attendance.status)"
+        :disabled="disabled"
+        @click="$emit('confirm', attendance.id, 'absent')"
+      >
+        缺席
       </button>
     </div>
   </article>

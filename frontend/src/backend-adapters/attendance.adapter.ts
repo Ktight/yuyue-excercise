@@ -2,7 +2,7 @@ import type { components } from '@/generated/api-types';
 import { httpClient } from '@/shared/api';
 import type {
   Attendance,
-  AttendanceBatchResult,
+  AttendanceStatus,
   AttendanceListResult,
   AttendanceQuery,
   AttendanceStats,
@@ -10,8 +10,6 @@ import type {
 type Wire = components['schemas']['Attendance'];
 type WireSuccess = components['schemas']['AttendanceSuccessResponse'];
 type WireList = components['schemas']['AttendanceListSuccessResponse'];
-type WireBatch = components['schemas']['AttendanceBatchSuccessResponse'];
-type WireAuto = components['schemas']['AttendanceAutoCreateSuccessResponse'];
 type WireStats = components['schemas']['AttendanceStatsSuccessResponse'];
 export function mapAttendance(v: Wire): Attendance {
   return {
@@ -26,6 +24,10 @@ export function mapAttendance(v: Wire): Attendance {
     status: v.status,
     checkedById: v.checked_by,
     checkedByName: v.checked_by_name,
+    confirmedAt: v.confirmed_at,
+    confirmedById: v.confirmed_by,
+    confirmedByName: v.confirmed_by_name,
+    confirmationNote: v.confirmation_note,
     createdAt: v.created_at,
     updatedAt: v.updated_at,
   };
@@ -54,25 +56,16 @@ export async function checkInAttendance(id: number): Promise<Attendance> {
   const { data } = await httpClient.post<WireSuccess>(`/attendances/${id}/check-in/`);
   return mapAttendance(data.data);
 }
-export async function markAttendanceLeave(id: number): Promise<Attendance> {
-  const { data } = await httpClient.post<WireSuccess>(`/attendances/${id}/mark-leave/`);
+export async function confirmAttendance(
+  id: number,
+  status: Exclude<AttendanceStatus, 'pending' | 'checked_in'>,
+  note = '',
+): Promise<Attendance> {
+  const { data } = await httpClient.post<WireSuccess>(`/attendances/${id}/confirm/`, {
+    status,
+    note,
+  });
   return mapAttendance(data.data);
-}
-export async function batchCheckInAttendances(
-  scheduleId: number,
-  studentIds: number[],
-): Promise<AttendanceBatchResult> {
-  const { data } = await httpClient.post<WireBatch>('/attendances/batch-check-in/', {
-    schedule_id: scheduleId,
-    student_ids: studentIds,
-  });
-  return { updatedCount: data.data.updated_count, items: data.data.items.map(mapAttendance) };
-}
-export async function autoCreateAttendances(scheduleId: number): Promise<number> {
-  const { data } = await httpClient.post<WireAuto>('/attendances/auto-create/', {
-    schedule_id: scheduleId,
-  });
-  return data.data.created_count;
 }
 export async function fetchAttendanceStats(query: {
   studentId?: number;

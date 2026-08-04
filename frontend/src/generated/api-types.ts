@@ -9,7 +9,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** @description Company-scoped attendance list. Students see only their own records. */
+    /** @description Company-scoped attendance list. Students see only themselves; trainers see only schedules assigned to them; store managers see only their store. */
     get: operations['listAttendances'];
     put?: never;
     post?: never;
@@ -28,7 +28,7 @@ export interface paths {
       };
       cookie?: never;
     };
-    /** @description Students may retrieve only their own attendance records. */
+    /** @description Retrieve one attendance record within the same visibility rules as the list endpoint. */
     get: operations['retrieveAttendance'];
     put?: never;
     post?: never;
@@ -49,32 +49,15 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** @description Students may check in only themselves. Check-in at or before schedule start is present; later check-in is late. */
-    post: operations['checkInAttendance'];
+    /** @description The booked student records their own arrival during the configured check-in window. This changes pending to checked_in; it does not decide the final attendance result. */
+    post: operations['studentCheckInAttendance'];
     delete?: never;
     options?: never;
     head?: never;
     patch?: never;
     trace?: never;
   };
-  '/api/attendances/batch-check-in/': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    /** @description Atomically checks in selected students for one schedule. */
-    post: operations['batchCheckInAttendances'];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/api/attendances/{attendance_id}/mark-leave/': {
+  '/api/attendances/{attendance_id}/confirm/': {
     parameters: {
       query?: never;
       header?: never;
@@ -85,24 +68,8 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    post: operations['markAttendanceLeave'];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/api/attendances/auto-create/': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    /** @description Idempotently creates absent attendance rows for active bookings in one schedule. */
-    post: operations['autoCreateAttendances'];
+    /** @description The assigned trainer or scoped manager confirms the final attendance result. present and late require prior student check-in; absent and leave require a reason. */
+    post: operations['confirmAttendance'];
     delete?: never;
     options?: never;
     head?: never;
@@ -116,7 +83,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** @description At least one dimension is required. Students may request only their own student dimension and cannot request course statistics. */
+    /** @description Statistics include confirmed final attendance only. Students may request only their own student dimension and cannot request schedule statistics. */
     get: operations['getAttendanceStats'];
     put?: never;
     post?: never;
@@ -267,7 +234,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** @description Students see their own bookings; trainers see bookings for their schedules; managers and company administrators see company bookings. */
+    /** @description Students see their own bookings; trainers see bookings for their schedules; managers and company administrators see company bookings. Results support server-side schedule, status and date filtering with stable ordering. */
     get: operations['listBookings'];
     put?: never;
     /** @description Student self-booking or staff proxy booking using schedule_id and optional student_id. */
@@ -324,7 +291,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** @description Saves an image or video up to 10MB. Images receive a JPEG thumbnail bounded to 300x300 pixels. */
+    /** @description Trainers upload their own image or video up to 10MB, then attach the returned URL to one of their draft class records. Images receive a JPEG thumbnail bounded to 300x300 pixels. */
     post: operations['uploadClassMediaFile'];
     delete?: never;
     options?: never;
@@ -543,7 +510,7 @@ export interface paths {
     /** @description Company-scoped templates only. Default ordering is category,name. Only active templates are eligible for new scheduling. */
     get: operations['listCourseTemplates'];
     put?: never;
-    /** @description Company is derived from the authenticated user. Private templates require max_capacity=1 and names are unique per company. */
+    /** @description Company is derived from the authenticated user; super administrators must provide company_id. Private templates require max_capacity=1 and names are unique per company. */
     post: operations['createCourseTemplate'];
     delete?: never;
     options?: never;
@@ -619,6 +586,56 @@ export interface paths {
     get: operations['retrieveFeedback'];
     put?: never;
     post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/auth/verification-codes/': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** @description Uniform acceptance response that never reveals whether the phone is registered. Codes are hashed, short-lived and rate-limited independently by IP, phone and device. */
+    post: operations['requestStudentRegistrationVerificationCode'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/auth/verification-codes/verify/': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['verifyStudentRegistrationCode'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/auth/student-registration/': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** @description Consumes a one-time verified-phone token and creates an active student account that can log in immediately. Only password, display name and consent version are accepted; company, store, trainer and role are not client fields. */
+    post: operations['registerStudent'];
     delete?: never;
     options?: never;
     head?: never;
@@ -848,47 +865,10 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** @description DRAFT：字段、权限边界和关键业务决策需在对应阶段冻结后方可联调。 */
+    /** @description Returns the authenticated student's dashboard only. Upcoming class means the student's earliest future published booking. */
     get: operations['getStudentHome'];
     put?: never;
     post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/api/student/bookings/': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /** @description DRAFT：字段、权限边界和关键业务决策需在对应阶段冻结后方可联调。 */
-    get: operations['getStudentBookings'];
-    put?: never;
-    /** @description DRAFT：字段、权限边界和关键业务决策需在对应阶段冻结后方可联调。 */
-    post: operations['postStudentBookings'];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/api/student/bookings/{booking_id}/cancel/': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        booking_id: number;
-      };
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    /** @description DRAFT：字段、权限边界和关键业务决策需在对应阶段冻结后方可联调。 */
-    post: operations['postStudentBookingsBookingIdCancel'];
     delete?: never;
     options?: never;
     head?: never;
@@ -902,25 +882,8 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** @description DRAFT：字段、权限边界和关键业务决策需在对应阶段冻结后方可联调。 */
+    /** @description Returns a redacted archive for the authenticated student. Health notes, injury history, contraindications and assessment notes/photos are excluded. */
     get: operations['getStudentProfile'];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/api/student/body-assessments/': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /** @description DRAFT：字段、权限边界和关键业务决策需在对应阶段冻结后方可联调。 */
-    get: operations['getStudentBodyAssessments'];
     put?: never;
     post?: never;
     delete?: never;
@@ -936,8 +899,27 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** @description DRAFT：字段、权限边界和关键业务决策需在对应阶段冻结后方可联调。 */
+    /** @description Lists only completed records belonging to the authenticated student and company. Drafts are never visible. */
     get: operations['getStudentClassRecords'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/student/class-records/{record_id}/': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        record_id: number;
+      };
+      cookie?: never;
+    };
+    /** @description Returns one own completed record. Internal trainer notes remain redacted until a student-visible note field exists. */
+    get: operations['getStudentClassRecord'];
     put?: never;
     post?: never;
     delete?: never;
@@ -953,8 +935,27 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** @description DRAFT：字段、权限边界和关键业务决策需在对应阶段冻结后方可联调。 */
+    /** @description Lists plans belonging to the authenticated StudentProfile; no student selector is accepted. */
     get: operations['getStudentTrainingPlans'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/student/training-plans/{plan_id}/': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        plan_id: number;
+      };
+      cookie?: never;
+    };
+    /** @description Returns one plan belonging to the authenticated StudentProfile. Foreign and cross-tenant IDs return 404. */
+    get: operations['getStudentTrainingPlan'];
     put?: never;
     post?: never;
     delete?: never;
@@ -973,7 +974,7 @@ export interface paths {
     /** @description Super admins see all tenants; company admins see their company; store managers see their store; trainers see only students assigned as primary_trainer. Historical attendance expansion is deferred. */
     get: operations['listStudents'];
     put?: never;
-    /** @description Atomically creates a role=student User and StudentProfile. Company is derived from the token. Phone is globally unique. Trainers are automatically assigned when primary_trainer is omitted. */
+    /** @description Creates a prebuilt unclaimed StudentProfile when password is omitted; no unusable/default account is created. An explicitly supplied password preserves the administrative claimed-account flow. Company and store are derived server-side. Trainers are automatically assigned when primary_trainer is omitted. */
     post: operations['createStudent'];
     delete?: never;
     options?: never;
@@ -1307,6 +1308,7 @@ export interface components {
       /** Format: int64 */
       store_id: number | null;
       is_active: boolean;
+      account_status: components['schemas']['AccountStatus'];
     };
     LoginRequest: {
       phone: string;
@@ -1385,6 +1387,8 @@ export interface components {
       is_active?: boolean;
     };
     ResetPasswordRequest: {
+      /** @description 当前管理员密码，用于执行敏感操作前重新认证 */
+      admin_password: string;
       new_password: string;
     };
     UserListData: {
@@ -1582,6 +1586,11 @@ export interface components {
       readonly updated_at: string;
     };
     CourseTemplateCreateRequest: {
+      /**
+       * Format: int64
+       * @description Required for super_admin; company administrators are always bound to their token company.
+       */
+      company_id?: number;
       name: string;
       /** @enum {string} */
       category: 'private' | 'small_group' | 'group';
@@ -1774,6 +1783,78 @@ export interface components {
       code: 'OK';
       message: string;
       data: components['schemas']['FeedbackListData'];
+    };
+    /** @enum {string} */
+    AccountStatus: 'pending_verification' | 'pending_approval' | 'active' | 'disabled';
+    /** @enum {string} */
+    ProfileClaimStatus: 'unclaimed' | 'claimed' | 'conflict';
+    /** @enum {string} */
+    VerificationPurpose: 'student_registration';
+    VerificationCodeRequest: {
+      phone: string;
+      purpose: components['schemas']['VerificationPurpose'];
+      device_id?: string;
+    };
+    VerificationAcceptedData: {
+      /** @enum {boolean} */
+      accepted: true;
+      retry_after: number;
+      expires_in: number;
+    };
+    VerificationAcceptedResponse: {
+      /** @enum {string} */
+      code: 'OK';
+      message: string;
+      data: components['schemas']['VerificationAcceptedData'];
+    };
+    VerificationCodeVerifyRequest: {
+      phone: string;
+      purpose: components['schemas']['VerificationPurpose'];
+      code: string;
+    };
+    VerificationTokenData: {
+      verification_token: string;
+      expires_in: number;
+    };
+    VerificationTokenResponse: {
+      /** @enum {string} */
+      code: 'OK';
+      message: string;
+      data: components['schemas']['VerificationTokenData'];
+    };
+    StudentRegistrationRequest: {
+      verification_token: string;
+      password: string;
+      display_name: string;
+      consent_version: string;
+    };
+    RegisteredStudent: {
+      /** Format: int64 */
+      readonly id: number;
+      readonly phone: string;
+      readonly name: string;
+      /** @enum {string} */
+      readonly role: 'student';
+    };
+    StudentRegistrationData: {
+      registration_id: string;
+      /** @enum {string} */
+      account_status: 'active';
+      user: components['schemas']['RegisteredStudent'];
+      access_token: string;
+      refresh_token: string;
+      /** @enum {string} */
+      token_type: 'Bearer';
+      /** @enum {integer} */
+      expires_in: 1800;
+      /** @enum {integer} */
+      refresh_expires_in: 604800;
+    };
+    StudentRegistrationResponse: {
+      /** @enum {string} */
+      code: 'OK';
+      message: string;
+      data: components['schemas']['StudentRegistrationData'];
     };
     Company: {
       /** Format: int64 */
@@ -2082,10 +2163,16 @@ export interface components {
       /** Format: date-time */
       readonly check_in_time: string | null;
       /** @enum {string} */
-      status: 'present' | 'late' | 'absent' | 'leave';
+      readonly status: 'pending' | 'checked_in' | 'present' | 'late' | 'absent' | 'leave';
       /** Format: int64 */
       readonly checked_by: number | null;
       readonly checked_by_name: string | null;
+      /** Format: date-time */
+      readonly confirmed_at: string | null;
+      /** Format: int64 */
+      readonly confirmed_by: number | null;
+      readonly confirmed_by_name: string | null;
+      readonly confirmation_note: string;
       /** Format: date-time */
       readonly created_at: string;
       /** Format: date-time */
@@ -2109,34 +2196,14 @@ export interface components {
       message: string;
       data: components['schemas']['AttendanceListData'];
     };
-    AttendanceScheduleRequest: {
-      /** Format: int64 */
-      schedule_id: number;
-    };
-    AttendanceBatchCheckInRequest: {
-      /** Format: int64 */
-      schedule_id: number;
-      /** @description accounts.User primary keys, not StudentProfile IDs. */
-      student_ids: number[];
-    };
-    AttendanceBatchData: {
-      updated_count: number;
-      items: components['schemas']['Attendance'][];
-    };
-    AttendanceBatchSuccessResponse: {
+    AttendanceConfirmationRequest: {
       /** @enum {string} */
-      code: 'OK';
-      message: string;
-      data: components['schemas']['AttendanceBatchData'];
-    };
-    AttendanceAutoCreateData: {
-      created_count: number;
-    };
-    AttendanceAutoCreateSuccessResponse: {
-      /** @enum {string} */
-      code: 'OK';
-      message: string;
-      data: components['schemas']['AttendanceAutoCreateData'];
+      status: 'present' | 'late' | 'absent' | 'leave';
+      /**
+       * @description Required when status is absent or leave.
+       * @default
+       */
+      note: string;
     };
     StudentAttendanceStats: {
       /**
@@ -2275,7 +2342,8 @@ export interface components {
       /** Format: int64 */
       readonly attendance: number | null;
       /** @enum {string|null} */
-      readonly attendance_status: 'present' | 'late' | 'absent' | 'leave' | null;
+      readonly attendance_status:
+        'pending' | 'checked_in' | 'present' | 'late' | 'absent' | 'leave' | null;
       /** Format: int64 */
       readonly schedule: number | null;
       /** Format: int64 */
@@ -2313,7 +2381,7 @@ export interface components {
       attendance_id: number;
       /**
        * Format: int64
-       * @description Optional TrainingPlan ID. When omitted, the active plan is linked automatically; explicit null suppresses automatic linking.
+       * @description Optional TrainingPlan ID. Explicit null keeps the record unlinked.
        */
       plan?: number | null;
       theme: string;
@@ -2741,6 +2809,164 @@ export interface components {
       message: string;
       data: components['schemas']['BookingListData'];
     };
+    StudentClassRecordSummary: {
+      id: components['schemas']['Id'];
+      /** Format: date */
+      class_date: string;
+      theme: string;
+      trainer_name: string;
+      session_number: number;
+      completion_rating: number | null;
+      improvement_tags: string[];
+      homework: string;
+      has_feedback: boolean;
+    };
+    StudentPose: {
+      name: string;
+      duration_minutes: number;
+      notes: string;
+    };
+    StudentClassMedia: {
+      id: components['schemas']['Id'];
+      /** @enum {string} */
+      media_type: 'image' | 'video';
+      /** Format: uri */
+      file_url: string;
+      thumbnail_url: string;
+      caption: string;
+    };
+    StudentClassRecordDetail: {
+      id: components['schemas']['Id'];
+      /** Format: date */
+      class_date: string;
+      theme: string;
+      trainer_name: string;
+      session_number: number;
+      completion_rating: number | null;
+      improvement_tags: string[];
+      homework: string;
+      has_feedback: boolean;
+      /** @description Reserved for future explicitly student-visible notes. Empty until the data model has a visibility flag; internal trainer notes are never exposed. */
+      trainer_notes: string;
+      next_focus: string;
+      poses: components['schemas']['StudentPose'][];
+      media: components['schemas']['StudentClassMedia'][];
+    };
+    StudentTrainingPlan: {
+      id: components['schemas']['Id'];
+      title: string;
+      trainer_name: string;
+      /** @enum {string} */
+      status: 'active' | 'completed' | 'paused';
+      /** Format: date */
+      start_date: string;
+      /** Format: date */
+      end_date: string;
+      target_frequency_per_week: number;
+      completed_sessions_count: number;
+      progress_percentage: number;
+      goal_description: string;
+      focus_tags: string[];
+    };
+    StudentNextClass: {
+      schedule_id: components['schemas']['Id'];
+      course_name: string;
+      trainer_name: string;
+      room_name: string;
+      /** Format: date-time */
+      start_at: string;
+    };
+    StudentHomeStats: {
+      completed_sessions: number;
+      /** @description Present-or-late booked attendances divided by all non-cancelled booked attendances. */
+      attendance_rate: number;
+      /** @description Consecutive distinct course dates with present-or-late status, stopping at the first missed attendance. */
+      current_streak_days: number;
+      active_plan_count: number;
+    };
+    StudentHome: {
+      /** Format: date-time */
+      generated_at: string;
+      student_name: string;
+      next_class: components['schemas']['StudentNextClass'] | null;
+      stats: components['schemas']['StudentHomeStats'];
+      active_plan: components['schemas']['StudentTrainingPlan'] | null;
+      recent_record: components['schemas']['StudentClassRecordSummary'] | null;
+    };
+    StudentMembership: {
+      type_label: string;
+      /** @enum {string} */
+      status: 'active' | 'expired' | 'frozen';
+      /** Format: date */
+      expires_at: string | null;
+      remaining_sessions: number | null;
+      balance_cents: number | null;
+    };
+    StudentLatestAssessment: {
+      /** Format: date */
+      assessed_at: string;
+      weight_kg: number | null;
+      /** @description Always null until a dedicated model field exists; the API does not infer health data. */
+      body_fat_percentage: number | null;
+      flexibility_score: number | null;
+    };
+    StudentProfileArchive: {
+      student_name: string;
+      phone: string;
+      avatar_url: string | null;
+      store_name: string;
+      trainer_name: string;
+      /** Format: date */
+      joined_at: string;
+      training_goals: string[];
+      membership: components['schemas']['StudentMembership'] | null;
+      latest_assessment: components['schemas']['StudentLatestAssessment'] | null;
+    };
+    StudentClassRecordListData: {
+      items: components['schemas']['StudentClassRecordSummary'][];
+      page: number;
+      page_size: number;
+      total: number;
+    };
+    StudentTrainingPlanListData: {
+      items: components['schemas']['StudentTrainingPlan'][];
+    };
+    StudentHomeSuccessResponse: {
+      /** @enum {string} */
+      code: 'OK';
+      message: string;
+      data: components['schemas']['StudentHome'];
+    };
+    StudentClassRecordListSuccessResponse: {
+      /** @enum {string} */
+      code: 'OK';
+      message: string;
+      data: components['schemas']['StudentClassRecordListData'];
+    };
+    StudentClassRecordSuccessResponse: {
+      /** @enum {string} */
+      code: 'OK';
+      message: string;
+      data: components['schemas']['StudentClassRecordDetail'];
+    };
+    StudentTrainingPlanListSuccessResponse: {
+      /** @enum {string} */
+      code: 'OK';
+      message: string;
+      data: components['schemas']['StudentTrainingPlanListData'];
+    };
+    StudentTrainingPlanSuccessResponse: {
+      /** @enum {string} */
+      code: 'OK';
+      message: string;
+      data: components['schemas']['StudentTrainingPlan'];
+    };
+    StudentProfileArchiveSuccessResponse: {
+      /** @enum {string} */
+      code: 'OK';
+      message: string;
+      data: components['schemas']['StudentProfileArchive'];
+    };
     StudentUser: {
       id: components['schemas']['Id'];
       name: string;
@@ -2752,7 +2978,7 @@ export interface components {
       name: string;
       phone: string;
       /** Format: password */
-      password?: string;
+      password: string;
     };
     MembershipStatusDetail: {
       /** @enum {string} */
@@ -2766,9 +2992,9 @@ export interface components {
       /** @enum {string} */
       readonly status: 'active' | 'expired' | 'suspended' | 'exhausted';
       /** Format: date */
-      starts_on: string;
+      starts_on: string | null;
       /** Format: date */
-      expires_on: string;
+      expires_on: string | null;
       /** @description Non-null only for count cards. */
       remaining_count: number | null;
       /** @description Non-null only for stored cards; integer minor currency units. */
@@ -2794,22 +3020,25 @@ export interface components {
     };
     Student: {
       id: components['schemas']['Id'];
-      user: components['schemas']['StudentUser'];
-      company: components['schemas']['Id'];
-      home_store: components['schemas']['Id'];
+      user: components['schemas']['StudentUser'] | null;
+      phone_normalized: string;
+      display_name: string;
+      claim_status: components['schemas']['ProfileClaimStatus'];
+      company: components['schemas']['Id'] | null;
+      home_store: components['schemas']['Id'] | null;
       /** Format: int64 */
       primary_trainer: number | null;
       /** @enum {string} */
-      gender: 'male' | 'female';
+      gender: '' | 'male' | 'female';
       /** Format: date */
       birth_date: string | null;
       emergency_contact: string;
       /** @enum {string} */
       member_card_type: 'count' | 'month' | 'quarter' | 'year' | 'stored';
       /** Format: date */
-      member_card_start: string;
+      member_card_start: string | null;
       /** Format: date */
-      member_card_expire: string;
+      member_card_expire: string | null;
       member_card_balance: number;
       member_card_active: boolean;
       member_card_status: components['schemas']['MembershipStatusDetail'];
@@ -2822,7 +3051,8 @@ export interface components {
       training_goal: string;
       preferred_style: string;
       recent_assessment: components['schemas']['BodyAssessment'] | null;
-      status: components['schemas']['ResourceStatus'];
+      /** @enum {string} */
+      status: 'active' | 'inactive' | 'unclaimed';
       /** Format: date-time */
       readonly created_at: string;
       /** Format: date-time */
@@ -3049,6 +3279,15 @@ export interface components {
         'application/json': components['schemas']['ErrorResponse'];
       };
     };
+    /** @description 请求频率超过限制，响应包含 Retry-After 头 */
+    RateLimited: {
+      headers: {
+        [name: string]: unknown;
+      };
+      content: {
+        'application/json': components['schemas']['ErrorResponse'];
+      };
+    };
     /** @description 内部错误，不泄露 traceback 或配置 */
     ServerError: {
       headers: {
@@ -3125,7 +3364,7 @@ export interface operations {
       404: components['responses']['NotFound'];
     };
   };
-  checkInAttendance: {
+  studentCheckInAttendance: {
     parameters: {
       query?: never;
       header?: never;
@@ -3136,7 +3375,7 @@ export interface operations {
     };
     requestBody?: never;
     responses: {
-      /** @description Checked in */
+      /** @description Student arrival recorded */
       200: {
         headers: {
           [name: string]: unknown;
@@ -3149,37 +3388,11 @@ export interface operations {
       401: components['responses']['Unauthorized'];
       403: components['responses']['Forbidden'];
       404: components['responses']['NotFound'];
+      409: components['responses']['Conflict'];
+      429: components['responses']['RateLimited'];
     };
   };
-  batchCheckInAttendances: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['AttendanceBatchCheckInRequest'];
-      };
-    };
-    responses: {
-      /** @description Batch checked in */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['AttendanceBatchSuccessResponse'];
-        };
-      };
-      400: components['responses']['BadRequest'];
-      401: components['responses']['Unauthorized'];
-      403: components['responses']['Forbidden'];
-      404: components['responses']['NotFound'];
-    };
-  };
-  markAttendanceLeave: {
+  confirmAttendance: {
     parameters: {
       query?: never;
       header?: never;
@@ -3188,9 +3401,13 @@ export interface operations {
       };
       cookie?: never;
     };
-    requestBody?: never;
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AttendanceConfirmationRequest'];
+      };
+    };
     responses: {
-      /** @description Marked as leave */
+      /** @description Final attendance confirmed */
       200: {
         headers: {
           [name: string]: unknown;
@@ -3203,33 +3420,8 @@ export interface operations {
       401: components['responses']['Unauthorized'];
       403: components['responses']['Forbidden'];
       404: components['responses']['NotFound'];
-    };
-  };
-  autoCreateAttendances: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['AttendanceScheduleRequest'];
-      };
-    };
-    responses: {
-      /** @description Creation count */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['AttendanceAutoCreateSuccessResponse'];
-        };
-      };
-      400: components['responses']['BadRequest'];
-      401: components['responses']['Unauthorized'];
-      403: components['responses']['Forbidden'];
+      409: components['responses']['Conflict'];
+      429: components['responses']['RateLimited'];
     };
   };
   getAttendanceStats: {
@@ -3245,7 +3437,7 @@ export interface operations {
     };
     requestBody?: never;
     responses: {
-      /** @description Student and/or course statistics */
+      /** @description Student and/or schedule statistics */
       200: {
         headers: {
           [name: string]: unknown;
@@ -3258,6 +3450,7 @@ export interface operations {
       401: components['responses']['Unauthorized'];
       403: components['responses']['Forbidden'];
       404: components['responses']['NotFound'];
+      429: components['responses']['RateLimited'];
     };
   };
   authLogin: {
@@ -3285,6 +3478,7 @@ export interface operations {
       400: components['responses']['BadRequest'];
       401: components['responses']['Unauthorized'];
       403: components['responses']['Forbidden'];
+      429: components['responses']['RateLimited'];
       500: components['responses']['ServerError'];
     };
   };
@@ -3311,6 +3505,7 @@ export interface operations {
         };
       };
       401: components['responses']['Unauthorized'];
+      429: components['responses']['RateLimited'];
       500: components['responses']['ServerError'];
     };
   };
@@ -3337,6 +3532,7 @@ export interface operations {
         };
       };
       401: components['responses']['Unauthorized'];
+      429: components['responses']['RateLimited'];
       500: components['responses']['ServerError'];
     };
   };
@@ -3386,6 +3582,7 @@ export interface operations {
       };
       400: components['responses']['BadRequest'];
       401: components['responses']['Unauthorized'];
+      429: components['responses']['RateLimited'];
       500: components['responses']['ServerError'];
     };
   };
@@ -3413,6 +3610,7 @@ export interface operations {
       };
       400: components['responses']['BadRequest'];
       401: components['responses']['Unauthorized'];
+      429: components['responses']['RateLimited'];
       500: components['responses']['ServerError'];
     };
   };
@@ -3470,6 +3668,7 @@ export interface operations {
       401: components['responses']['Unauthorized'];
       403: components['responses']['Forbidden'];
       404: components['responses']['NotFound'];
+      429: components['responses']['RateLimited'];
     };
   };
   retrieveBodyAssessment: {
@@ -3520,6 +3719,7 @@ export interface operations {
       401: components['responses']['Unauthorized'];
       403: components['responses']['Forbidden'];
       404: components['responses']['NotFound'];
+      429: components['responses']['RateLimited'];
     };
   };
   updateBodyAssessment: {
@@ -3550,6 +3750,7 @@ export interface operations {
       401: components['responses']['Unauthorized'];
       403: components['responses']['Forbidden'];
       404: components['responses']['NotFound'];
+      429: components['responses']['RateLimited'];
     };
   };
   retrieveBodyAssessmentTrend: {
@@ -3587,6 +3788,11 @@ export interface operations {
       query?: {
         page?: components['parameters']['PageParameter'];
         page_size?: components['parameters']['PageSizeParameter'];
+        schedule_id?: number;
+        status?: 'booked' | 'cancelled';
+        date_from?: string;
+        date_to?: string;
+        ordering?: 'schedule_date' | '-schedule_date' | 'created_at' | '-created_at';
       };
       header?: never;
       path?: never;
@@ -3603,6 +3809,7 @@ export interface operations {
           'application/json': components['schemas']['BookingListSuccessResponse'];
         };
       };
+      400: components['responses']['BadRequest'];
       401: components['responses']['Unauthorized'];
       403: components['responses']['Forbidden'];
     };
@@ -3634,6 +3841,7 @@ export interface operations {
       403: components['responses']['Forbidden'];
       404: components['responses']['NotFound'];
       409: components['responses']['Conflict'];
+      429: components['responses']['RateLimited'];
     };
   };
   retrieveBooking: {
@@ -3686,6 +3894,7 @@ export interface operations {
       403: components['responses']['Forbidden'];
       404: components['responses']['NotFound'];
       409: components['responses']['Conflict'];
+      429: components['responses']['RateLimited'];
     };
   };
   uploadClassMediaFile: {
@@ -3721,6 +3930,7 @@ export interface operations {
       400: components['responses']['BadRequest'];
       401: components['responses']['Unauthorized'];
       403: components['responses']['Forbidden'];
+      429: components['responses']['RateLimited'];
     };
   };
   listClassMedia: {
@@ -4118,6 +4328,7 @@ export interface operations {
       400: components['responses']['BadRequest'];
       401: components['responses']['Unauthorized'];
       403: components['responses']['Forbidden'];
+      429: components['responses']['RateLimited'];
     };
   };
   retrieveClassTemplate: {
@@ -4168,6 +4379,7 @@ export interface operations {
       401: components['responses']['Unauthorized'];
       403: components['responses']['Forbidden'];
       404: components['responses']['NotFound'];
+      429: components['responses']['RateLimited'];
     };
   };
   updateClassTemplate: {
@@ -4198,6 +4410,7 @@ export interface operations {
       401: components['responses']['Unauthorized'];
       403: components['responses']['Forbidden'];
       404: components['responses']['NotFound'];
+      429: components['responses']['RateLimited'];
     };
   };
   listCompanies: {
@@ -4250,6 +4463,7 @@ export interface operations {
       400: components['responses']['BadRequest'];
       401: components['responses']['Unauthorized'];
       403: components['responses']['Forbidden'];
+      429: components['responses']['RateLimited'];
     };
   };
   retrieveCompany: {
@@ -4298,6 +4512,7 @@ export interface operations {
       401: components['responses']['Unauthorized'];
       403: components['responses']['Forbidden'];
       404: components['responses']['NotFound'];
+      429: components['responses']['RateLimited'];
     };
   };
   updateCompany: {
@@ -4328,6 +4543,7 @@ export interface operations {
       401: components['responses']['Unauthorized'];
       403: components['responses']['Forbidden'];
       404: components['responses']['NotFound'];
+      429: components['responses']['RateLimited'];
     };
   };
   listCourseTemplates: {
@@ -4389,6 +4605,7 @@ export interface operations {
       401: components['responses']['Unauthorized'];
       403: components['responses']['Forbidden'];
       409: components['responses']['Conflict'];
+      429: components['responses']['RateLimited'];
     };
   };
   retrieveCourseTemplate: {
@@ -4440,6 +4657,7 @@ export interface operations {
       403: components['responses']['Forbidden'];
       404: components['responses']['NotFound'];
       409: components['responses']['Conflict'];
+      429: components['responses']['RateLimited'];
     };
   };
   updateCourseTemplate: {
@@ -4471,6 +4689,7 @@ export interface operations {
       403: components['responses']['Forbidden'];
       404: components['responses']['NotFound'];
       409: components['responses']['Conflict'];
+      429: components['responses']['RateLimited'];
     };
   };
   getAdminDashboard: {
@@ -4554,6 +4773,7 @@ export interface operations {
       403: components['responses']['Forbidden'];
       404: components['responses']['NotFound'];
       409: components['responses']['Conflict'];
+      429: components['responses']['RateLimited'];
     };
   };
   retrieveFeedback: {
@@ -4579,6 +4799,94 @@ export interface operations {
       401: components['responses']['Unauthorized'];
       403: components['responses']['Forbidden'];
       404: components['responses']['NotFound'];
+    };
+  };
+  requestStudentRegistrationVerificationCode: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['VerificationCodeRequest'];
+      };
+    };
+    responses: {
+      /** @description Delivery accepted */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['VerificationAcceptedResponse'];
+        };
+      };
+      400: components['responses']['BadRequest'];
+      429: components['responses']['RateLimited'];
+      /** @description SMS provider unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  verifyStudentRegistrationCode: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['VerificationCodeVerifyRequest'];
+      };
+    };
+    responses: {
+      /** @description One-time registration token */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['VerificationTokenResponse'];
+        };
+      };
+      400: components['responses']['BadRequest'];
+      429: components['responses']['RateLimited'];
+    };
+  };
+  registerStudent: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['StudentRegistrationRequest'];
+      };
+    };
+    responses: {
+      /** @description Registered and login-ready */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['StudentRegistrationResponse'];
+        };
+      };
+      400: components['responses']['BadRequest'];
+      409: components['responses']['Conflict'];
+      429: components['responses']['RateLimited'];
     };
   };
   listReminders: {
@@ -4637,6 +4945,7 @@ export interface operations {
       401: components['responses']['Unauthorized'];
       403: components['responses']['Forbidden'];
       404: components['responses']['NotFound'];
+      429: components['responses']['RateLimited'];
       500: components['responses']['ServerError'];
     };
   };
@@ -4667,6 +4976,7 @@ export interface operations {
       401: components['responses']['Unauthorized'];
       403: components['responses']['Forbidden'];
       404: components['responses']['NotFound'];
+      429: components['responses']['RateLimited'];
       500: components['responses']['ServerError'];
     };
   };
@@ -4751,6 +5061,7 @@ export interface operations {
       400: components['responses']['BadRequest'];
       401: components['responses']['Unauthorized'];
       403: components['responses']['Forbidden'];
+      429: components['responses']['RateLimited'];
     };
   };
   retrieveRoom: {
@@ -4799,6 +5110,7 @@ export interface operations {
       401: components['responses']['Unauthorized'];
       403: components['responses']['Forbidden'];
       404: components['responses']['NotFound'];
+      429: components['responses']['RateLimited'];
     };
   };
   updateRoom: {
@@ -4829,6 +5141,7 @@ export interface operations {
       401: components['responses']['Unauthorized'];
       403: components['responses']['Forbidden'];
       404: components['responses']['NotFound'];
+      429: components['responses']['RateLimited'];
     };
   };
   listSchedules: {
@@ -4841,9 +5154,19 @@ export interface operations {
         store_id?: number;
         trainer_id?: number;
         course_type?: 'private' | 'small_group' | 'group';
+        difficulty?: 'beginner' | 'intermediate' | 'advanced';
+        /** @description Matches course-template name or trainer name. */
+        search?: string;
         status?: 'published' | 'cancelled' | 'completed';
         /** @description Super admin only; other roles receive 403 for another tenant. */
         company_id?: number;
+        ordering?:
+          | 'course_date'
+          | '-course_date'
+          | 'start_time'
+          | '-start_time'
+          | 'created_at'
+          | '-created_at';
       };
       header?: never;
       path?: never;
@@ -4891,6 +5214,7 @@ export interface operations {
       401: components['responses']['Unauthorized'];
       403: components['responses']['Forbidden'];
       409: components['responses']['Conflict'];
+      429: components['responses']['RateLimited'];
     };
   };
   retrieveSchedule: {
@@ -4972,6 +5296,7 @@ export interface operations {
       403: components['responses']['Forbidden'];
       404: components['responses']['NotFound'];
       409: components['responses']['Conflict'];
+      429: components['responses']['RateLimited'];
     };
   };
   bookSchedule: {
@@ -5003,6 +5328,7 @@ export interface operations {
       403: components['responses']['Forbidden'];
       404: components['responses']['NotFound'];
       409: components['responses']['Conflict'];
+      429: components['responses']['RateLimited'];
     };
   };
   cancelScheduleBooking: {
@@ -5031,6 +5357,7 @@ export interface operations {
       403: components['responses']['Forbidden'];
       404: components['responses']['NotFound'];
       409: components['responses']['Conflict'];
+      429: components['responses']['RateLimited'];
     };
   };
   listStores: {
@@ -5084,6 +5411,7 @@ export interface operations {
       401: components['responses']['Unauthorized'];
       403: components['responses']['Forbidden'];
       409: components['responses']['Conflict'];
+      429: components['responses']['RateLimited'];
     };
   };
   retrieveStore: {
@@ -5132,6 +5460,7 @@ export interface operations {
       401: components['responses']['Unauthorized'];
       403: components['responses']['Forbidden'];
       404: components['responses']['NotFound'];
+      429: components['responses']['RateLimited'];
     };
   };
   updateStore: {
@@ -5162,6 +5491,7 @@ export interface operations {
       401: components['responses']['Unauthorized'];
       403: components['responses']['Forbidden'];
       404: components['responses']['NotFound'];
+      429: components['responses']['RateLimited'];
     };
   };
   getStudentHome: {
@@ -5173,109 +5503,18 @@ export interface operations {
     };
     requestBody?: never;
     responses: {
-      /** @description 成功 */
+      /** @description Student home. */
       200: {
         headers: {
           [name: string]: unknown;
         };
         content: {
-          'application/json': components['schemas']['DraftListSuccessResponse'];
+          'application/json': components['schemas']['StudentHomeSuccessResponse'];
         };
       };
-      400: components['responses']['BadRequest'];
       401: components['responses']['Unauthorized'];
       403: components['responses']['Forbidden'];
       404: components['responses']['NotFound'];
-      409: components['responses']['Conflict'];
-      500: components['responses']['ServerError'];
-    };
-  };
-  getStudentBookings: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description 成功 */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['DraftListSuccessResponse'];
-        };
-      };
-      400: components['responses']['BadRequest'];
-      401: components['responses']['Unauthorized'];
-      403: components['responses']['Forbidden'];
-      404: components['responses']['NotFound'];
-      409: components['responses']['Conflict'];
-      500: components['responses']['ServerError'];
-    };
-  };
-  postStudentBookings: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['DraftWriteRequest'];
-      };
-    };
-    responses: {
-      /** @description 成功 */
-      201: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['DraftSuccessResponse'];
-        };
-      };
-      400: components['responses']['BadRequest'];
-      401: components['responses']['Unauthorized'];
-      403: components['responses']['Forbidden'];
-      404: components['responses']['NotFound'];
-      409: components['responses']['Conflict'];
-      500: components['responses']['ServerError'];
-    };
-  };
-  postStudentBookingsBookingIdCancel: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        booking_id: number;
-      };
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['DraftWriteRequest'];
-      };
-    };
-    responses: {
-      /** @description 成功 */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['DraftSuccessResponse'];
-        };
-      };
-      400: components['responses']['BadRequest'];
-      401: components['responses']['Unauthorized'];
-      403: components['responses']['Forbidden'];
-      404: components['responses']['NotFound'];
-      409: components['responses']['Conflict'];
-      500: components['responses']['ServerError'];
     };
   };
   getStudentProfile: {
@@ -5287,73 +5526,71 @@ export interface operations {
     };
     requestBody?: never;
     responses: {
-      /** @description 成功 */
+      /** @description Student profile archive. */
       200: {
         headers: {
           [name: string]: unknown;
         };
         content: {
-          'application/json': components['schemas']['DraftListSuccessResponse'];
+          'application/json': components['schemas']['StudentProfileArchiveSuccessResponse'];
         };
       };
-      400: components['responses']['BadRequest'];
       401: components['responses']['Unauthorized'];
       403: components['responses']['Forbidden'];
       404: components['responses']['NotFound'];
-      409: components['responses']['Conflict'];
-      500: components['responses']['ServerError'];
-    };
-  };
-  getStudentBodyAssessments: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description 成功 */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['DraftListSuccessResponse'];
-        };
-      };
-      400: components['responses']['BadRequest'];
-      401: components['responses']['Unauthorized'];
-      403: components['responses']['Forbidden'];
-      404: components['responses']['NotFound'];
-      409: components['responses']['Conflict'];
-      500: components['responses']['ServerError'];
     };
   };
   getStudentClassRecords: {
     parameters: {
-      query?: never;
+      query?: {
+        page?: components['parameters']['PageParameter'];
+        page_size?: components['parameters']['PageSizeParameter'];
+        date_from?: string;
+        date_to?: string;
+      };
       header?: never;
       path?: never;
       cookie?: never;
     };
     requestBody?: never;
     responses: {
-      /** @description 成功 */
+      /** @description Completed class-record history. */
       200: {
         headers: {
           [name: string]: unknown;
         };
         content: {
-          'application/json': components['schemas']['DraftListSuccessResponse'];
+          'application/json': components['schemas']['StudentClassRecordListSuccessResponse'];
         };
       };
       400: components['responses']['BadRequest'];
       401: components['responses']['Unauthorized'];
       403: components['responses']['Forbidden'];
+    };
+  };
+  getStudentClassRecord: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        record_id: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Student class-record detail. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['StudentClassRecordSuccessResponse'];
+        };
+      };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
       404: components['responses']['NotFound'];
-      409: components['responses']['Conflict'];
-      500: components['responses']['ServerError'];
     };
   };
   getStudentTrainingPlans: {
@@ -5365,21 +5602,43 @@ export interface operations {
     };
     requestBody?: never;
     responses: {
-      /** @description 成功 */
+      /** @description Student training plans. */
       200: {
         headers: {
           [name: string]: unknown;
         };
         content: {
-          'application/json': components['schemas']['DraftListSuccessResponse'];
+          'application/json': components['schemas']['StudentTrainingPlanListSuccessResponse'];
         };
       };
-      400: components['responses']['BadRequest'];
       401: components['responses']['Unauthorized'];
       403: components['responses']['Forbidden'];
       404: components['responses']['NotFound'];
-      409: components['responses']['Conflict'];
-      500: components['responses']['ServerError'];
+    };
+  };
+  getStudentTrainingPlan: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        plan_id: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Student training-plan detail. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['StudentTrainingPlanSuccessResponse'];
+        };
+      };
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
+      404: components['responses']['NotFound'];
     };
   };
   listStudents: {
@@ -5441,6 +5700,7 @@ export interface operations {
       401: components['responses']['Unauthorized'];
       403: components['responses']['Forbidden'];
       409: components['responses']['Conflict'];
+      429: components['responses']['RateLimited'];
     };
   };
   retrieveStudent: {
@@ -5497,6 +5757,7 @@ export interface operations {
       403: components['responses']['Forbidden'];
       404: components['responses']['NotFound'];
       409: components['responses']['Conflict'];
+      429: components['responses']['RateLimited'];
     };
   };
   retrieveStudentMembership: {
@@ -5552,6 +5813,7 @@ export interface operations {
       401: components['responses']['Unauthorized'];
       403: components['responses']['Forbidden'];
       404: components['responses']['NotFound'];
+      429: components['responses']['RateLimited'];
     };
   };
   retrieveStudentEligibility: {
@@ -5688,6 +5950,7 @@ export interface operations {
       400: components['responses']['BadRequest'];
       401: components['responses']['Unauthorized'];
       403: components['responses']['Forbidden'];
+      429: components['responses']['RateLimited'];
     };
   };
   retrieveTrainingPlan: {
@@ -5742,6 +6005,7 @@ export interface operations {
       401: components['responses']['Unauthorized'];
       403: components['responses']['Forbidden'];
       404: components['responses']['NotFound'];
+      429: components['responses']['RateLimited'];
     };
   };
   updateTrainingPlan: {
@@ -5772,6 +6036,7 @@ export interface operations {
       401: components['responses']['Unauthorized'];
       403: components['responses']['Forbidden'];
       404: components['responses']['NotFound'];
+      429: components['responses']['RateLimited'];
     };
   };
   completeTrainingPlan: {
@@ -5798,6 +6063,7 @@ export interface operations {
       403: components['responses']['Forbidden'];
       404: components['responses']['NotFound'];
       409: components['responses']['Conflict'];
+      429: components['responses']['RateLimited'];
     };
   };
   pauseTrainingPlan: {
@@ -5824,6 +6090,7 @@ export interface operations {
       403: components['responses']['Forbidden'];
       404: components['responses']['NotFound'];
       409: components['responses']['Conflict'];
+      429: components['responses']['RateLimited'];
     };
   };
   usersList: {
@@ -5885,6 +6152,7 @@ export interface operations {
       403: components['responses']['Forbidden'];
       404: components['responses']['NotFound'];
       409: components['responses']['Conflict'];
+      429: components['responses']['RateLimited'];
       500: components['responses']['ServerError'];
     };
   };
@@ -5942,6 +6210,7 @@ export interface operations {
       401: components['responses']['Unauthorized'];
       403: components['responses']['Forbidden'];
       404: components['responses']['NotFound'];
+      429: components['responses']['RateLimited'];
       500: components['responses']['ServerError'];
     };
   };
@@ -5973,6 +6242,7 @@ export interface operations {
       401: components['responses']['Unauthorized'];
       403: components['responses']['Forbidden'];
       404: components['responses']['NotFound'];
+      429: components['responses']['RateLimited'];
       500: components['responses']['ServerError'];
     };
   };

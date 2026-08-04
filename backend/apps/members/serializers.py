@@ -4,10 +4,95 @@ from rest_framework import serializers
 
 from apps.accounts.models import User
 from core.constants import UserRole
+from core.serializers import RejectUnknownFieldsMixin
 from core.validators import PHONE_VALIDATOR
 
 from .models import BodyAssessment, StudentProfile
 from .services import get_membership_status, validate_member_card
+
+
+class StudentListQuerySerializer(serializers.Serializer):
+    status = serializers.ChoiceField(
+        required=False,
+        choices=['active', 'inactive'],
+    )
+    membership_status = serializers.ChoiceField(
+        required=False,
+        choices=['valid', 'expired', 'insufficient'],
+    )
+    member_card_status = serializers.ChoiceField(
+        required=False,
+        choices=['valid', 'expired', 'insufficient'],
+    )
+    store_id = serializers.IntegerField(required=False, min_value=1)
+    trainer_id = serializers.IntegerField(required=False, min_value=1)
+    expiring_days = serializers.IntegerField(
+        required=False,
+        min_value=0,
+        max_value=3650,
+    )
+    ordering = serializers.ChoiceField(
+        required=False,
+        default='user__name',
+        choices=[
+            'user__name',
+            '-user__name',
+            'member_card_expire',
+            '-member_card_expire',
+            'created_at',
+            '-created_at',
+        ],
+    )
+
+    def validate(self, attrs):
+        if (
+            attrs.get('membership_status')
+            and attrs.get('member_card_status')
+            and attrs['membership_status'] != attrs['member_card_status']
+        ):
+            raise serializers.ValidationError(
+                {
+                    'member_card_status': [
+                        '不能与 membership_status 冲突。'
+                    ]
+                }
+            )
+        return attrs
+
+
+class BodyAssessmentTrendQuerySerializer(serializers.Serializer):
+    metric = serializers.ChoiceField(
+        required=False,
+        default='weight',
+        choices=[
+            'height',
+            'weight',
+            'flexibility_score',
+            'core_strength_score',
+        ],
+    )
+    date_from = serializers.DateField(required=False)
+    date_to = serializers.DateField(required=False)
+
+    def validate(self, attrs):
+        if (
+            attrs.get('date_from')
+            and attrs.get('date_to')
+            and attrs['date_from'] > attrs['date_to']
+        ):
+            raise serializers.ValidationError(
+                {'date_to': ['结束日期不能早于开始日期。']}
+            )
+        return attrs
+
+
+class BodyAssessmentListQuerySerializer(serializers.Serializer):
+    student_id = serializers.IntegerField(required=False, min_value=1)
+    ordering = serializers.ChoiceField(
+        required=False,
+        default='-assess_date',
+        choices=['assess_date', '-assess_date'],
+    )
 
 
 class StudentUserSerializer(serializers.ModelSerializer):
@@ -17,11 +102,13 @@ class StudentUserSerializer(serializers.ModelSerializer):
         read_only_fields = fields
 
 
-class StudentAccountCreateSerializer(serializers.ModelSerializer):
+class StudentAccountCreateSerializer(
+    RejectUnknownFieldsMixin,
+    serializers.ModelSerializer,
+):
     phone = serializers.CharField(max_length=20, validators=[PHONE_VALIDATOR])
     password = serializers.CharField(
         write_only=True,
-        required=False,
         allow_blank=False,
         min_length=8,
     )
@@ -32,10 +119,27 @@ class StudentAccountCreateSerializer(serializers.ModelSerializer):
         extra_kwargs = {'avatar': {'required': False, 'allow_null': True}}
 
 
-class BodyAssessmentSerializer(serializers.ModelSerializer):
+class BodyAssessmentSerializer(
+    RejectUnknownFieldsMixin,
+    serializers.ModelSerializer,
+):
     class Meta:
         model = BodyAssessment
-        fields = '__all__'
+        fields = [
+            'id',
+            'student',
+            'assess_date',
+            'height',
+            'weight',
+            'posture_spine',
+            'posture_pelvis',
+            'posture_shoulder',
+            'flexibility_score',
+            'core_strength_score',
+            'photos',
+            'notes',
+            'created_at',
+        ]
         read_only_fields = ['student', 'photos', 'created_at']
 
     def validate_assess_date(self, value):
@@ -81,7 +185,10 @@ class MembershipSerializer(serializers.Serializer):
         }
 
 
-class MembershipUpdateSerializer(serializers.Serializer):
+class MembershipUpdateSerializer(
+    RejectUnknownFieldsMixin,
+    serializers.Serializer,
+):
     card_type = serializers.ChoiceField(
         choices=['count', 'month', 'quarter', 'year', 'stored'],
         required=False,
@@ -97,6 +204,12 @@ class MembershipUpdateSerializer(serializers.Serializer):
         card_type = attrs.get('card_type', profile.member_card_type)
         starts_on = attrs.get('starts_on', profile.member_card_start)
         expires_on = attrs.get('expires_on', profile.member_card_expire)
+        if starts_on is None or expires_on is None:
+            raise serializers.ValidationError({
+                'non_field_errors': [
+                    '会员信息未完善时必须同时提供生效日和到期日。'
+                ]
+            })
         if starts_on > expires_on:
             raise serializers.ValidationError(
                 {'expires_on': ['会员卡到期日不能早于生效日。']}
@@ -112,7 +225,10 @@ class MembershipUpdateSerializer(serializers.Serializer):
         return attrs
 
 
-class StudentProfileSerializer(serializers.ModelSerializer):
+class StudentProfileSerializer(
+    RejectUnknownFieldsMixin,
+    serializers.ModelSerializer,
+):
     user = StudentUserSerializer(read_only=True)
     recent_assessment = serializers.SerializerMethodField()
     member_card_status = serializers.SerializerMethodField()
@@ -120,9 +236,37 @@ class StudentProfileSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = StudentProfile
-        fields = '__all__'
+        fields = [
+            'id',
+            'user',
+            'phone_normalized',
+            'display_name',
+            'claim_status',
+            'company',
+            'home_store',
+            'primary_trainer',
+            'gender',
+            'birth_date',
+            'emergency_contact',
+            'member_card_type',
+            'member_card_start',
+            'member_card_expire',
+            'member_card_balance',
+            'member_card_active',
+            'member_card_status',
+            'health_notes',
+            'injury_history',
+            'contraindications',
+            'training_goal',
+            'preferred_style',
+            'recent_assessment',
+            'status',
+            'created_at',
+            'updated_at',
+        ]
         read_only_fields = [
-            'user', 'company', 'created_at', 'updated_at',
+            'user', 'phone_normalized', 'display_name', 'claim_status',
+            'company', 'created_at', 'updated_at',
             'member_card_type', 'member_card_start', 'member_card_expire',
             'member_card_balance', 'member_card_active',
         ]
@@ -144,7 +288,10 @@ class StudentProfileSerializer(serializers.ModelSerializer):
                     'Only company administrators can transfer a student or reassign a trainer.'
                 ]
             })
-        if home_store.company_id != self.instance.company_id:
+        if (
+            home_store is not None
+            and home_store.company_id != self.instance.company_id
+        ):
             raise serializers.ValidationError(
                 {'home_store': ['Store does not belong to the student company.']}
             )
@@ -172,20 +319,46 @@ class StudentProfileSerializer(serializers.ModelSerializer):
         }
 
     def get_status(self, instance):
+        if instance.user_id is None:
+            return 'unclaimed'
         return 'active' if instance.user.is_active else 'inactive'
 
 
-class StudentProfileCreateSerializer(serializers.ModelSerializer):
+class StudentProfileCreateSerializer(
+    RejectUnknownFieldsMixin,
+    serializers.ModelSerializer,
+):
     user = StudentAccountCreateSerializer()
 
     class Meta:
         model = StudentProfile
-        exclude = ['company', 'created_at', 'updated_at']
+        fields = [
+            'user',
+            'home_store',
+            'primary_trainer',
+            'gender',
+            'birth_date',
+            'emergency_contact',
+            'member_card_type',
+            'member_card_start',
+            'member_card_expire',
+            'member_card_balance',
+            'member_card_active',
+            'health_notes',
+            'injury_history',
+            'contraindications',
+            'training_goal',
+            'preferred_style',
+        ]
 
     def validate(self, attrs):
         request_user = self.context['request'].user
-        company_id = request_user.company_id
         home_store = attrs['home_store']
+        company_id = (
+            home_store.company_id
+            if request_user.role == UserRole.SUPER_ADMIN
+            else request_user.company_id
+        )
         primary_trainer = attrs.get('primary_trainer')
 
         if company_id is None:
@@ -213,19 +386,27 @@ class StudentProfileCreateSerializer(serializers.ModelSerializer):
     @transaction.atomic
     def create(self, validated_data):
         user_data = validated_data.pop('user')
-        password = user_data.pop('password', None)
+        password = user_data.pop('password')
         request_user = self.context['request'].user
         home_store = validated_data['home_store']
+        company_id = (
+            home_store.company_id
+            if request_user.role == UserRole.SUPER_ADMIN
+            else request_user.company_id
+        )
         student_user = User.objects.create_user(
             password=password,
             role=UserRole.STUDENT,
-            company_id=request_user.company_id,
+            company_id=company_id,
             store=home_store,
             **user_data,
         )
         return StudentProfile.objects.create(
             user=student_user,
-            company_id=request_user.company_id,
+            phone_normalized=user_data['phone'],
+            display_name=user_data['name'],
+            claim_status='claimed',
+            company_id=company_id,
             **validated_data,
         )
 

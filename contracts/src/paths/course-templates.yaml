@@ -26,7 +26,7 @@
     x-status: API_READY
     x-roles: [super_admin, company_admin]
     x-tenant-scope: company
-    description: Company is derived from the authenticated user. Private templates require max_capacity=1 and names are unique per company.
+    description: Company is derived from the authenticated user; super administrators must provide company_id. Private templates require max_capacity=1 and names are unique per company.
     requestBody:
       required: true
       content: {application/json: {schema: {$ref: '../schemas/courses.yaml#/CourseTemplateCreateRequest'}}}
@@ -36,6 +36,7 @@
       '401': {$ref: '../schemas/common.yaml#/Unauthorized'}
       '403': {$ref: '../schemas/common.yaml#/Forbidden'}
       '409': {$ref: '../schemas/common.yaml#/Conflict'}
+      '429': {$ref: '../schemas/common.yaml#/RateLimited'}
 /api/course-templates/{template_id}/:
   parameters:
     - {name: template_id, in: path, required: true, schema: {type: integer, format: int64, minimum: 1}}
@@ -67,6 +68,7 @@
       '403': {$ref: '../schemas/common.yaml#/Forbidden'}
       '404': {$ref: '../schemas/common.yaml#/NotFound'}
       '409': {$ref: '../schemas/common.yaml#/Conflict'}
+      '429': {$ref: '../schemas/common.yaml#/RateLimited'}
   delete:
     operationId: deleteCourseTemplate
     tags: [course-templates]
@@ -80,3 +82,4 @@
       '403': {$ref: '../schemas/common.yaml#/Forbidden'}
       '404': {$ref: '../schemas/common.yaml#/NotFound'}
       '409': {$ref: '../schemas/common.yaml#/Conflict'}
+      '429': {$ref: '../schemas/common.yaml#/RateLimited'}

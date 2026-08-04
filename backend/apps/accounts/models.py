@@ -4,7 +4,12 @@ from django.contrib.auth.base_user import AbstractBaseUser, BaseUserManager
 from django.contrib.auth.models import PermissionsMixin
 from django.db import models
 
-from core.constants import UserRole
+from core.constants import (
+    AccountStatus,
+    StoreMembershipStatus,
+    UserRole,
+    VerificationPurpose,
+)
 
 
 class UserManager(BaseUserManager):
@@ -54,6 +59,14 @@ class User(AbstractBaseUser, PermissionsMixin):
         on_delete=models.SET_NULL,
     )
     is_active = models.BooleanField(default=True)
+    account_status = models.CharField(
+        max_length=24,
+        choices=AccountStatus.CHOICES,
+        default=AccountStatus.ACTIVE,
+        db_index=True,
+    )
+    consent_version = models.CharField(max_length=32, blank=True)
+    consented_at = models.DateTimeField(null=True, blank=True)
     is_staff = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
 
@@ -64,3 +77,150 @@ class User(AbstractBaseUser, PermissionsMixin):
 
     def __str__(self):
         return f'{self.name} ({self.phone})'
+
+
+class VerificationChallenge(models.Model):
+    """Hashed, short-lived SMS code and one-time registration token."""
+
+    phone = models.CharField(max_length=20, db_index=True)
+    purpose = models.CharField(
+        max_length=32,
+        choices=VerificationPurpose.CHOICES,
+    )
+    code_digest = models.CharField(max_length=64)
+    expires_at = models.DateTimeField(db_index=True)
+    attempts = models.PositiveSmallIntegerField(default=0)
+    verified_at = models.DateTimeField(null=True, blank=True)
+    token_digest = models.CharField(max_length=64, blank=True, db_index=True)
+    token_expires_at = models.DateTimeField(null=True, blank=True)
+    consumed_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        indexes = [
+            models.Index(
+                fields=['phone', 'purpose', '-created_at'],
+                name='verify_phone_purpose_idx',
+            ),
+        ]
+
+
+class StoreInvitation(models.Model):
+    """Server-issued invitation; only a keyed digest of its secret is stored."""
+
+    company = models.ForeignKey('companies.Company', on_delete=models.CASCADE)
+    store = models.ForeignKey('companies.Store', on_delete=models.CASCADE)
+    code_digest = models.CharField(max_length=64, unique=True)
+    expires_at = models.DateTimeField(db_index=True)
+    max_uses = models.PositiveIntegerField(default=1)
+    used_count = models.PositiveIntegerField(default=0)
+    revoked_at = models.DateTimeField(null=True, blank=True)
+    created_by = models.ForeignKey(
+        'accounts.User',
+        null=True,
+        on_delete=models.SET_NULL,
+        related_name='created_store_invitations',
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def clean(self):
+        from django.core.exceptions import ValidationError
+
+        if self.store_id and self.company_id != self.store.company_id:
+            raise ValidationError({'store': '门店必须属于邀请对应公司。'})
+
+
+class StoreApplication(models.Model):
+    student = models.ForeignKey(
+        'members.StudentProfile',
+        on_delete=models.CASCADE,
+        related_name='store_applications',
+    )
+    company = models.ForeignKey('companies.Company', on_delete=models.CASCADE)
+    store = models.ForeignKey('companies.Store', on_delete=models.CASCADE)
+    status = models.CharField(
+        max_length=16,
+        choices=StoreMembershipStatus.CHOICES,
+        default=StoreMembershipStatus.PENDING,
+        db_index=True,
+    )
+    reviewed_by = models.ForeignKey(
+        'accounts.User',
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name='reviewed_store_applications',
+    )
+    reviewed_at = models.DateTimeField(null=True, blank=True)
+    rejection_reason = models.CharField(max_length=255, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=['student'],
+                condition=models.Q(status=StoreMembershipStatus.PENDING),
+                name='unique_pending_store_application',
+            ),
+        ]
+        indexes = [
+            models.Index(
+                fields=['company', 'store', 'status'],
+                name='store_application_scope_idx',
+            ),
+        ]
+
+
+class TrainerAssignment(models.Model):
+    student = models.ForeignKey(
+        'members.StudentProfile',
+        on_delete=models.CASCADE,
+        related_name='trainer_assignments',
+    )
+    trainer = models.ForeignKey(
+        'accounts.User',
+        on_delete=models.PROTECT,
+        related_name='trainer_assignment_history',
+    )
+    assigned_by = models.ForeignKey(
+        'accounts.User',
+        null=True,
+        on_delete=models.SET_NULL,
+        related_name='assigned_trainer_relationships',
+    )
+    started_at = models.DateTimeField(auto_now_add=True)
+    ended_at = models.DateTimeField(null=True, blank=True)
+    version = models.PositiveIntegerField(default=1)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=['student'],
+                condition=models.Q(ended_at__isnull=True),
+                name='unique_active_trainer_assignment',
+            ),
+        ]
+
+
+class SecurityAuditEvent(models.Model):
+    event_type = models.CharField(max_length=64, db_index=True)
+    actor = models.ForeignKey(
+        'accounts.User',
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name='security_audit_events',
+    )
+    company = models.ForeignKey(
+        'companies.Company',
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+    )
+    target_type = models.CharField(max_length=32, blank=True)
+    target_id = models.CharField(max_length=64, blank=True)
+    outcome = models.CharField(max_length=16)
+    request_id = models.CharField(max_length=64, blank=True, db_index=True)
+    metadata = models.JSONField(default=dict, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)

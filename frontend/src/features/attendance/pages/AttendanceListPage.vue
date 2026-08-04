@@ -1,12 +1,10 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue';
 import {
-  autoCreateAttendances,
-  batchCheckInAttendances,
   checkInAttendance,
+  confirmAttendance,
   fetchAttendances,
   fetchAttendanceStats,
-  markAttendanceLeave,
 } from '@/features/attendance/api';
 import type { Attendance, AttendanceStats } from '@/features/attendance/model';
 import { AttendanceCard, AttendanceStatsCard } from '@/features/attendance/components';
@@ -18,7 +16,6 @@ const auth = useAuthStore(),
   staff = computed(() => auth.userRole !== 'student');
 const items = ref<Attendance[]>([]),
   stats = ref<AttendanceStats | null>(null),
-  selected = ref<number[]>([]),
   scheduleId = ref<number>(),
   loading = ref(true),
   error = ref(''),
@@ -39,8 +36,6 @@ async function load() {
     });
     items.value = result.items;
     total.value = result.total;
-    const visibleStudentIds = new Set(result.items.map((item) => item.studentId));
-    selected.value = selected.value.filter((id) => visibleStudentIds.has(id));
     if (auth.userRole === 'student' && auth.user?.id)
       stats.value = await fetchAttendanceStats({ studentId: auth.user.id });
     else if (scheduleId.value)
@@ -53,18 +48,11 @@ async function load() {
 }
 function applyFilter() {
   page.value = 1;
-  selected.value = [];
   void load();
 }
 function changePage(value: number) {
   page.value = value;
-  selected.value = [];
   void load();
-}
-function choose(id: number, checked: boolean) {
-  selected.value = checked
-    ? [...new Set([...selected.value, id])]
-    : selected.value.filter((v) => v !== id);
 }
 async function checkIn(id: number) {
   await runAction(`check-in-${id}`, async () => {
@@ -73,34 +61,16 @@ async function checkIn(id: number) {
     await load();
   });
 }
-async function leave(id: number) {
-  await runAction(`leave-${id}`, async () => {
-    await markAttendanceLeave(id);
-    notice.value = '已标记请假';
-    await load();
-  });
-}
-async function createRows() {
-  const targetScheduleId = scheduleId.value;
-  if (!targetScheduleId) return;
-  await runAction('auto-create', async () => {
-    notice.value = `已创建 ${await autoCreateAttendances(targetScheduleId)} 条考勤记录`;
-    await load();
-  });
-}
-async function batch() {
-  const targetScheduleId = scheduleId.value;
-  const eligibleStudentIds = new Set(
-    items.value
-      .filter((item) => item.scheduleId === targetScheduleId)
-      .map((item) => item.studentId),
-  );
-  const selectedStudentIds = selected.value.filter((id) => eligibleStudentIds.has(id));
-  if (!targetScheduleId || !selectedStudentIds.length) return;
-  await runAction('batch', async () => {
-    const result = await batchCheckInAttendances(targetScheduleId, selectedStudentIds);
-    notice.value = `已批量签到 ${result.updatedCount} 人`;
-    selected.value = [];
+async function confirm(id: number, status: 'present' | 'late' | 'absent' | 'leave') {
+  let note = '';
+  if (status === 'absent' || status === 'leave') {
+    note =
+      globalThis.prompt(status === 'absent' ? '请输入缺席原因' : '请输入请假原因')?.trim() ?? '';
+    if (!note) return;
+  }
+  await runAction(`confirm-${id}`, async () => {
+    await confirmAttendance(id, status, note);
+    notice.value = '考勤已确认';
     await load();
   });
 }
@@ -118,7 +88,6 @@ async function runAction(key: string, action: () => Promise<void>) {
   }
 }
 watch(scheduleId, () => {
-  selected.value = [];
   page.value = 1;
 });
 onMounted(load);
@@ -127,12 +96,7 @@ onMounted(load);
   <AppPage :title="staff ? '签到考勤' : '我的考勤'"
     ><form v-if="staff" class="toolbar" @submit.prevent="applyFilter">
       <ScheduleSelect v-model="scheduleId" :disabled="Boolean(pendingAction)" />
-      ><button :disabled="Boolean(pendingAction)">查询</button
-      ><button type="button" :disabled="Boolean(pendingAction)" @click="createRows">
-        {{ pendingAction === 'auto-create' ? '创建中…' : '自动建档' }}</button
-      ><button type="button" :disabled="!selected.length || Boolean(pendingAction)" @click="batch">
-        {{ pendingAction === 'batch' ? '签到中…' : '批量签到' }}
-      </button>
+      ><button :disabled="Boolean(pendingAction)">查询</button>
     </form>
     <p v-if="notice">{{ notice }}</p>
     <p v-if="actionError" class="action-error" role="alert">{{ actionError }}</p>
@@ -147,11 +111,9 @@ onMounted(load);
       :key="item.id"
       :attendance="item"
       :staff="staff"
-      :selected="selected.includes(item.studentId)"
       :disabled="Boolean(pendingAction)"
-      @select="choose"
       @check-in="checkIn"
-      @leave="leave"
+      @confirm="confirm"
     />
     <AppPagination :page="page" :page-size="pageSize" :total="total" @change="changePage" />
   </AppPage>

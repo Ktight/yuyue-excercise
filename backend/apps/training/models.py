@@ -38,6 +38,12 @@ class TrainingPlan(TenantModelMixin):
     class Meta:
         db_table = 'training_plans'
         ordering = ['-created_at']
+        indexes = [
+            models.Index(
+                fields=['company', 'status'],
+                name='plan_company_status_idx',
+            ),
+        ]
         constraints = [
             models.UniqueConstraint(
                 fields=['student'],
@@ -114,6 +120,16 @@ class ClassRecord(TenantModelMixin):
     class Meta:
         db_table = 'class_records'
         ordering = ['-class_date', '-created_at']
+        indexes = [
+            models.Index(
+                fields=['company', 'class_date'],
+                name='record_company_date_idx',
+            ),
+            models.Index(
+                fields=['company', 'status'],
+                name='record_company_status_idx',
+            ),
+        ]
 
     def __str__(self):
         return f'{self.student.name} - {self.class_date} - {self.theme}'

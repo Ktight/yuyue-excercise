@@ -1,6 +1,13 @@
 """Content-level checks for uploaded training media."""
 
+from django.conf import settings
 from PIL import Image, UnidentifiedImageError
+
+
+def open_image_with_limits(source):
+    """Open an image with an explicit, deployment-configurable pixel ceiling."""
+    Image.MAX_IMAGE_PIXELS = settings.MEDIA_MAX_IMAGE_PIXELS
+    return Image.open(source)
 
 
 def validate_image_content(uploaded_file, extension):
@@ -13,13 +20,18 @@ def validate_image_content(uploaded_file, extension):
     }
     position = uploaded_file.tell()
     try:
-        with Image.open(uploaded_file) as image:
+        with open_image_with_limits(uploaded_file) as image:
             image.verify()
             if image.format != expected_formats.get(extension):
                 raise ValueError(
                     'Image content does not match its file extension.'
                 )
-    except (Image.DecompressionBombError, OSError, UnidentifiedImageError) as exc:
+    except (
+        Image.DecompressionBombError,
+        OSError,
+        SyntaxError,
+        UnidentifiedImageError,
+    ) as exc:
         raise ValueError('Image content is not readable.') from exc
     finally:
         uploaded_file.seek(position)

@@ -1,6 +1,7 @@
 from datetime import timedelta
 
 import pytest
+from django.test import override_settings
 from django.utils import timezone
 from rest_framework.test import APIClient
 
@@ -11,6 +12,18 @@ from core.constants import MemberCardType, UserRole
 
 
 TEST_PASSWORD = 'TestPass123!'
+
+
+@pytest.fixture(autouse=True, scope='session')
+def fast_test_password_hasher():
+    """Keep the test suite fast without weakening runtime password hashing."""
+
+    with override_settings(
+        PASSWORD_HASHERS=[
+            'django.contrib.auth.hashers.MD5PasswordHasher',
+        ]
+    ):
+        yield
 
 
 @pytest.fixture

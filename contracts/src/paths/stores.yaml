@@ -27,6 +27,7 @@
       '401': {$ref: '../schemas/common.yaml#/Unauthorized'}
       '403': {$ref: '../schemas/common.yaml#/Forbidden'}
       '409': {$ref: '../schemas/common.yaml#/Conflict'}
+      '429': {$ref: '../schemas/common.yaml#/RateLimited'}
 /api/stores/{store_id}/:
   parameters:
     - name: store_id
@@ -59,6 +60,7 @@
       '401': {$ref: '../schemas/common.yaml#/Unauthorized'}
       '403': {$ref: '../schemas/common.yaml#/Forbidden'}
       '404': {$ref: '../schemas/common.yaml#/NotFound'}
+      '429': {$ref: '../schemas/common.yaml#/RateLimited'}
   delete:
     operationId: deleteStore
     tags: [stores]
@@ -70,3 +72,4 @@
       '401': {$ref: '../schemas/common.yaml#/Unauthorized'}
       '403': {$ref: '../schemas/common.yaml#/Forbidden'}
       '404': {$ref: '../schemas/common.yaml#/NotFound'}
+      '429': {$ref: '../schemas/common.yaml#/RateLimited'}

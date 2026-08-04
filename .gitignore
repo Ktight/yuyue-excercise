@@ -7,6 +7,12 @@ __pycache__/
 htmlcov/
 .codex_tmp/
 .tmp/
+.deps/
+.locktools/
+.pip-cache/
+.pycache/
+.pnpm-home/
+.token_seed*
 
 # Virtual environments and local configuration
 .venv/

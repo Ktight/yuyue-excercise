@@ -25,7 +25,7 @@
 | 4 | 课程模板列表、详情、表单、筛选分页和受控删除入口 |
 | 5 | 学员、会员、资格判断、身体评估及趋势展示 |
 | 6 | 排课、周期排课、预约、代预约、取消预约、学员发现课程演示页 |
-| 7 | 考勤列表、自动生成、签到、批量签到、请假及统计 |
+| 7 | 考勤列表、学员本人签到、教练确认及统计 |
 
 前端完整门禁最近一次记录：`check:all` 通过，282 个源文件边界检查通过，36 个测试文件共 125 项测试通过，生产构建通过；Playwright E2E 通过。
 
@@ -48,7 +48,7 @@
 | Students | `/api/students/`、会员、资格 | CONTRACT_READY | 已完成 | 验证 User ID 与 StudentProfile ID 的边界、会员组合规则 |
 | Schedules | `/api/schedules/`、排课预约动作 | CONTRACT_READY；交付文档记录后端 API_READY | 已完成 | 验证周期排课原子性、冲突、容量与资源选择 |
 | Bookings | `/api/bookings/`、取消 | CONTRACT_READY；交付文档记录后端 API_READY | 已完成 | 验证 `student_id` 语义、次卡扣减和取消恢复 |
-| Attendance | `/api/attendances/` 及动作/统计 | CONTRACT_READY；交付文档记录后端 API_READY | 已完成 | 验证自动生成幂等、角色权限、统计和跨租户隔离 |
+| Attendance | `/api/attendances/` 及动作/统计 | CONTRACT_READY / API_READY | 已完成 | 验证学员签到、教练确认、状态冲突、统计和跨租户隔离 |
 | Student self-service | `/api/student/schedules/` 等 | DRAFT | 学员课程发现仅完成演示 | 冻结 Schema、筛选、资格和满员语义后再真实接入 |
 
 ## 4. 必须由后端确认的问题

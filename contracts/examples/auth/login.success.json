@@ -15,7 +15,8 @@
       "avatar": null,
       "company_id": null,
       "store_id": null,
-      "is_active": true
+      "is_active": true,
+      "account_status": "active"
     }
   }
 }

@@ -12,6 +12,7 @@
       '400': {$ref: '../schemas/common.yaml#/BadRequest'}
       '401': {$ref: '../schemas/common.yaml#/Unauthorized'}
       '403': {$ref: '../schemas/common.yaml#/Forbidden'}
+      '429': {$ref: '../schemas/common.yaml#/RateLimited'}
       '500': {$ref: '../schemas/common.yaml#/ServerError'}
 /api/auth/refresh/:
   post:
@@ -25,6 +26,7 @@
     responses:
       '200': {description: 轮换成功，旧 Refresh Token 立即失效, content: {application/json: {schema: {$ref: '../schemas/auth.yaml#/TokenRefreshSuccessResponse'}}}}
       '401': {$ref: '../schemas/common.yaml#/Unauthorized'}
+      '429': {$ref: '../schemas/common.yaml#/RateLimited'}
       '500': {$ref: '../schemas/common.yaml#/ServerError'}
 /api/auth/logout/:
   post:
@@ -37,6 +39,7 @@
     responses:
       '200': {description: Refresh Token 已撤销, content: {application/json: {schema: {$ref: '../schemas/common.yaml#/EmptySuccessResponse'}}}}
       '401': {$ref: '../schemas/common.yaml#/Unauthorized'}
+      '429': {$ref: '../schemas/common.yaml#/RateLimited'}
       '500': {$ref: '../schemas/common.yaml#/ServerError'}
 /api/auth/me/:
   get:
@@ -60,6 +63,7 @@
       '200': {description: 更新后的当前用户, content: {application/json: {schema: {$ref: '../schemas/auth.yaml#/UserSuccessResponse'}}}}
       '400': {$ref: '../schemas/common.yaml#/BadRequest'}
       '401': {$ref: '../schemas/common.yaml#/Unauthorized'}
+      '429': {$ref: '../schemas/common.yaml#/RateLimited'}
       '500': {$ref: '../schemas/common.yaml#/ServerError'}
 /api/auth/change-password/:
   post:
@@ -73,4 +77,5 @@
       '200': {description: 密码修改成功, content: {application/json: {schema: {$ref: '../schemas/common.yaml#/EmptySuccessResponse'}}}}
       '400': {$ref: '../schemas/common.yaml#/BadRequest'}
       '401': {$ref: '../schemas/common.yaml#/Unauthorized'}
+      '429': {$ref: '../schemas/common.yaml#/RateLimited'}
       '500': {$ref: '../schemas/common.yaml#/ServerError'}

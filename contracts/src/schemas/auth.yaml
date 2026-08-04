@@ -1,7 +1,7 @@
 User:
   type: object
   additionalProperties: false
-  required: [id, phone, name, role, avatar, company_id, store_id, is_active]
+  required: [id, phone, name, role, avatar, company_id, store_id, is_active, account_status]
   properties:
     id: {type: integer, format: int64, minimum: 1, readOnly: true}
     phone: {type: string, pattern: '^1[3-9][0-9]{9}$'}
@@ -11,6 +11,7 @@ User:
     company_id: {type: integer, format: int64, minimum: 1, nullable: true}
     store_id: {type: integer, format: int64, minimum: 1, nullable: true}
     is_active: {type: boolean}
+    account_status: {$ref: './onboarding.yaml#/AccountStatus'}
 LoginRequest:
   type: object
   additionalProperties: false
@@ -110,8 +111,13 @@ UserUpdateRequest:
 ResetPasswordRequest:
   type: object
   additionalProperties: false
-  required: [new_password]
-  properties: {new_password: {type: string, minLength: 8, writeOnly: true}}
+  required: [admin_password, new_password]
+  properties:
+    admin_password:
+      type: string
+      writeOnly: true
+      description: 当前管理员密码，用于执行敏感操作前重新认证
+    new_password: {type: string, minLength: 8, writeOnly: true}
 UserListData:
   type: object
   additionalProperties: false

@@ -6,6 +6,7 @@ from rest_framework.views import APIView
 from core.constants import UserRole
 from core.pagination import ContractPageNumberPagination
 from core.responses import success_response
+from core.throttles import BusinessMutationRateThrottle
 
 from .serializers import (
     AdminDashboardSerializer,
@@ -28,6 +29,7 @@ MANAGEMENT_ROLES = {
 
 class ManagementAPIView(APIView):
     permission_classes = [IsAuthenticated]
+    throttle_classes = [BusinessMutationRateThrottle]
 
     def initial(self, request, *args, **kwargs):
         super().initial(request, *args, **kwargs)

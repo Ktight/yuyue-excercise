@@ -6,10 +6,12 @@ defineEmits<{ select: [] }>();
 </script>
 <template>
   <button class="student-card" type="button" @click="$emit('select')">
-    <span class="avatar">{{ student.user.name.slice(0, 1) }}</span>
+    <span class="avatar">{{ (student.user?.name || '历史档案').slice(0, 1) }}</span>
     <span class="content"
-      ><strong>{{ student.user.name }}</strong
-      ><small>{{ student.user.phone }} · {{ MEMBERSHIP_LABELS[student.membershipType] }}</small
+      ><strong>{{ student.user?.name || '历史档案' }}</strong
+      ><small
+        >{{ student.user?.phone || '未绑定账号' }} ·
+        {{ MEMBERSHIP_LABELS[student.membershipType] }}</small
       ><small :class="{ warning: !student.membershipStatus.isValid }">{{
         student.membershipStatus.isValid
           ? `有效至 ${student.membershipExpiresOn}`

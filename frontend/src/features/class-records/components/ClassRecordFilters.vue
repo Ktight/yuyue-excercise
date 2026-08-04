@@ -52,8 +52,13 @@ onMounted(async () => {
         "
       >
         <option value="">全部学员</option>
-        <option v-for="item in students" :key="item.user.id" :value="item.user.id">
-          {{ item.user.name }} · {{ item.user.phone }}
+        <option
+          v-for="item in students"
+          :key="item.id"
+          :value="item.user?.id || ''"
+          :disabled="!item.user"
+        >
+          {{ item.user?.name || '历史档案' }} · {{ item.user?.phone || '未绑定账号' }}
         </option>
       </select>
     </label>

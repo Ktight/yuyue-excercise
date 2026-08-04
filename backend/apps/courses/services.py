@@ -5,6 +5,7 @@ from django.db.models import Q
 from django.utils import timezone
 
 from apps.accounts.models import User
+from apps.attendance.services import ensure_attendance_for_booking
 from apps.members.models import StudentProfile
 from apps.members.services import validate_member_card
 from core.constants import MemberCardType
@@ -154,6 +155,8 @@ def create_booking(schedule_id, student_id, company_id):
             )
         except IntegrityError as exc:
             raise ConflictError(message='该学员已预约这节课。') from exc
+
+        ensure_attendance_for_booking(booking)
 
         if profile.member_card_type == MemberCardType.COUNT:
             profile.member_card_balance -= 1

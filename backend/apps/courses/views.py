@@ -2,23 +2,28 @@ from django.db.models import Count, Exists, F, OuterRef, Q
 from django.utils import timezone
 from rest_framework import serializers, viewsets
 from rest_framework.decorators import action
-from rest_framework.exceptions import PermissionDenied
+from rest_framework.exceptions import MethodNotAllowed, PermissionDenied
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.status import HTTP_201_CREATED
 from rest_framework.views import APIView
 
+from apps.accounts.throttles import BookingActionRateThrottle
 from apps.members.models import StudentProfile
 from apps.members.services import validate_member_card
 from core.constants import CourseCategory, CourseDifficulty, ResourceStatus, UserRole
 from core.mixins import ContractResponseMixin
 from core.permissions import IsCompanyAdmin, IsStoreManager, IsTrainer
 from core.responses import success_response
+from core.throttles import BusinessMutationRateThrottle
 
 from .models import CourseBooking, CourseSchedule, CourseTemplate
 from .serializers import (
     BookingSerializer,
+    BookingListQuerySerializer,
     CourseScheduleCreateSerializer,
+    CourseScheduleQuerySerializer,
     CourseScheduleSerializer,
+    CourseTemplateCreateSerializer,
     CourseTemplateSerializer,
 )
 from .services import cancel_booking, create_booking, create_recurring_schedules
@@ -26,8 +31,14 @@ from .services import cancel_booking, create_booking, create_recurring_schedules
 
 class CourseTemplateViewSet(ContractResponseMixin, viewsets.ModelViewSet):
     http_method_names = ['get', 'post', 'patch', 'delete', 'head', 'options']
+    throttle_classes = [BusinessMutationRateThrottle]
     queryset = CourseTemplate.objects.all()
     serializer_class = CourseTemplateSerializer
+
+    def get_serializer_class(self):
+        if self.action == 'create':
+            return CourseTemplateCreateSerializer
+        return CourseTemplateSerializer
 
     def get_permissions(self):
         permission_classes = (
@@ -41,11 +52,22 @@ class CourseTemplateViewSet(ContractResponseMixin, viewsets.ModelViewSet):
         queryset = super().get_queryset()
         user = self.request.user
         requested_company = self.request.query_params.get('company_id')
+        if requested_company:
+            try:
+                requested_company = int(requested_company)
+            except (TypeError, ValueError):
+                raise serializers.ValidationError(
+                    {'company_id': ['必须为整数。']}
+                ) from None
+            if requested_company < 1:
+                raise serializers.ValidationError(
+                    {'company_id': ['必须大于或等于 1。']}
+                )
         if user.role == UserRole.SUPER_ADMIN:
             if requested_company:
                 queryset = queryset.filter(company_id=requested_company)
         else:
-            if requested_company and str(requested_company) != str(user.company_id):
+            if requested_company and requested_company != user.company_id:
                 raise PermissionDenied('不能筛选其他公司的课程模板。')
             queryset = queryset.filter(company_id=user.company_id)
 
@@ -81,11 +103,7 @@ class CourseTemplateViewSet(ContractResponseMixin, viewsets.ModelViewSet):
         return queryset
 
     def perform_create(self, serializer):
-        if self.request.user.company_id is None:
-            raise serializers.ValidationError(
-                {'company': ['当前操作者未关联公司。']}
-            )
-        serializer.save(company_id=self.request.user.company_id)
+        serializer.save()
 
     def perform_update(self, serializer):
         if serializer.instance.company.status != ResourceStatus.ACTIVE:
@@ -97,12 +115,8 @@ class CourseTemplateViewSet(ContractResponseMixin, viewsets.ModelViewSet):
 
 class CourseScheduleViewSet(ContractResponseMixin, viewsets.ModelViewSet):
     http_method_names = ['get', 'post', 'patch', 'delete', 'head', 'options']
-    queryset = CourseSchedule.objects.select_related(
-        'course_template',
-        'trainer',
-        'room',
-        'store',
-    ).all()
+    throttle_classes = [BusinessMutationRateThrottle]
+    queryset = CourseSchedule.objects.all()
 
     def get_serializer_class(self):
         if self.action == 'create':
@@ -118,15 +132,28 @@ class CourseScheduleViewSet(ContractResponseMixin, viewsets.ModelViewSet):
             )
         return [permission() for permission in permission_classes]
 
+    def get_throttles(self):
+        if self.action in {'book', 'cancel_booking'}:
+            return [BookingActionRateThrottle()]
+        return super().get_throttles()
+
     def get_queryset(self):
-        queryset = super().get_queryset().annotate(
+        queryset = super().get_queryset().select_related(
+            'course_template',
+            'trainer',
+            'room',
+            'store',
+        ).annotate(
             bookings_count=Count(
                 'bookings',
                 filter=Q(bookings__status='booked'),
             )
         )
         user = self.request.user
-        requested_company = self.request.query_params.get('company_id')
+        query = CourseScheduleQuerySerializer(data=self.request.query_params)
+        query.is_valid(raise_exception=True)
+        filters = query.validated_data
+        requested_company = filters.get('company_id')
         if user.role == UserRole.SUPER_ADMIN:
             if requested_company:
                 queryset = queryset.filter(company_id=requested_company)
@@ -174,41 +201,51 @@ class CourseScheduleViewSet(ContractResponseMixin, viewsets.ModelViewSet):
                 has_time_conflict=False,
             )
 
-        date_from = self.request.query_params.get('date_from')
-        date_to = self.request.query_params.get('date_to')
+        date_from = filters.get('date_from')
+        date_to = filters.get('date_to')
         if date_from:
             queryset = queryset.filter(course_date__gte=date_from)
         if date_to:
             queryset = queryset.filter(course_date__lte=date_to)
 
         direct_filters = {
-            'store_id': 'store_id',
-            'trainer_id': 'trainer_id',
-            'status': 'status',
+            'store_id': filters.get('store_id'),
+            'trainer_id': filters.get('trainer_id'),
+            'status': filters.get('status'),
         }
-        for parameter, field in direct_filters.items():
-            value = self.request.query_params.get(parameter)
-            if value:
+        for field, value in direct_filters.items():
+            if value is not None:
                 queryset = queryset.filter(**{field: value})
 
-        course_type = self.request.query_params.get('course_type')
+        course_type = filters.get('course_type')
         if course_type:
-            allowed = {value for value, _ in CourseCategory.CHOICES}
-            if course_type not in allowed:
-                raise serializers.ValidationError(
-                    {'course_type': ['无效的课程类型。']}
-                )
             queryset = queryset.filter(course_template__category=course_type)
-        return queryset
+        difficulty = filters.get('difficulty')
+        if difficulty:
+            queryset = queryset.filter(
+                course_template__difficulty=difficulty
+            )
+        search = filters.get('search', '')
+        if search:
+            queryset = queryset.filter(
+                Q(course_template__name__icontains=search)
+                | Q(trainer__name__icontains=search)
+            )
+        ordering = filters['ordering']
+        ordering_map = {
+            'course_date': ('course_date', 'start_time', 'id'),
+            '-course_date': ('-course_date', '-start_time', '-id'),
+            'start_time': ('start_time', 'course_date', 'id'),
+            '-start_time': ('-start_time', '-course_date', '-id'),
+            'created_at': ('created_at', 'id'),
+            '-created_at': ('-created_at', '-id'),
+        }
+        return queryset.order_by(*ordering_map[ordering])
 
     def create(self, request, *args, **kwargs):
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        company_id = request.user.company_id
-        if company_id is None:
-            raise serializers.ValidationError(
-                {'company': ['当前操作者未关联公司。']}
-            )
+        company_id = serializer.validated_data['course_template'].company_id
 
         if serializer.validated_data.get('schedule_mode') == 'recurring':
             base_data = dict(serializer.validated_data)
@@ -234,7 +271,9 @@ class CourseScheduleViewSet(ContractResponseMixin, viewsets.ModelViewSet):
         return success_response(data=output.data, status=HTTP_201_CREATED)
 
     def perform_create(self, serializer):
-        serializer.save(company_id=self.request.user.company_id)
+        serializer.save(
+            company_id=serializer.validated_data['course_template'].company_id
+        )
 
     @action(detail=True, methods=['post'], url_path='book')
     def book(self, request, pk=None):
@@ -257,21 +296,24 @@ def _booking_student_id(request):
     user = request.user
     if user.role == UserRole.STUDENT:
         requested_student = request.data.get('student_id')
-        if requested_student and str(requested_student) != str(user.id):
+        if requested_student is not None:
+            requested_student = serializers.IntegerField(
+                min_value=1
+            ).run_validation(requested_student)
+        if requested_student and requested_student != user.id:
             raise PermissionDenied('学员只能为自己预约。')
         return user.id
     if user.role in IsTrainer.allowed_roles:
-        student_id = request.data.get('student_id')
-        if not student_id:
-            raise serializers.ValidationError(
-                {'student_id': ['训练师代理预约必须指定学员。']}
-            )
-        return student_id
+        return serializers.IntegerField(
+            min_value=1,
+            error_messages={'required': '训练师代理预约必须指定学员。'},
+        ).run_validation(request.data.get('student_id'))
     raise PermissionDenied('当前用户无预约权限。')
 
 
 class BookingCreateView(APIView):
     permission_classes = [IsAuthenticated]
+    throttle_classes = [BookingActionRateThrottle]
 
     @staticmethod
     def create_response(request, schedule_id):
@@ -305,27 +347,73 @@ class BookingViewSet(ContractResponseMixin, viewsets.ModelViewSet):
         'student',
     )
 
+    def get_throttles(self):
+        if self.action in {'create', 'cancel', 'destroy'}:
+            return [BookingActionRateThrottle()]
+        return super().get_throttles()
+
     def get_queryset(self):
         queryset = super().get_queryset()
         user = self.request.user
         if user.role == UserRole.STUDENT:
-            return queryset.filter(student=user)
-        if user.role == UserRole.TRAINER:
-            return queryset.filter(
+            queryset = queryset.filter(student=user)
+        elif user.role == UserRole.TRAINER:
+            queryset = queryset.filter(
                 company_id=user.company_id,
                 schedule__trainer=user,
             )
-        if user.role in IsTrainer.allowed_roles:
-            return queryset.filter(company_id=user.company_id)
-        return queryset.none()
+        elif user.role in IsTrainer.allowed_roles:
+            queryset = queryset.filter(company_id=user.company_id)
+        else:
+            return queryset.none()
+
+        query = BookingListQuerySerializer(data=self.request.query_params)
+        query.is_valid(raise_exception=True)
+        filters = query.validated_data
+        if filters.get('schedule_id') is not None:
+            queryset = queryset.filter(
+                schedule_id=filters['schedule_id']
+            )
+        if filters.get('status'):
+            queryset = queryset.filter(status=filters['status'])
+        if filters.get('date_from'):
+            queryset = queryset.filter(
+                schedule__course_date__gte=filters['date_from']
+            )
+        if filters.get('date_to'):
+            queryset = queryset.filter(
+                schedule__course_date__lte=filters['date_to']
+            )
+        ordering_map = {
+            'schedule_date': (
+                'schedule__course_date',
+                'schedule__start_time',
+                'id',
+            ),
+            '-schedule_date': (
+                '-schedule__course_date',
+                '-schedule__start_time',
+                '-id',
+            ),
+            'created_at': ('created_at', 'id'),
+            '-created_at': ('-created_at', '-id'),
+        }
+        return queryset.order_by(*ordering_map[filters['ordering']])
 
     def create(self, request, *args, **kwargs):
-        schedule_id = request.data.get('schedule_id')
-        if not schedule_id:
-            raise serializers.ValidationError(
-                {'schedule_id': ['必须指定排课。']}
-            )
+        schedule_id = serializers.IntegerField(
+            min_value=1,
+            error_messages={'required': '必须指定排课。'},
+        ).run_validation(request.data.get('schedule_id'))
         return BookingCreateView.create_response(request, schedule_id)
+
+    def destroy(self, request, *args, **kwargs):
+        """Reject the router's implicit hard-delete route.
+
+        Bookings must go through a cancellation action so membership balances
+        and audit state are restored atomically.
+        """
+        raise MethodNotAllowed('DELETE')
 
     @action(detail=True, methods=['delete'], url_path='cancel')
     def cancel(self, request, pk=None):
@@ -334,6 +422,7 @@ class BookingViewSet(ContractResponseMixin, viewsets.ModelViewSet):
 
 class BookingCancelView(APIView):
     permission_classes = [IsAuthenticated]
+    throttle_classes = [BookingActionRateThrottle]
 
     @staticmethod
     def cancel_response(request, booking_id, schedule_id=None):
@@ -341,6 +430,13 @@ class BookingCancelView(APIView):
             raise serializers.ValidationError(
                 {'company': ['当前用户未关联公司。']}
             )
+        booking_id = serializers.IntegerField(
+            min_value=1
+        ).run_validation(booking_id)
+        if schedule_id is not None:
+            schedule_id = serializers.IntegerField(
+                min_value=1
+            ).run_validation(schedule_id)
         if request.user.role == UserRole.TRAINER:
             owns_booking = CourseBooking.objects.filter(
                 pk=booking_id,

@@ -17,6 +17,66 @@ class UserRole:
     )
 
 
+class AccountStatus:
+    PENDING_VERIFICATION = 'pending_verification'
+    PENDING_APPROVAL = 'pending_approval'
+    ACTIVE = 'active'
+    DISABLED = 'disabled'
+
+    CHOICES = (
+        (PENDING_VERIFICATION, '待验证'),
+        (PENDING_APPROVAL, '待审核'),
+        (ACTIVE, '启用'),
+        (DISABLED, '停用'),
+    )
+
+
+class ProfileClaimStatus:
+    UNCLAIMED = 'unclaimed'
+    CLAIMED = 'claimed'
+    CONFLICT = 'conflict'
+
+    CHOICES = (
+        (UNCLAIMED, '未认领'),
+        (CLAIMED, '已认领'),
+        (CONFLICT, '认领冲突'),
+    )
+
+
+class StoreMembershipStatus:
+    NOT_APPLIED = 'not_applied'
+    PENDING = 'pending'
+    APPROVED = 'approved'
+    REJECTED = 'rejected'
+    LEFT = 'left'
+
+    CHOICES = (
+        (NOT_APPLIED, '未申请'),
+        (PENDING, '待审核'),
+        (APPROVED, '已通过'),
+        (REJECTED, '已拒绝'),
+        (LEFT, '已离店'),
+    )
+
+
+class TrainerAssignmentStatus:
+    UNASSIGNED = 'unassigned'
+    ACTIVE = 'active'
+    ENDED = 'ended'
+
+    CHOICES = (
+        (UNASSIGNED, '待分配'),
+        (ACTIVE, '服务中'),
+        (ENDED, '已结束'),
+    )
+
+
+class VerificationPurpose:
+    STUDENT_REGISTRATION = 'student_registration'
+
+    CHOICES = ((STUDENT_REGISTRATION, '学员注册'),)
+
+
 class ResourceStatus:
     ACTIVE = 'active'
     INACTIVE = 'inactive'
@@ -92,12 +152,16 @@ class CourseDifficulty:
 
 
 class AttendanceStatus:
+    PENDING = 'pending'
+    CHECKED_IN = 'checked_in'
     PRESENT = 'present'
     LATE = 'late'
     ABSENT = 'absent'
     LEAVE = 'leave'
 
     CHOICES = (
+        (PENDING, '待签到'),
+        (CHECKED_IN, '待教练确认'),
         (PRESENT, '已到'),
         (LATE, '迟到'),
         (ABSENT, '缺席'),

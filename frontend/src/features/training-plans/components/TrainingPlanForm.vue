@@ -73,7 +73,7 @@ async function submit() {
       >
         <option :value="0" disabled>请选择学员</option>
         <option v-for="student in students" :key="student.id" :value="student.id">
-          {{ student.user.name }}
+          {{ student.user?.name || '历史档案' }}
         </option>
         <option v-if="initial" :value="initial.studentId">{{ initial.studentName }}</option>
       </select></label

@@ -9,51 +9,71 @@ from core.constants import UserRole
 from core.mixins import ContractResponseMixin
 from core.permissions import IsTrainer
 from core.responses import success_response
+from core.throttles import BusinessMutationRateThrottle
 
 from .models import Attendance
-from .serializers import AttendanceSerializer
+from .serializers import (
+    AttendanceConfirmationSerializer,
+    AttendanceListQuerySerializer,
+    AttendanceSerializer,
+    AttendanceStatsQuerySerializer,
+)
 from .services import (
-    auto_create_attendance_for_schedule,
-    batch_check_in,
-    check_in,
+    confirm_attendance,
     get_schedule_attendance_stats,
     get_student_attendance_stats,
-    mark_leave,
+    student_check_in,
 )
 
 
 class AttendanceViewSet(ContractResponseMixin, viewsets.ReadOnlyModelViewSet):
     serializer_class = AttendanceSerializer
     permission_classes = [IsAuthenticated]
+    throttle_classes = [BusinessMutationRateThrottle]
     queryset = Attendance.objects.select_related(
         'booking',
         'schedule',
         'schedule__course_template',
         'student',
         'checked_by',
+        'confirmed_by',
     )
 
     def get_queryset(self):
-        queryset = self._visible_attendances()
-        schedule_id = (
-            self.request.query_params.get('schedule_id')
-            or self.request.query_params.get('schedule')
+        query = AttendanceListQuerySerializer(
+            data=self.request.query_params
         )
+        query.is_valid(raise_exception=True)
+        filters = query.validated_data
+        queryset = self._visible_attendances(filters)
+        schedule_id = filters.get('schedule_id') or filters.get('schedule')
         if schedule_id:
             queryset = queryset.filter(schedule_id=schedule_id)
         return queryset.order_by('schedule__course_date', 'schedule__start_time', 'id')
 
-    def _visible_attendances(self):
-        queryset = super().get_queryset()
+    def _visible_attendances(self, filters=None):
+        queryset = super().get_queryset().filter(booking__status='booked')
         user = self.request.user
         if user.role == UserRole.SUPER_ADMIN:
-            requested_company = self.request.query_params.get('company_id')
+            filters = filters or {}
+            requested_company = filters.get('company_id')
             if requested_company:
                 queryset = queryset.filter(company_id=requested_company)
         else:
+            filters = filters or {}
+            requested_company = filters.get('company_id')
+            if (
+                requested_company is not None
+                and requested_company != user.company_id
+            ):
+                raise PermissionDenied('不能筛选其他公司的考勤记录。')
             queryset = queryset.filter(company_id=user.company_id)
         if user.role == UserRole.STUDENT:
             queryset = queryset.filter(student=user)
+        elif user.role == UserRole.TRAINER:
+            queryset = queryset.filter(schedule__trainer=user)
+        elif user.role == UserRole.STORE_MANAGER:
+            queryset = queryset.filter(schedule__store_id=user.store_id)
         return queryset
 
     @staticmethod
@@ -65,63 +85,35 @@ class AttendanceViewSet(ContractResponseMixin, viewsets.ReadOnlyModelViewSet):
     def check_in(self, request, pk=None):
         attendance = self.get_object()
         if request.user.role != UserRole.STUDENT:
-            self._require_trainer(request.user)
-        attendance = check_in(attendance.id, request.user)
+            raise PermissionDenied('只有学员本人可以发起签到。')
+        attendance = student_check_in(
+            attendance.id,
+            request.user,
+            company_id=attendance.company_id,
+        )
         return success_response(data=self.get_serializer(attendance).data)
 
-    @action(detail=False, methods=['post'], url_path='batch-check-in')
-    def batch_check_in(self, request):
-        self._require_trainer(request.user)
-        schedule_id = request.data.get('schedule_id')
-        if not schedule_id:
-            raise serializers.ValidationError(
-                {'schedule_id': ['必须指定排课。']}
-            )
-        student_ids = request.data.get('student_ids')
-        if (
-            not isinstance(student_ids, list)
-            or not student_ids
-            or any(type(student_id) is not int or student_id < 1 for student_id in student_ids)
-        ):
-            raise serializers.ValidationError(
-                {'student_ids': ['必须是非空的正整数数组。']}
-            )
-        self._get_schedule(schedule_id, request.user)
-        attendances = batch_check_in(schedule_id, student_ids, request.user)
-        return success_response(
-            data={
-                'updated_count': len(attendances),
-                'items': self.get_serializer(attendances, many=True).data,
-            }
-        )
-
-    @action(detail=True, methods=['post'], url_path='mark-leave')
-    def mark_leave(self, request, pk=None):
+    @action(detail=True, methods=['post'], url_path='confirm')
+    def confirm(self, request, pk=None):
         self._require_trainer(request.user)
         attendance = self.get_object()
-        attendance = mark_leave(attendance.id)
+        serializer = AttendanceConfirmationSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        attendance = confirm_attendance(
+            attendance.id,
+            request.user,
+            company_id=attendance.company_id,
+            final_status=serializer.validated_data['status'],
+            note=serializer.validated_data.get('note', ''),
+        )
         return success_response(data=self.get_serializer(attendance).data)
-
-    @action(detail=False, methods=['post'], url_path='auto-create')
-    def auto_create(self, request):
-        self._require_trainer(request.user)
-        schedule_id = request.data.get('schedule_id')
-        if not schedule_id:
-            raise serializers.ValidationError(
-                {'schedule_id': ['必须指定排课。']}
-            )
-        schedule = self._get_schedule(schedule_id, request.user)
-        created_count = auto_create_attendance_for_schedule(schedule)
-        return success_response(data={'created_count': created_count})
 
     @action(detail=False, methods=['get'], url_path='stats')
     def stats(self, request):
-        student_id = request.query_params.get('student_id')
-        schedule_id = request.query_params.get('schedule_id')
-        if not student_id and not schedule_id:
-            raise serializers.ValidationError(
-                {'non_field_errors': ['必须提供 student_id 或 schedule_id。']}
-            )
+        query = AttendanceStatsQuerySerializer(data=request.query_params)
+        query.is_valid(raise_exception=True)
+        student_id = query.validated_data.get('student_id')
+        schedule_id = query.validated_data.get('schedule_id')
 
         user = request.user
         if user.role == UserRole.STUDENT:
@@ -154,11 +146,15 @@ class AttendanceViewSet(ContractResponseMixin, viewsets.ReadOnlyModelViewSet):
         queryset = CourseSchedule.objects.all()
         if user.role != UserRole.SUPER_ADMIN:
             queryset = queryset.filter(company_id=user.company_id)
+        if user.role == UserRole.TRAINER:
+            queryset = queryset.filter(trainer=user)
+        elif user.role == UserRole.STORE_MANAGER:
+            queryset = queryset.filter(store_id=user.store_id)
         try:
             return queryset.get(pk=schedule_id)
-        except CourseSchedule.DoesNotExist:
+        except (CourseSchedule.DoesNotExist, ValueError, TypeError):
             raise serializers.ValidationError(
-                {'schedule_id': ['排课不存在或不在当前公司。']}
+                {'schedule_id': ['排课不存在或不在权限范围内。']}
             ) from None
 
     @staticmethod
@@ -166,9 +162,15 @@ class AttendanceViewSet(ContractResponseMixin, viewsets.ReadOnlyModelViewSet):
         queryset = User.objects.filter(role=UserRole.STUDENT)
         if user.role != UserRole.SUPER_ADMIN:
             queryset = queryset.filter(company_id=user.company_id)
+        if user.role == UserRole.TRAINER:
+            queryset = queryset.filter(
+                course_bookings__schedule__trainer=user,
+            ).distinct()
+        elif user.role == UserRole.STORE_MANAGER:
+            queryset = queryset.filter(store_id=user.store_id)
         try:
             return queryset.get(pk=student_id)
         except (User.DoesNotExist, ValueError, TypeError):
             raise serializers.ValidationError(
-                {'student_id': ['学员不存在或不在当前公司。']}
+                {'student_id': ['学员不存在或不在权限范围内。']}
             ) from None

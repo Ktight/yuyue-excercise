@@ -2,6 +2,7 @@ from rest_framework import serializers
 
 from apps.accounts.models import User
 from core.constants import FeedbackFeeling
+from core.serializers import RejectUnknownFieldsMixin
 
 from .models import StudentFeedback
 
@@ -63,7 +64,10 @@ class StudentFeedbackSerializer(serializers.ModelSerializer):
         return []
 
 
-class StudentFeedbackCreateSerializer(serializers.Serializer):
+class StudentFeedbackCreateSerializer(
+    RejectUnknownFieldsMixin,
+    serializers.Serializer,
+):
     class_record = serializers.IntegerField(min_value=1)
     feeling = serializers.ChoiceField(choices=FeedbackFeeling.CHOICES)
     improvement_note = serializers.CharField(
@@ -78,16 +82,3 @@ class StudentFeedbackCreateSerializer(serializers.Serializer):
         max_length=2000,
         default='',
     )
-
-    def validate(self, attrs):
-        attrs = super().validate(attrs)
-        unknown_fields = set(self.initial_data) - set(self.fields)
-        if unknown_fields:
-            raise serializers.ValidationError(
-                {
-                    'non_field_errors': [
-                        f'不支持字段：{sorted(unknown_fields)}'
-                    ]
-                }
-            )
-        return attrs

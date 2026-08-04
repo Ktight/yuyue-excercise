@@ -1,10 +1,17 @@
 """Canonical API exceptions and the global DRF exception handler."""
 
+import math
+import logging
+
+from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import IntegrityError
 from django.http import Http404
 from rest_framework import exceptions, status
 from rest_framework.response import Response
 from rest_framework.views import exception_handler as drf_exception_handler
+
+
+logger = logging.getLogger(__name__)
 
 
 class ContractAPIException(exceptions.APIException):
@@ -107,6 +114,56 @@ def contract_exception_handler(exc, context):
             request_id,
             status.HTTP_400_BAD_REQUEST,
         )
+    if isinstance(exc, DjangoValidationError):
+        errors = (
+            exc.message_dict
+            if hasattr(exc, 'message_dict')
+            else {'non_field_errors': exc.messages}
+        )
+        return _error_response(
+            'VALIDATION_ERROR',
+            '请求参数校验失败',
+            _normalize_errors(errors),
+            request_id,
+            status.HTTP_400_BAD_REQUEST,
+        )
+    if isinstance(exc, exceptions.ParseError):
+        return _error_response(
+            'VALIDATION_ERROR',
+            '请求格式错误',
+            {
+                'non_field_errors': [
+                    '请求体无法解析；上传文件时请使用 multipart/form-data。'
+                ]
+            },
+            request_id,
+            status.HTTP_400_BAD_REQUEST,
+        )
+    if isinstance(exc, exceptions.UnsupportedMediaType):
+        return _error_response(
+            'UNSUPPORTED_MEDIA_TYPE',
+            '不支持的请求内容类型',
+            {},
+            request_id,
+            status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
+        )
+    if isinstance(exc, exceptions.Throttled):
+        view_name = context.get('view').__class__.__name__ if context.get('view') else ''
+        error_code = (
+            'AUTH_VERIFICATION_RATE_LIMITED'
+            if view_name in {'VerificationCodeView', 'VerificationCodeVerifyView'}
+            else 'RATE_LIMITED'
+        )
+        response = _error_response(
+            error_code,
+            '请求过于频繁，请稍后重试',
+            {},
+            request_id,
+            status.HTTP_429_TOO_MANY_REQUESTS,
+        )
+        if exc.wait is not None:
+            response['Retry-After'] = str(math.ceil(exc.wait))
+        return response
     if isinstance(exc, (exceptions.NotAuthenticated, exceptions.AuthenticationFailed)):
         return _error_response(
             'UNAUTHORIZED',
@@ -149,6 +206,11 @@ def contract_exception_handler(exc, context):
             request_id,
             response.status_code,
         )
+    logger.error(
+        'Unhandled API exception',
+        exc_info=(type(exc), exc, exc.__traceback__),
+        extra={'request_id': request_id},
+    )
     return _error_response(
         'INTERNAL_ERROR',
         '服务器内部错误',

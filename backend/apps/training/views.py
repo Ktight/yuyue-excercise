@@ -5,12 +5,13 @@ from types import SimpleNamespace
 
 from django.core.files.storage import Storage
 from django.db.models import Q
-from PIL import UnidentifiedImageError
+from PIL import Image, UnidentifiedImageError
 from rest_framework import serializers, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import NotFound, PermissionDenied
 from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.permissions import BasePermission, SAFE_METHODS
+from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
 from core.constants import UserRole
@@ -18,11 +19,14 @@ from core.exceptions import ConflictError
 from core.mixins import ContractResponseMixin
 from core.permissions import IsCompanyAdmin, IsTrainer
 from core.responses import success_response
-from utils.media_validation import (
-    validate_image_content,
-    validate_video_signature,
+from core.throttles import BusinessMutationRateThrottle
+from utils.media_validation import validate_image_content, validate_video_signature
+from utils.storage import (
+    generate_thumbnail,
+    get_media_storage,
+    get_public_media_url,
+    get_upload_path,
 )
-from utils.storage import generate_thumbnail, get_media_storage, get_upload_path
 
 from .models import (
     ClassMedia,
@@ -69,6 +73,15 @@ class ClassRecordPermission(BasePermission):
         return trainer_id == request.user.id
 
 
+class ClassMediaUploadPermission(BasePermission):
+    """Only trainers may upload assets that can be attached to class records."""
+
+    message = '只有训练师可以上传课时媒体。'
+
+    def has_permission(self, request, view):
+        return getattr(request.user, 'role', None) == UserRole.TRAINER
+
+
 class ClassTemplatePermission(BasePermission):
     """Trainers can read templates; company administrators manage them."""
 
@@ -98,14 +111,7 @@ class ClassRecordViewSet(ContractResponseMixin, viewsets.ModelViewSet):
     http_method_names = ['get', 'post', 'patch', 'head', 'options']
     serializer_class = ClassRecordSerializer
     permission_classes = [ClassRecordPermission]
-    queryset = ClassRecord.objects.select_related(
-        'attendance',
-        'schedule',
-        'student',
-        'trainer',
-        'store',
-        'plan',
-    ).prefetch_related('media')
+    queryset = ClassRecord.objects.all()
 
     def get_serializer_class(self):
         if self.action == 'create':
@@ -113,8 +119,16 @@ class ClassRecordViewSet(ContractResponseMixin, viewsets.ModelViewSet):
         return ClassRecordSerializer
 
     def get_queryset(self):
+        optimized_queryset = super().get_queryset().select_related(
+            'attendance',
+            'schedule',
+            'student',
+            'trainer',
+            'store',
+            'plan',
+        ).prefetch_related('media')
         queryset = _tenant_queryset(
-            super().get_queryset(),
+            optimized_queryset,
             self.request.user,
             self.request.query_params.get('company_id'),
         )
@@ -254,6 +268,7 @@ class ClassMediaViewSet(ContractResponseMixin, viewsets.ModelViewSet):
 
 class ClassTemplateViewSet(ContractResponseMixin, viewsets.ModelViewSet):
     http_method_names = ['get', 'post', 'patch', 'delete', 'head', 'options']
+    throttle_classes = [BusinessMutationRateThrottle]
     serializer_class = ClassTemplateSerializer
     permission_classes = [ClassTemplatePermission]
     queryset = ClassTemplate.objects.select_related(
@@ -310,6 +325,7 @@ class TrainingPlanViewSet(ContractResponseMixin, viewsets.ModelViewSet):
         'head',
         'options',
     ]
+    throttle_classes = [BusinessMutationRateThrottle]
     serializer_class = TrainingPlanSerializer
     permission_classes = [TrainingPlanPermission]
     queryset = TrainingPlan.objects.select_related(
@@ -338,12 +354,18 @@ class TrainingPlanViewSet(ContractResponseMixin, viewsets.ModelViewSet):
             or self.request.query_params.get('student')
         )
         if student_id:
+            student_id = serializers.IntegerField(
+                min_value=1
+            ).run_validation(student_id)
             queryset = queryset.filter(student_id=student_id)
         trainer_id = (
             self.request.query_params.get('trainer_id')
             or self.request.query_params.get('trainer')
         )
         if trainer_id:
+            trainer_id = serializers.IntegerField(
+                min_value=1
+            ).run_validation(trainer_id)
             queryset = queryset.filter(trainer_id=trainer_id)
         status_value = self.request.query_params.get('status')
         if status_value:
@@ -431,7 +453,9 @@ class BatchClassRecordView(APIView):
 
 
 class FileUploadView(APIView):
-    permission_classes = [IsTrainer]
+    permission_classes = [ClassMediaUploadPermission]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = 'class_media_upload'
     parser_classes = [MultiPartParser, FormParser]
     max_file_size = 10 * 1024 * 1024
     allowed_media_types = {'image', 'video'}
@@ -466,7 +490,6 @@ class FileUploadView(APIView):
             raise serializers.ValidationError(
                 {'file': ['文件扩展名与媒体类型不匹配或不受支持。']}
             )
-
         try:
             if media_type == 'image':
                 validate_image_content(uploaded_file, extension)
@@ -492,19 +515,23 @@ class FileUploadView(APIView):
         saved_name = storage.save(upload_path, uploaded_file)
 
         try:
+            file_url = get_public_media_url(storage.url(saved_name))
             thumbnail_url = self._thumbnail_url(
-                request,
                 storage,
                 saved_name,
                 media_type,
             )
-        except (OSError, UnidentifiedImageError, ValueError):
+        except (
+            Image.DecompressionBombError,
+            OSError,
+            UnidentifiedImageError,
+            ValueError,
+        ):
             storage.delete(saved_name)
             raise serializers.ValidationError(
                 {'file': ['无法读取图片文件。']}
             ) from None
 
-        file_url = request.build_absolute_uri(storage.url(saved_name))
         try:
             UploadedMediaAsset.objects.create(
                 company_id=company_id,
@@ -526,7 +553,7 @@ class FileUploadView(APIView):
         )
 
     @staticmethod
-    def _thumbnail_url(request, storage: Storage, saved_name, media_type):
+    def _thumbnail_url(storage: Storage, saved_name, media_type):
         if media_type != 'image':
             return ''
         try:
@@ -534,4 +561,4 @@ class FileUploadView(APIView):
         except NotImplementedError:
             return ''
         relative_url = generate_thumbnail(image_path)
-        return request.build_absolute_uri(relative_url)
+        return get_public_media_url(relative_url)

@@ -1,5 +1,20 @@
 # Contract Changelog
 
+## CONTRACT-20260804-16
+
+- Released contract version `2.0.0` as an intentional breaking correction of registration and attendance workflow claims.
+- Reduced public registration to verified phone, password, display name and consent version; removed profile claiming, store applications, invitations and trainer-assignment steps from the published API.
+- Added explicit attendance states `pending -> checked_in -> present/late` and scoped trainer confirmation; `absent/leave` require a confirmation reason.
+- Removed staff-impersonated check-in, batch check-in, mark-leave and attendance-generation endpoints.
+- Kept class records trainer-authored as draft/completed resources and student feedback restricted to one immutable response for an owned completed record.
+
+## CONTRACT-20260728-15
+
+- Released contract version `1.10.1` as a backward-compatible security hardening patch.
+- Documented stable `429 RATE_LIMITED` responses for refresh, logout, password changes, administrator password resets, bookings and booking cancellations.
+- Capped standard and training-plan linked-record page numbers at 1000 to prevent unbounded deep pagination.
+- Preserved all existing success payloads, business error codes and frontend field shapes.
+
 ## CONTRACT-20260724-13
 
 - Released contract version `1.9.1` as a backward-compatible correctness and readiness patch.
@@ -72,8 +87,8 @@
 ## CONTRACT-20260722-07
 
 - Released contract version `1.4.0` for Phase 7 attendance and statistics.
-- Replaced attendance draft placeholders with implemented attendance records, check-in, batch check-in, leave, auto-create and statistics shapes.
-- Froze automatic absent-record creation for active bookings, present/late classification at schedule start time, and trainer-or-higher operational permissions.
+- This historical 1.4.0 workflow was superseded by the corrected 2.0.0 student-check-in and trainer-confirmation contract.
+- Its staff-operated attendance mutations are no longer published or implemented.
 - Froze student self check-in and own-statistics access while retaining company tenant isolation for all records and actions.
 - Froze student attendance rate, late/leave counts and consecutive attendance, plus course booking/arrival counts and attendance rate.
 - Excluded cancelled bookings and their stale attendance records from course booking and arrival statistics.
@@ -141,3 +156,10 @@
 ## CONTRACT-20260721-01
 
 - 建立 7 组已确认枚举的唯一事实来源和 Phase 2 初版草案。
+## CONTRACT-20260728-12
+
+- Released contract version `1.10.0` for the read-only student self-service surface used by the current frontend adapter.
+- Froze self-scoped home, profile archive, completed class-record list/detail and training-plan list/detail responses.
+- Removed draft-only duplicate student booking and body-assessment history routes; existing booking APIs remain the source of truth.
+- Redacted internal trainer notes and sensitive profile/assessment fields, and explicitly returns unknown body-fat percentage as null rather than inferring health data.
+- Promoted student self-service to `CONTRACT_READY / API_READY` after role, own-object, cross-student, draft-record and response-shape tests passed.

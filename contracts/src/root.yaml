@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: 瑜悦练 API
-  version: 1.9.1
+  version: 2.0.0
   description: Project API contract. CONTRACT_READY/API_READY modules may be integrated; DRAFT modules are design and Mock only. See status.json.
 servers:
   - url: http://localhost:8000
@@ -22,7 +22,7 @@ components:
     PageParameter:
       name: page
       in: query
-      schema: {type: integer, minimum: 1, default: 1}
+      schema: {type: integer, minimum: 1, maximum: 1000, default: 1}
     PageSizeParameter:
       name: page_size
       in: query
@@ -41,4 +41,5 @@ components:
     Forbidden: {$ref: './schemas/common.yaml#/Forbidden'}
     NotFound: {$ref: './schemas/common.yaml#/NotFound'}
     Conflict: {$ref: './schemas/common.yaml#/Conflict'}
+    RateLimited: {$ref: './schemas/common.yaml#/RateLimited'}
     ServerError: {$ref: './schemas/common.yaml#/ServerError'}

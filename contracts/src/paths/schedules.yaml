@@ -14,8 +14,11 @@
       - {name: store_id, in: query, schema: {type: integer, minimum: 1}}
       - {name: trainer_id, in: query, schema: {type: integer, minimum: 1}}
       - {name: course_type, in: query, schema: {type: string, enum: [private, small_group, group]}}
+      - {name: difficulty, in: query, schema: {type: string, enum: [beginner, intermediate, advanced]}}
+      - {name: search, in: query, description: Matches course-template name or trainer name., schema: {type: string, maxLength: 100}}
       - {name: status, in: query, schema: {type: string, enum: [published, cancelled, completed]}}
       - {name: company_id, in: query, description: Super admin only; other roles receive 403 for another tenant., schema: {type: integer, minimum: 1}}
+      - {name: ordering, in: query, schema: {type: string, enum: [course_date, -course_date, start_time, -start_time, created_at, -created_at], default: course_date}}
     responses:
       '200': {description: Schedule list, content: {application/json: {schema: {$ref: '../schemas/scheduling.yaml#/ScheduleListSuccessResponse'}}}}
       '400': {$ref: '../schemas/common.yaml#/BadRequest'}
@@ -37,6 +40,7 @@
       '401': {$ref: '../schemas/common.yaml#/Unauthorized'}
       '403': {$ref: '../schemas/common.yaml#/Forbidden'}
       '409': {$ref: '../schemas/common.yaml#/Conflict'}
+      '429': {$ref: '../schemas/common.yaml#/RateLimited'}
 
 /api/schedules/{schedule_id}/:
   parameters:
@@ -69,6 +73,7 @@
       '403': {$ref: '../schemas/common.yaml#/Forbidden'}
       '404': {$ref: '../schemas/common.yaml#/NotFound'}
       '409': {$ref: '../schemas/common.yaml#/Conflict'}
+      '429': {$ref: '../schemas/common.yaml#/RateLimited'}
   delete:
     operationId: deleteSchedule
     tags: [schedules]
@@ -100,7 +105,9 @@
       '401': {$ref: '../schemas/common.yaml#/Unauthorized'}
       '403': {$ref: '../schemas/common.yaml#/Forbidden'}
       '404': {$ref: '../schemas/common.yaml#/NotFound'}
+      '429': {$ref: '../schemas/common.yaml#/RateLimited'}
       '409': {$ref: '../schemas/common.yaml#/Conflict'}
+      '429': {$ref: '../schemas/common.yaml#/RateLimited'}
 
 /api/schedules/{schedule_id}/bookings/{booking_id}/:
   parameters:
@@ -120,3 +127,4 @@
       '403': {$ref: '../schemas/common.yaml#/Forbidden'}
       '404': {$ref: '../schemas/common.yaml#/NotFound'}
       '409': {$ref: '../schemas/common.yaml#/Conflict'}
+      '429': {$ref: '../schemas/common.yaml#/RateLimited'}

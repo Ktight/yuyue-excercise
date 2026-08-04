@@ -10,12 +10,16 @@ from core.constants import MemberCardType, UserRole
 from core.mixins import ContractResponseMixin
 from core.permissions import IsCompanyAdmin, IsStoreManager, IsTrainer
 from core.responses import success_response
+from core.throttles import BusinessMutationRateThrottle
 
 from .models import BodyAssessment, StudentProfile
 from .serializers import (
+    BodyAssessmentListQuerySerializer,
     BodyAssessmentSerializer,
+    BodyAssessmentTrendQuerySerializer,
     MembershipSerializer,
     MembershipUpdateSerializer,
+    StudentListQuerySerializer,
     StudentProfileCreateSerializer,
     StudentProfileSerializer,
 )
@@ -39,6 +43,7 @@ def visible_students_for(user):
 
 class StudentProfileViewSet(ContractResponseMixin, viewsets.ModelViewSet):
     http_method_names = ['get', 'post', 'patch', 'head', 'options']
+    throttle_classes = [BusinessMutationRateThrottle]
     queryset = StudentProfile.objects.all()
     permission_classes = [IsTrainer]
 
@@ -55,26 +60,38 @@ class StudentProfileViewSet(ContractResponseMixin, viewsets.ModelViewSet):
         return StudentProfileSerializer
 
     def get_queryset(self):
-        queryset = visible_students_for(self.request.user)
+        queryset = visible_students_for(self.request.user).select_related(
+            'user',
+            'home_store',
+            'home_store__company',
+            'primary_trainer',
+            'company',
+        ).prefetch_related('assessments')
+        query = StudentListQuerySerializer(data=self.request.query_params)
+        query.is_valid(raise_exception=True)
+        filters = query.validated_data
         search = self.request.query_params.get('search', '').strip()
         if search:
             queryset = queryset.filter(
                 Q(user__name__icontains=search)
                 | Q(user__phone__icontains=search)
+                | Q(display_name__icontains=search)
+                | Q(phone_normalized__icontains=search)
             )
 
         today = timezone.localdate()
-        account_status = self.request.query_params.get('status')
-        if account_status in {'active', 'inactive'}:
-            queryset = queryset.filter(user__is_active=account_status == 'active')
-        elif account_status:
-            raise serializers.ValidationError(
-                {'status': ['只允许 active 或 inactive。']}
-            )
+        account_status = filters.get('status')
+        if account_status:
+            if account_status == 'active':
+                queryset = queryset.filter(user__is_active=True)
+            else:
+                queryset = queryset.filter(
+                    Q(user__is_active=False) | Q(user__isnull=True)
+                )
 
         card_status = (
-            self.request.query_params.get('membership_status')
-            or self.request.query_params.get('member_card_status')
+            filters.get('membership_status')
+            or filters.get('member_card_status')
         )
         if card_status == 'expired':
             queryset = queryset.filter(member_card_expire__lt=today)
@@ -92,43 +109,23 @@ class StudentProfileViewSet(ContractResponseMixin, viewsets.ModelViewSet):
                 member_card_type__in=[MemberCardType.COUNT, MemberCardType.STORED],
                 member_card_balance__lte=0,
             )
-        elif card_status:
-            raise serializers.ValidationError(
-                {'membership_status': ['只允许 valid、expired 或 insufficient。']}
-            )
 
-        store_id = self.request.query_params.get('store_id')
-        if store_id:
+        store_id = filters.get('store_id')
+        if store_id is not None:
             queryset = queryset.filter(home_store_id=store_id)
-        trainer_id = self.request.query_params.get('trainer_id')
-        if trainer_id:
+        trainer_id = filters.get('trainer_id')
+        if trainer_id is not None:
             queryset = queryset.filter(primary_trainer_id=trainer_id)
 
-        expiring_days = self.request.query_params.get('expiring_days')
+        expiring_days = filters.get('expiring_days')
         if expiring_days is not None:
-            try:
-                days = int(expiring_days)
-            except ValueError:
-                raise serializers.ValidationError(
-                    {'expiring_days': ['必须为非负整数。']}
-                ) from None
-            if days < 0:
-                raise serializers.ValidationError(
-                    {'expiring_days': ['必须为非负整数。']}
-                )
             queryset = queryset.filter(
                 member_card_expire__gte=today,
-                member_card_expire__lte=today + timedelta(days=days),
+                member_card_expire__lte=(
+                    today + timedelta(days=expiring_days)
+                ),
             )
-        ordering = self.request.query_params.get('ordering', 'user__name')
-        if ordering not in {
-            'user__name', '-user__name',
-            'member_card_expire', '-member_card_expire',
-            'created_at', '-created_at',
-        }:
-            raise serializers.ValidationError(
-                {'ordering': ['不支持的排序字段。']}
-            )
+        ordering = filters['ordering']
         return queryset.order_by(ordering).distinct()
 
     @action(detail=True, methods=['get', 'patch'])
@@ -173,17 +170,15 @@ class StudentProfileViewSet(ContractResponseMixin, viewsets.ModelViewSet):
     @action(detail=True, methods=['get'], url_path='body-assessment-trend')
     def body_assessment_trend(self, request, *args, **kwargs):
         profile = self.get_object()
-        metric = request.query_params.get('metric', 'weight')
-        allowed_metrics = {
-            'height', 'weight', 'flexibility_score', 'core_strength_score'
-        }
-        if metric not in allowed_metrics:
-            raise serializers.ValidationError(
-                {'metric': ['不支持的趋势指标。']}
-            )
+        query = BodyAssessmentTrendQuerySerializer(
+            data=request.query_params
+        )
+        query.is_valid(raise_exception=True)
+        filters = query.validated_data
+        metric = filters['metric']
         assessments = profile.assessments.order_by('assess_date', 'id')
-        date_from = request.query_params.get('date_from')
-        date_to = request.query_params.get('date_to')
+        date_from = filters.get('date_from')
+        date_to = filters.get('date_to')
         if date_from:
             assessments = assessments.filter(assess_date__gte=date_from)
         if date_to:
@@ -213,6 +208,7 @@ class StudentProfileViewSet(ContractResponseMixin, viewsets.ModelViewSet):
 
 class BodyAssessmentViewSet(ContractResponseMixin, viewsets.ModelViewSet):
     http_method_names = ['get', 'post', 'patch', 'delete', 'head', 'options']
+    throttle_classes = [BusinessMutationRateThrottle]
     serializer_class = BodyAssessmentSerializer
     permission_classes = [IsTrainer]
 
@@ -227,7 +223,7 @@ class BodyAssessmentViewSet(ContractResponseMixin, viewsets.ModelViewSet):
             return visible_students_for(self.request.user).get(
                 pk=student_id
             )
-        except StudentProfile.DoesNotExist:
+        except (StudentProfile.DoesNotExist, ValueError, TypeError):
             raise NotFound('学员不存在或不在可访问范围内。') from None
 
     def get_queryset(self):
@@ -238,17 +234,18 @@ class BodyAssessmentViewSet(ContractResponseMixin, viewsets.ModelViewSet):
         queryset = BodyAssessment.objects.filter(
             student__in=visible_students_for(self.request.user)
         ).select_related('student', 'student__user')
+        query = BodyAssessmentListQuerySerializer(
+            data=self.request.query_params
+        )
+        query.is_valid(raise_exception=True)
+        filters = query.validated_data
         student_id = (
             self.kwargs.get('student_pk')
-            or self.request.query_params.get('student_id')
+            or filters.get('student_id')
         )
         if student_id:
             queryset = queryset.filter(student_id=student_id)
-        ordering = self.request.query_params.get('ordering', '-assess_date')
-        if ordering not in {'assess_date', '-assess_date'}:
-            raise serializers.ValidationError(
-                {'ordering': ['只允许 assess_date 或 -assess_date。']}
-            )
+        ordering = filters['ordering']
         return queryset.order_by(ordering, '-id')
 
     def perform_create(self, serializer):

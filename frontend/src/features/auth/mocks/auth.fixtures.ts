@@ -13,6 +13,7 @@ export const MOCK_USER_ADMIN: UserDto = {
   company_id: null,
   store_id: null,
   is_active: true,
+  account_status: 'active',
 };
 
 export const MOCK_USER_TRAINER: UserDto = {
@@ -24,6 +25,7 @@ export const MOCK_USER_TRAINER: UserDto = {
   company_id: 1,
   store_id: 1,
   is_active: true,
+  account_status: 'active',
 };
 
 export const MOCK_USER_COMPANY_ADMIN: UserDto = {
@@ -35,6 +37,7 @@ export const MOCK_USER_COMPANY_ADMIN: UserDto = {
   company_id: 1,
   store_id: null,
   is_active: true,
+  account_status: 'active',
 };
 
 export const MOCK_USER_STORE_MANAGER: UserDto = {
@@ -46,6 +49,7 @@ export const MOCK_USER_STORE_MANAGER: UserDto = {
   company_id: 1,
   store_id: 1,
   is_active: true,
+  account_status: 'active',
 };
 
 export const MOCK_USER_STUDENT: UserDto = {
@@ -57,6 +61,7 @@ export const MOCK_USER_STUDENT: UserDto = {
   company_id: 1,
   store_id: 1,
   is_active: true,
+  account_status: 'active',
 };
 
 export const MOCK_ACCESS_TOKEN = 'mock-access-token';

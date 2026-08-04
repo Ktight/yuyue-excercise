@@ -3,9 +3,9 @@
     operationId: uploadClassMediaFile
     tags: [class-media]
     x-status: API_READY
-    x-roles: [super_admin, company_admin, store_manager, trainer]
+    x-roles: [trainer]
     x-tenant-scope: company
-    description: Saves an image or video up to 10MB. Images receive a JPEG thumbnail bounded to 300x300 pixels.
+    description: Trainers upload their own image or video up to 10MB, then attach the returned URL to one of their draft class records. Images receive a JPEG thumbnail bounded to 300x300 pixels.
     requestBody:
       required: true
       content:
@@ -22,6 +22,7 @@
       '400': {$ref: '../schemas/common.yaml#/BadRequest'}
       '401': {$ref: '../schemas/common.yaml#/Unauthorized'}
       '403': {$ref: '../schemas/common.yaml#/Forbidden'}
+      '429': {$ref: '../schemas/common.yaml#/RateLimited'}
 
 /api/class-records/{record_id}/media/:
   parameters:

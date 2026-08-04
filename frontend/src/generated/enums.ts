@@ -92,6 +92,8 @@ export const MEMBERSHIP_STATUS_LABELS: Readonly<Record<MembershipStatus, string>
 };
 
 export const ATTENDANCE_STATUS = {
+  PENDING: 'pending',
+  CHECKED_IN: 'checked_in',
   PRESENT: 'present',
   LATE: 'late',
   ABSENT: 'absent',
@@ -99,6 +101,8 @@ export const ATTENDANCE_STATUS = {
 } as const;
 export type AttendanceStatus = (typeof ATTENDANCE_STATUS)[keyof typeof ATTENDANCE_STATUS];
 export const ATTENDANCE_STATUS_LABELS: Readonly<Record<AttendanceStatus, string>> = {
+  pending: '待签到',
+  checked_in: '待教练确认',
   present: '已到',
   late: '迟到',
   absent: '缺席',

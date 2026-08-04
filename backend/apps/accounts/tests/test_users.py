@@ -4,6 +4,7 @@ from datetime import date
 
 from django.test import override_settings
 from rest_framework.test import APITestCase
+from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken
 from rest_framework_simplejwt.tokens import RefreshToken
 
 from core.constants import UserRole
@@ -80,6 +81,12 @@ class UserManagementAPITests(APITestCase):
         self.assertEqual(set(response.data['data']), {'items', 'page', 'page_size', 'total'})
         self.assertEqual(response.data['data']['total'], 1)
         self.assertEqual(response.data['data']['items'][0]['id'], self.same_company.id)
+
+    def test_list_rejects_excessive_page_number(self):
+        self.authenticate(self.company_admin)
+        response = self.client.get('/api/users/?page=1001')
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.data['errors']['page'], ['不得大于 1000。'])
 
     def test_non_admin_roles_are_forbidden(self):
         for index, role in enumerate(
@@ -242,23 +249,64 @@ class UserManagementAPITests(APITestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.data['data']['total'], User.objects.count())
 
+    def test_super_admin_cannot_assign_store_from_another_tenant(self):
+        super_admin = self.make_user('13900000009', UserRole.SUPER_ADMIN)
+        self.authenticate(super_admin)
+        response = self.client.patch(
+            f'/api/users/{self.same_company.id}/',
+            {
+                'role': UserRole.STORE_MANAGER,
+                'store_id': self.other_store.id,
+            },
+            format='json',
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertIn('store_id', response.data['errors'])
+        self.same_company.refresh_from_db()
+        self.assertEqual(self.same_company.company_id, self.company.id)
+        self.assertIsNone(self.same_company.store_id)
+
     def test_company_admin_can_reset_managed_users_password(self):
+        RefreshToken.for_user(self.same_company)
         self.authenticate(self.company_admin)
         response = self.client.post(
             f'/api/users/{self.same_company.id}/reset-password/',
-            {'new_password': 'ResetPass456!'},
+            {
+                'admin_password': 'StrongPass123!',
+                'new_password': 'ResetPass456!',
+            },
             format='json',
         )
         self.assertEqual(response.status_code, 200)
         self.same_company.refresh_from_db()
         self.assertTrue(self.same_company.check_password('ResetPass456!'))
+        self.assertTrue(
+            BlacklistedToken.objects.filter(token__user=self.same_company).exists()
+        )
 
     def test_reset_password_hides_cross_tenant_user(self):
         self.authenticate(self.company_admin)
         response = self.client.post(
             f'/api/users/{self.other_company.id}/reset-password/',
-            {'new_password': 'ResetPass456!'},
+            {
+                'admin_password': 'StrongPass123!',
+                'new_password': 'ResetPass456!',
+            },
             format='json',
         )
         self.assertEqual(response.status_code, 404)
         self.assertEqual(response.data['code'], 'USER_NOT_FOUND')
+
+    def test_reset_password_requires_admin_reauthentication(self):
+        self.authenticate(self.company_admin)
+        response = self.client.post(
+            f'/api/users/{self.same_company.id}/reset-password/',
+            {
+                'admin_password': 'wrong-password',
+                'new_password': 'ResetPass456!',
+            },
+            format='json',
+        )
+        self.assertEqual(response.status_code, 400)
+        self.same_company.refresh_from_db()
+        self.assertTrue(self.same_company.check_password('StrongPass123!'))

@@ -48,6 +48,13 @@ class IsTrainer(BasePermission):
         return getattr(request.user, 'role', None) in self.allowed_roles
 
 
+class IsStudent(BasePermission):
+    """Allow access only to the authenticated student role."""
+
+    def has_permission(self, request, view):
+        return getattr(request.user, 'role', None) == UserRole.STUDENT
+
+
 class IsOwnerOrRead(BasePermission):
     """Allow reads to everyone and writes to owners or administrators."""
 

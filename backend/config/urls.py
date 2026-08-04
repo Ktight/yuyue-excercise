@@ -16,6 +16,7 @@ urlpatterns = [
     path('api/', include('apps.training.urls')),
     path('api/', include('apps.feedback.urls')),
     path('api/', include('apps.analytics.urls')),
+    path('api/student/', include('apps.student_self_service.urls')),
     path('api/', include('config.api_urls')),
 ]
 

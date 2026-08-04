@@ -18,7 +18,7 @@ from apps.members.models import StudentProfile
 from ..models import ClassRecord, TrainingPlan
 
 
-TEST_MEDIA_ROOT = Path(settings.BASE_DIR) / '.phase8_test_media'
+TEST_MEDIA_ROOT = Path(settings.BASE_DIR).parent / '.tmp' / 'phase8_test_media'
 
 
 class PhaseEightAPITests(APITestCase):
@@ -418,6 +418,11 @@ class PhaseEightAPITests(APITestCase):
             detail.data['data']['linked_records']['page_size'],
             1,
         )
+        excessive_page = self.client.get(
+            f'/api/training-plans/{plan_id}/',
+            {'linked_records_page': 1001},
+        )
+        self.assertEqual(excessive_page.status_code, 400)
 
         self.client.force_authenticate(self.manager)
         self.assertEqual(
@@ -444,7 +449,21 @@ class PhaseEightAPITests(APITestCase):
             1,
         )
 
-    @override_settings(MEDIA_ROOT=TEST_MEDIA_ROOT)
+    @override_settings(
+        MEDIA_ROOT=TEST_MEDIA_ROOT,
+        ALLOWED_HOSTS=['testserver', 'api.example.com'],
+        MEDIA_PUBLIC_BASE_URL='https://media.example.com',
+        STORAGES={
+            'default': {
+                'BACKEND': 'django.core.files.storage.FileSystemStorage',
+            },
+            'staticfiles': {
+                'BACKEND': (
+                    'django.contrib.staticfiles.storage.StaticFilesStorage'
+                ),
+            },
+        },
+    )
     def test_image_upload_thumbnail_limit_and_role(self):
         image = Image.new('RGB', (640, 480), 'blue')
         payload = BytesIO()
@@ -463,10 +482,30 @@ class PhaseEightAPITests(APITestCase):
             format='multipart',
         )
         self.assertEqual(response.status_code, 201)
+        self.assertTrue(
+            response.data['data']['file_url'].startswith(
+                f'{settings.MEDIA_PUBLIC_BASE_URL}/media/'
+            )
+        )
         thumbnail_url = response.data['data']['thumbnail_url']
         thumbnail_path = TEST_MEDIA_ROOT / thumbnail_url.split('/media/', 1)[1]
         with Image.open(thumbnail_path) as thumbnail:
             self.assertEqual(thumbnail.size, (300, 225))
+
+        with self.settings(MEDIA_MAX_IMAGE_PIXELS=10):
+            decompression_bomb = self.client.post(
+                '/api/upload/',
+                {
+                    'file': SimpleUploadedFile(
+                        'too-many-pixels.png',
+                        payload.getvalue(),
+                        content_type='image/png',
+                    ),
+                    'media_type': 'image',
+                },
+                format='multipart',
+            )
+        self.assertEqual(decompression_bomb.status_code, 400)
 
         oversized = SimpleUploadedFile(
             'large.mp4',

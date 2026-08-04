@@ -1,8 +1,9 @@
 {
-  "contract_version": "1.9.1",
+  "contract_version": "2.0.0",
   "modules": {
     "system": {"contract": "DRAFT", "api": "IN_PROGRESS"},
     "auth": {"contract": "CONTRACT_READY", "api": "API_READY"},
+    "student_registration": {"contract": "CONTRACT_READY", "api": "API_READY"},
     "users": {"contract": "CONTRACT_READY", "api": "API_READY"},
     "companies": {"contract": "CONTRACT_READY", "api": "API_READY"},
     "stores": {"contract": "CONTRACT_READY", "api": "API_READY"},
@@ -21,6 +22,6 @@
     "reports": {"contract": "CONTRACT_READY", "api": "API_READY"},
     "dashboards": {"contract": "CONTRACT_READY", "api": "API_READY"},
     "reminders": {"contract": "CONTRACT_READY", "api": "API_READY"},
-    "student_self_service": {"contract": "DRAFT", "api": "NOT_STARTED"}
+    "student_self_service": {"contract": "CONTRACT_READY", "api": "API_READY"}
   }
 }

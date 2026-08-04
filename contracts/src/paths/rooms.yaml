@@ -26,6 +26,7 @@
       '400': {$ref: '../schemas/common.yaml#/BadRequest'}
       '401': {$ref: '../schemas/common.yaml#/Unauthorized'}
       '403': {$ref: '../schemas/common.yaml#/Forbidden'}
+      '429': {$ref: '../schemas/common.yaml#/RateLimited'}
 /api/rooms/{room_id}/:
   parameters:
     - name: room_id
@@ -58,6 +59,7 @@
       '401': {$ref: '../schemas/common.yaml#/Unauthorized'}
       '403': {$ref: '../schemas/common.yaml#/Forbidden'}
       '404': {$ref: '../schemas/common.yaml#/NotFound'}
+      '429': {$ref: '../schemas/common.yaml#/RateLimited'}
   delete:
     operationId: deleteRoom
     tags: [rooms]
@@ -69,3 +71,4 @@
       '401': {$ref: '../schemas/common.yaml#/Unauthorized'}
       '403': {$ref: '../schemas/common.yaml#/Forbidden'}
       '404': {$ref: '../schemas/common.yaml#/NotFound'}
+      '429': {$ref: '../schemas/common.yaml#/RateLimited'}

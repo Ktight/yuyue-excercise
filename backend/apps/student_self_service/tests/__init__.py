@@ -1,0 +1,1 @@
+"""Student self-service tests."""

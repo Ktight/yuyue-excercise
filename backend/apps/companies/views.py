@@ -4,6 +4,7 @@ from rest_framework.exceptions import PermissionDenied
 from core.constants import UserRole
 from core.mixins import ContractResponseMixin, NoContentDestroyMixin
 from core.permissions import IsCompanyAdmin, IsStoreManager, IsSuperAdmin
+from core.throttles import BusinessMutationRateThrottle
 
 from .models import Company, Room, Store
 from .serializers import CompanySerializer, RoomSerializer, StoreSerializer
@@ -14,6 +15,8 @@ class CompanyViewSet(
     ContractResponseMixin,
     viewsets.ModelViewSet,
 ):
+    http_method_names = ['get', 'post', 'patch', 'delete', 'head', 'options']
+    throttle_classes = [BusinessMutationRateThrottle]
     queryset = Company.objects.all()
     serializer_class = CompanySerializer
 
@@ -37,6 +40,8 @@ class StoreViewSet(
     ContractResponseMixin,
     viewsets.ModelViewSet,
 ):
+    http_method_names = ['get', 'post', 'patch', 'delete', 'head', 'options']
+    throttle_classes = [BusinessMutationRateThrottle]
     queryset = Store.objects.select_related('company').prefetch_related('rooms')
     serializer_class = StoreSerializer
 
@@ -86,6 +91,8 @@ class RoomViewSet(
     ContractResponseMixin,
     viewsets.ModelViewSet,
 ):
+    http_method_names = ['get', 'post', 'patch', 'delete', 'head', 'options']
+    throttle_classes = [BusinessMutationRateThrottle]
     queryset = Room.objects.select_related('store', 'store__company')
     serializer_class = RoomSerializer
     permission_classes = [IsStoreManager]

@@ -38,6 +38,8 @@
     "exhausted": "已耗尽"
   },
   "AttendanceStatus": {
+    "pending": "待签到",
+    "checked_in": "待教练确认",
     "present": "已到",
     "late": "迟到",
     "absent": "缺席",
