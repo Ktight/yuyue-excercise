@@ -232,4 +232,5 @@ python -m pytest core/tests/test_infrastructure.py -q
 ---
 
 **文档版本**：2026-08-06  
-**下次更新触发条件**：批次 A PR 合并 / 批次 B 环境验收完成 / 联合 UAT 签字
+**执行更新**：2026-08-06 批次 A 已提交 `9c0955f` 并推送；PR [#15](https://github.com/Ktight/yuyue-excercise/pull/15) 远程 CI 全绿（backend-and-contracts + frontend）。本地门禁 125 passed / 3 skipped；契约 69/106/265 通过；UAT 种子 `BACKEND_HANDOFF_DATA_VERIFIED`。  
+**下次更新触发条件**：远程 CI 全绿 / 批次 B 环境验收完成 / 联合 UAT 签字
