@@ -87,11 +87,12 @@ class ContractTokenRefreshSerializer(
     def validate(self, attrs):
         try:
             refresh = RefreshToken(attrs['refresh_token'])
-            if not User.objects.filter(
+            user = User.objects.filter(
                 pk=refresh.get('user_id'),
                 is_active=True,
                 account_status=AccountStatus.ACTIVE,
-            ).exists():
+            ).first()
+            if user is None or refresh.get('session_version', 0) != user.session_version:
                 raise RefreshTokenInvalid()
             access_token = refresh.access_token
             if api_settings.ROTATE_REFRESH_TOKENS:

@@ -7,7 +7,10 @@ from django.utils import timezone
 from apps.accounts.models import User
 from apps.attendance.services import ensure_attendance_for_booking
 from apps.members.models import StudentProfile
-from apps.members.services import validate_member_card
+from apps.members.services import (
+    apply_membership_balance_change,
+    validate_member_card,
+)
 from core.constants import MemberCardType
 from core.exceptions import ConflictError, ContractAPIException, ResourceNotFound
 
@@ -159,8 +162,15 @@ def create_booking(schedule_id, student_id, company_id):
         ensure_attendance_for_booking(booking)
 
         if profile.member_card_type == MemberCardType.COUNT:
-            profile.member_card_balance -= 1
-            profile.save(update_fields=['member_card_balance', 'updated_at'])
+            apply_membership_balance_change(
+                profile,
+                delta=-1,
+                kind='booking_debit',
+                idempotency_key=f'booking:{booking.id}:debit',
+                source_type='course_booking',
+                source_id=booking.id,
+                actor=student,
+            )
 
     return booking
 
@@ -192,7 +202,14 @@ def cancel_booking(booking_id, company_id, student_id=None, schedule_id=None):
         booking.status = 'cancelled'
         booking.save(update_fields=['status', 'updated_at'])
         if profile.member_card_type == MemberCardType.COUNT:
-            profile.member_card_balance += 1
-            profile.save(update_fields=['member_card_balance', 'updated_at'])
+            apply_membership_balance_change(
+                profile,
+                delta=1,
+                kind='booking_refund',
+                idempotency_key=f'booking:{booking.id}:refund',
+                source_type='course_booking',
+                source_id=booking.id,
+                actor=booking.student if student_id is not None else None,
+            )
 
     return booking

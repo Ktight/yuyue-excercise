@@ -174,6 +174,50 @@ def test_class_record_links_training_plan(
     assert record.session_number == 1
 
 
+def test_class_record_list_filters_by_schedule_and_status(
+    api_client,
+    trainer_user,
+    student_user,
+    test_company,
+    test_store,
+    class_context,
+):
+    api_client.force_authenticate(trainer_user)
+    created = api_client.post(
+        '/api/class-records/',
+        _record_payload(class_context['attendance'].id),
+        format='json',
+    )
+    assert created.status_code == 201
+
+    ClassRecord.objects.create(
+        company=test_company,
+        student=student_user,
+        trainer=trainer_user,
+        store=test_store,
+        class_date=timezone.localdate() - timedelta(days=1),
+        theme='Completed unrelated record',
+        pose_sequence={},
+        status='completed',
+    )
+
+    response = api_client.get(
+        '/api/class-records/',
+        {
+            'schedule_id': class_context['schedule'].id,
+            'status': 'draft',
+        },
+    )
+
+    assert response.status_code == 200
+    assert response.data['data']['total'] == 1
+    assert response.data['data']['items'][0]['id'] == created.data['data']['id']
+    assert api_client.get(
+        '/api/class-records/',
+        {'status': 'invalid'},
+    ).status_code == 400
+
+
 def test_batch_create_class_records_for_checked_in_students(
     api_client,
     trainer_user,

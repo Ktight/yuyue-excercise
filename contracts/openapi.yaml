@@ -1031,6 +1031,18 @@ paths:
         schema:
           type: integer
           minimum: 1
+      - name: schedule_id
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+      - name: status
+        in: query
+        schema:
+          type: string
+          enum:
+          - draft
+          - completed
       - name: date_from
         in: query
         schema:
@@ -3252,6 +3264,54 @@ paths:
           $ref: '#/components/responses/Conflict'
         '500':
           $ref: '#/components/responses/ServerError'
+  /api/readiness/:
+    get:
+      operationId: getReadiness
+      tags:
+      - system
+      x-status: API_READY
+      x-roles:
+      - public
+      x-tenant-scope: none
+      description: Public readiness check for database, cache and migration state. It never exposes connection details.
+      security: []
+      responses:
+        '200':
+          description: All required dependencies are ready.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DependencyProbeSuccessResponse'
+        '503':
+          description: One or more required dependencies are not ready.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/startup/:
+    get:
+      operationId: getStartup
+      tags:
+      - system
+      x-status: API_READY
+      x-roles:
+      - public
+      x-tenant-scope: none
+      description: Startup check that blocks initialization until database, cache and migrations are ready.
+      security: []
+      responses:
+        '200':
+          description: Startup dependencies are ready.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DependencyProbeSuccessResponse'
+        '503':
+          description: Startup dependencies are not ready.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
   /api/version/:
     get:
       operationId: getVersion
@@ -4378,6 +4438,7 @@ components:
       - EXPORT_IN_PROGRESS
       - SHARE_LINK_EXPIRED
       - SHARE_LINK_REVOKED
+      - SERVICE_NOT_READY
     EmptySuccessResponse:
       type: object
       additionalProperties: false
@@ -4420,6 +4481,58 @@ components:
           type: string
         data:
           $ref: '#/components/schemas/Health'
+    DependencyChecks:
+      type: object
+      additionalProperties: false
+      required:
+      - database
+      - cache
+      - migrations
+      properties:
+        database:
+          type: string
+          enum:
+          - ready
+          - not_ready
+        cache:
+          type: string
+          enum:
+          - ready
+          - not_ready
+        migrations:
+          type: string
+          enum:
+          - ready
+          - not_ready
+    DependencyProbe:
+      type: object
+      additionalProperties: false
+      required:
+      - status
+      - checks
+      properties:
+        status:
+          type: string
+          enum:
+          - ready
+        checks:
+          $ref: '#/components/schemas/DependencyChecks'
+    DependencyProbeSuccessResponse:
+      type: object
+      additionalProperties: false
+      required:
+      - code
+      - message
+      - data
+      properties:
+        code:
+          type: string
+          enum:
+          - OK
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/DependencyProbe'
     DraftResource:
       type: object
       description: DRAFT 模块的资源结构由对应领域 Schema 细化；冻结前禁止真实联调。

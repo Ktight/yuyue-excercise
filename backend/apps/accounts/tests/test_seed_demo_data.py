@@ -1,6 +1,7 @@
 from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.test import TestCase, override_settings
+from rest_framework.test import APIClient
 
 from apps.accounts.models import User
 from apps.attendance.models import Attendance
@@ -24,6 +25,10 @@ class DemoDataCommandTests(TestCase):
 
         self.assertGreaterEqual(Company.objects.count(), 2)
         self.assertGreaterEqual(Store.objects.count(), 2)
+        company_a = Company.objects.get(name='瑜悦演示公司')
+        company_b = Company.objects.get(name='Demo Company B')
+        self.assertEqual(Store.objects.filter(company=company_a).count(), 2)
+        self.assertEqual(Store.objects.filter(company=company_b).count(), 1)
         self.assertEqual(
             set(User.objects.values_list('role', flat=True)),
             {
@@ -33,6 +38,40 @@ class DemoDataCommandTests(TestCase):
                 UserRole.TRAINER,
                 UserRole.STUDENT,
             },
+        )
+
+        role_accounts = {
+            UserRole.SUPER_ADMIN: '13910000000',
+            UserRole.COMPANY_ADMIN: '13910000001',
+            UserRole.STORE_MANAGER: '13910000002',
+            UserRole.TRAINER: '13910000003',
+            UserRole.STUDENT: '13910000004',
+        }
+        for role, phone in role_accounts.items():
+            client = APIClient()
+            response = client.post(
+                '/api/auth/login/',
+                {'phone': phone, 'password': 'DemoPass123!'},
+                format='json',
+            )
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(response.data['data']['user']['role'], role)
+
+        company_admin_client = APIClient()
+        company_admin_client.force_authenticate(
+            User.objects.get(phone='13910000001')
+        )
+        stores_response = company_admin_client.get('/api/stores/')
+        self.assertEqual(stores_response.status_code, 200)
+        visible_store_ids = {
+            item['id'] for item in stores_response.data['data']['items']
+        }
+        self.assertEqual(
+            visible_store_ids,
+            set(
+                Store.objects.filter(company=company_a)
+                .values_list('id', flat=True)
+            ),
         )
         profiles = StudentProfile.objects.select_related('user').all()
         membership_statuses = {

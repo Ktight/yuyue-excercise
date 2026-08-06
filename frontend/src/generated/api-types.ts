@@ -1057,6 +1057,40 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/readiness/': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description Public readiness check for database, cache and migration state. It never exposes connection details. */
+    get: operations['getReadiness'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/startup/': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description Startup check that blocks initialization until database, cache and migrations are ready. */
+    get: operations['getStartup'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/version/': {
     parameters: {
       query?: never;
@@ -1463,7 +1497,8 @@ export interface components {
       | 'REPORT_NOT_READY'
       | 'EXPORT_IN_PROGRESS'
       | 'SHARE_LINK_EXPIRED'
-      | 'SHARE_LINK_REVOKED';
+      | 'SHARE_LINK_REVOKED'
+      | 'SERVICE_NOT_READY';
     EmptySuccessResponse: {
       /** @enum {string} */
       code: 'OK';
@@ -1479,6 +1514,25 @@ export interface components {
       code: 'OK';
       message: string;
       data: components['schemas']['Health'];
+    };
+    DependencyChecks: {
+      /** @enum {string} */
+      database: 'ready' | 'not_ready';
+      /** @enum {string} */
+      cache: 'ready' | 'not_ready';
+      /** @enum {string} */
+      migrations: 'ready' | 'not_ready';
+    };
+    DependencyProbe: {
+      /** @enum {string} */
+      status: 'ready';
+      checks: components['schemas']['DependencyChecks'];
+    };
+    DependencyProbeSuccessResponse: {
+      /** @enum {string} */
+      code: 'OK';
+      message: string;
+      data: components['schemas']['DependencyProbe'];
     };
     /** @description DRAFT 模块的资源结构由对应领域 Schema 细化；冻结前禁止真实联调。 */
     DraftResource: {
@@ -4081,6 +4135,8 @@ export interface operations {
         page_size?: components['parameters']['PageSizeParameter'];
         student_id?: number;
         trainer_id?: number;
+        schedule_id?: number;
+        status?: 'draft' | 'completed';
         date_from?: string;
         date_to?: string;
         /** @description Comma-separated inclusive start and end dates. */
@@ -5865,6 +5921,64 @@ export interface operations {
       404: components['responses']['NotFound'];
       409: components['responses']['Conflict'];
       500: components['responses']['ServerError'];
+    };
+  };
+  getReadiness: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description All required dependencies are ready. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['DependencyProbeSuccessResponse'];
+        };
+      };
+      /** @description One or more required dependencies are not ready. */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  getStartup: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Startup dependencies are ready. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['DependencyProbeSuccessResponse'];
+        };
+      };
+      /** @description Startup dependencies are not ready. */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
     };
   };
   getVersion: {

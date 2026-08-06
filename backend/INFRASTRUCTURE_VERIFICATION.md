@@ -18,8 +18,27 @@
 ## 本机 D 盘服务验证
 
 ```powershell
-$env:YUYUE_POSTGRES_PASSWORD='本机 postgres 密码'
+$env:YUYUE_POSTGRES_PASSWORD='<本机 postgres 密码>'
+$env:TEMP='D:\yuyue\.tmp'
+$env:TMP='D:\yuyue\.tmp'
 & 'D:\yuyue\backend\scripts\verify_local_infrastructure.ps1'
 ```
 
 脚本默认检查 `D:\postgresSQL\bin` 和 `D:\Redis for Windows`，并且不仅检查端口，还会执行 PostgreSQL SQL 查询和 Redis `PING/INFO`。
+
+## 本机完整基础设施门禁（批次 B）
+
+在 PostgreSQL 18 与 Redis 已启动的前提下，可一键跑迁移、2 项集成测试（PG/Redis + 并发扣次）、备份与隔离恢复：
+
+```powershell
+$env:YUYUE_POSTGRES_PASSWORD='<本机 postgres 密码>'
+$env:TEMP='D:\yuyue\.tmp'
+$env:TMP='D:\yuyue\.tmp'
+& 'D:\yuyue\backend\scripts\run_local_infra_gate.ps1'
+```
+
+说明：
+
+- 本地 Redis 5.x 会自动使用 `REDIS_PROTOCOL=2`；CI/Redis 8 仍用 RESP3。
+- MinIO 对象存储测试需 `D:\yuyue\.tools\minio\minio.exe` 可用；暂不可用时加 `-SkipObjectStorage`。
+- 备份输出目录：`D:\yuyue\backups\postgresql`。

@@ -1,6 +1,7 @@
 """Pluggable SMS delivery boundary with a production HTTP gateway adapter."""
 
 import json
+import time
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
@@ -30,6 +31,12 @@ class HTTPJSONSMSBackend:
         self.sender = getattr(settings, 'SMS_HTTP_SENDER', '').strip()
         self.template_id = getattr(settings, 'SMS_HTTP_TEMPLATE_ID', '').strip()
         self.timeout = float(getattr(settings, 'SMS_HTTP_TIMEOUT_SECONDS', 5))
+        self.max_attempts = int(
+            getattr(settings, 'SMS_HTTP_MAX_ATTEMPTS', 3)
+        )
+        self.retry_backoff = float(
+            getattr(settings, 'SMS_HTTP_RETRY_BACKOFF_SECONDS', 0.2)
+        )
         self.allow_insecure = bool(
             getattr(settings, 'SMS_HTTP_ALLOW_INSECURE', False)
         )
@@ -57,6 +64,14 @@ class HTTPJSONSMSBackend:
             raise ImproperlyConfigured(
                 'DJANGO_SMS_HTTP_TIMEOUT_SECONDS must be between 0 and 30.'
             )
+        if not 1 <= self.max_attempts <= 5:
+            raise ImproperlyConfigured(
+                'DJANGO_SMS_HTTP_MAX_ATTEMPTS must be between 1 and 5.'
+            )
+        if not 0 <= self.retry_backoff <= 5:
+            raise ImproperlyConfigured(
+                'DJANGO_SMS_HTTP_RETRY_BACKOFF_SECONDS must be between 0 and 5.'
+            )
 
     def send_verification_code(self, *, phone, code, purpose, expires_in):
         body = json.dumps(
@@ -82,11 +97,26 @@ class HTTPJSONSMSBackend:
                 'User-Agent': 'yuyuelian-sms-adapter/1.0',
             },
         )
-        try:
-            with urlopen(request, timeout=self.timeout) as response:
-                status_code = response.getcode()
-                response.read(64 * 1024)
-        except (HTTPError, URLError, OSError, TimeoutError) as exc:
-            raise RuntimeError('SMS gateway request failed.') from exc
-        if not 200 <= status_code < 300:
-            raise RuntimeError('SMS gateway returned a non-success status.')
+        last_error = None
+        for attempt in range(1, self.max_attempts + 1):
+            try:
+                with urlopen(request, timeout=self.timeout) as response:
+                    status_code = response.getcode()
+                    response.read(64 * 1024)
+                if not 200 <= status_code < 300:
+                    raise RuntimeError(
+                        'SMS gateway returned a non-success status.'
+                    )
+                return
+            except HTTPError as exc:
+                last_error = exc
+                retryable = exc.code in {408, 425, 429} or exc.code >= 500
+            except (URLError, OSError, TimeoutError) as exc:
+                last_error = exc
+                retryable = True
+
+            if not retryable or attempt == self.max_attempts:
+                break
+            time.sleep(self.retry_backoff * attempt)
+
+        raise RuntimeError('SMS gateway request failed.') from last_error

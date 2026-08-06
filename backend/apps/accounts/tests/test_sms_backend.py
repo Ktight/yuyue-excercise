@@ -1,6 +1,8 @@
 import json
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from unittest.mock import MagicMock, patch
+from urllib.error import HTTPError, URLError
 
 import pytest
 from django.core.exceptions import ImproperlyConfigured
@@ -72,3 +74,64 @@ def test_http_sms_adapter_sends_real_json_request():
 def test_http_sms_adapter_rejects_plain_http_by_default():
     with pytest.raises(ImproperlyConfigured, match='HTTPS'):
         HTTPJSONSMSBackend()
+
+
+def _sms_settings(**overrides):
+    values = {
+        'SMS_HTTP_ENDPOINT_URL': 'https://sms.example.test/messages',
+        'SMS_HTTP_API_TOKEN': 'token',
+        'SMS_HTTP_TEMPLATE_ID': 'registration-code',
+        'SMS_HTTP_MAX_ATTEMPTS': 3,
+        'SMS_HTTP_RETRY_BACKOFF_SECONDS': 0,
+    }
+    values.update(overrides)
+    return override_settings(**values)
+
+
+def _send(backend):
+    backend.send_verification_code(
+        phone='13860000001',
+        code='123456',
+        purpose='student_registration',
+        expires_in=300,
+    )
+
+
+def test_http_sms_adapter_retries_transient_gateway_failure():
+    response = MagicMock()
+    response.__enter__.return_value.getcode.return_value = 202
+    response.__enter__.return_value.read.return_value = b'{"accepted":true}'
+    with _sms_settings(), patch(
+        'apps.accounts.sms_backends.urlopen',
+        side_effect=[URLError('temporary'), response],
+    ) as mocked_urlopen:
+        _send(HTTPJSONSMSBackend())
+
+    assert mocked_urlopen.call_count == 2
+
+
+def test_http_sms_adapter_does_not_retry_non_retryable_4xx():
+    error = HTTPError(
+        'https://sms.example.test/messages',
+        400,
+        'bad request',
+        None,
+        None,
+    )
+    with _sms_settings(), patch(
+        'apps.accounts.sms_backends.urlopen',
+        side_effect=error,
+    ) as mocked_urlopen, pytest.raises(RuntimeError):
+        _send(HTTPJSONSMSBackend())
+
+    assert mocked_urlopen.call_count == 1
+
+
+def test_http_sms_adapter_stops_after_configured_attempts():
+    with _sms_settings(SMS_HTTP_MAX_ATTEMPTS=2), patch(
+        'apps.accounts.sms_backends.urlopen',
+        side_effect=URLError('unavailable'),
+    ) as mocked_urlopen, pytest.raises(RuntimeError):
+        _send(HTTPJSONSMSBackend())
+
+    assert mocked_urlopen.call_count == 2

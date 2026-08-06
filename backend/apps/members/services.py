@@ -1,6 +1,50 @@
 from django.utils import timezone
 
 from core.constants import MemberCardType, MembershipStatus
+from core.exceptions import ConflictError
+
+from .models import MembershipTransaction
+
+
+def apply_membership_balance_change(
+    profile,
+    *,
+    delta,
+    kind,
+    idempotency_key,
+    source_type='',
+    source_id='',
+    actor=None,
+    metadata=None,
+):
+    """Apply one locked balance mutation and append an immutable ledger row."""
+    existing = MembershipTransaction.objects.filter(
+        idempotency_key=idempotency_key
+    ).first()
+    if existing is not None:
+        if existing.profile_id != profile.id or existing.delta != delta:
+            raise ConflictError(message='会员权益幂等键已用于其他交易。')
+        return existing
+
+    balance_before = profile.member_card_balance
+    balance_after = balance_before + delta
+    if balance_after < 0:
+        raise ConflictError(message='会员权益余额不足。')
+    profile.member_card_balance = balance_after
+    profile.save(update_fields=['member_card_balance', 'updated_at'])
+    return MembershipTransaction.objects.create(
+        company_id=profile.company_id,
+        profile=profile,
+        kind=kind,
+        delta=delta,
+        balance_before=balance_before,
+        balance_after=balance_after,
+        idempotency_key=idempotency_key,
+        source_type=source_type,
+        source_id=str(source_id),
+        actor=actor,
+        metadata=metadata or {},
+    )
 
 
 def validate_member_card(student_profile):

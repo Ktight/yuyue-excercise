@@ -6,7 +6,7 @@ from django.utils import timezone
 from apps.accounts.models import User
 from apps.companies.models import Room
 from apps.courses.models import CourseBooking, CourseSchedule, CourseTemplate
-from apps.members.models import StudentProfile
+from apps.members.models import MembershipTransaction, StudentProfile
 from core.constants import MemberCardType, UserRole
 
 
@@ -124,8 +124,15 @@ def test_expired_membership_blocks_booking(
     schedule,
 ):
     profile = student_user.student_profile
+    profile.member_card_start = timezone.localdate() - timedelta(days=31)
     profile.member_card_expire = timezone.localdate() - timedelta(days=1)
-    profile.save(update_fields=['member_card_expire', 'updated_at'])
+    profile.save(
+        update_fields=[
+            'member_card_start',
+            'member_card_expire',
+            'updated_at',
+        ]
+    )
 
     response = _book(api_client, student_user, schedule)
 
@@ -217,6 +224,38 @@ def test_booking_detail_cannot_be_hard_deleted(
     assert CourseBooking.objects.filter(pk=booking.id).exists()
     student_user.student_profile.refresh_from_db()
     assert student_user.student_profile.member_card_balance == 9
+    transaction = MembershipTransaction.objects.get(
+        profile=student_user.student_profile,
+        kind='booking_debit',
+    )
+    assert (transaction.balance_before, transaction.delta, transaction.balance_after) == (
+        10,
+        -1,
+        9,
+    )
+
+
+def test_booking_cancel_restores_balance_with_audit_transaction(
+    api_client,
+    student_user,
+    schedule,
+):
+    assert _book(api_client, student_user, schedule).status_code == 201
+    booking = CourseBooking.objects.get(schedule=schedule, student=student_user)
+
+    response = api_client.delete(f'/api/bookings/{booking.id}/cancel/')
+
+    assert response.status_code == 200
+    student_user.student_profile.refresh_from_db()
+    assert student_user.student_profile.member_card_balance == 10
+    assert list(
+        MembershipTransaction.objects.filter(
+            profile=student_user.student_profile
+        ).values_list('kind', 'delta', 'balance_after')
+    ) == [
+        ('booking_debit', -1, 9),
+        ('booking_refund', 1, 10),
+    ]
 
 
 def test_overlapping_booking_is_blocked(

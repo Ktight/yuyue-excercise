@@ -1,4 +1,5 @@
 from django.db import models
+from django.db.models import F, Q
 
 from core.constants import ResourceStatus
 
@@ -22,6 +23,12 @@ class Company(models.Model):
     class Meta:
         db_table = 'companies'
         ordering = ['-created_at']
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(contract_end__gte=F('contract_start')),
+                name='company_contract_date_order',
+            ),
+        ]
 
     def __str__(self):
         return self.name
@@ -71,6 +78,14 @@ class Room(models.Model):
         ),
         default=ResourceStatus.ACTIVE,
     )
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(capacity__gt=0),
+                name='room_capacity_positive',
+            ),
+        ]
 
     def __str__(self):
         return self.name

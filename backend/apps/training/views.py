@@ -145,6 +145,20 @@ class ClassRecordViewSet(ContractResponseMixin, viewsets.ModelViewSet):
         if trainer_id:
             queryset = queryset.filter(trainer_id=trainer_id)
 
+        schedule_id = self.request.query_params.get('schedule_id')
+        if schedule_id:
+            schedule_id = serializers.IntegerField(min_value=1).run_validation(
+                schedule_id
+            )
+            queryset = queryset.filter(schedule_id=schedule_id)
+
+        status_value = self.request.query_params.get('status')
+        if status_value:
+            status_value = serializers.ChoiceField(
+                choices=ClassRecord.STATUS_CHOICES
+            ).run_validation(status_value)
+            queryset = queryset.filter(status=status_value)
+
         date_from = self.request.query_params.get('date_from')
         date_to = self.request.query_params.get('date_to')
         date_range = self.request.query_params.get('date_range')

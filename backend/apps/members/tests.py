@@ -8,7 +8,7 @@ from apps.accounts.models import User
 from apps.companies.models import Company, Store
 from core.constants import UserRole
 
-from .models import BodyAssessment, StudentProfile
+from .models import BodyAssessment, MembershipTransaction, StudentProfile
 
 
 @override_settings(ALLOWED_HOSTS=['testserver'])
@@ -138,10 +138,17 @@ class MemberTenantAPITests(APITestCase):
         self.client.force_authenticate(self.manager_a)
         updated = self.client.patch(
             f'/api/students/{profile.id}/membership/',
-            {'active': False},
+            {'active': False, 'remaining_count': 7},
             format='json',
         )
         self.assertEqual(updated.status_code, 200)
+        profile.refresh_from_db()
+        self.assertEqual(profile.member_card_balance, 7)
+        ledger = MembershipTransaction.objects.get(profile=profile)
+        self.assertEqual(
+            (ledger.kind, ledger.balance_before, ledger.delta, ledger.balance_after),
+            ('manual_adjustment', 3, 4, 7),
+        )
         eligibility = self.client.get(f'/api/students/{profile.id}/eligibility/')
         self.assertEqual(
             eligibility.data['data']['reason_code'], 'MEMBERSHIP_SUSPENDED'
