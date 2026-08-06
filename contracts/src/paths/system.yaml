@@ -28,6 +28,54 @@
         $ref: ../schemas/common.yaml#/Conflict
       '500':
         $ref: ../schemas/common.yaml#/ServerError
+/api/readiness/:
+  get:
+    operationId: getReadiness
+    tags:
+    - system
+    x-status: API_READY
+    x-roles:
+    - public
+    x-tenant-scope: none
+    description: Public readiness check for database, cache and migration state. It never exposes connection details.
+    security: []
+    responses:
+      '200':
+        description: All required dependencies are ready.
+        content:
+          application/json:
+            schema:
+              $ref: ../schemas/common.yaml#/DependencyProbeSuccessResponse
+      '503':
+        description: One or more required dependencies are not ready.
+        content:
+          application/json:
+            schema:
+              $ref: ../schemas/common.yaml#/ErrorResponse
+/api/startup/:
+  get:
+    operationId: getStartup
+    tags:
+    - system
+    x-status: API_READY
+    x-roles:
+    - public
+    x-tenant-scope: none
+    description: Startup check that blocks initialization until database, cache and migrations are ready.
+    security: []
+    responses:
+      '200':
+        description: Startup dependencies are ready.
+        content:
+          application/json:
+            schema:
+              $ref: ../schemas/common.yaml#/DependencyProbeSuccessResponse
+      '503':
+        description: Startup dependencies are not ready.
+        content:
+          application/json:
+            schema:
+              $ref: ../schemas/common.yaml#/ErrorResponse
 /api/version/:
   get:
     operationId: getVersion

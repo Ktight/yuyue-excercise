@@ -55,6 +55,16 @@ class Command(BaseCommand):
                 'status': 'active',
             },
         )
+        store_branch, _ = Store.objects.update_or_create(
+            company=company,
+            name='瑜悦演示二店',
+            defaults={
+                'address': '上海市示例路 2 号',
+                'phone': '021-60000001',
+                'business_hours': '07:00-22:00',
+                'status': 'active',
+            },
+        )
         company_two, _ = Company.objects.update_or_create(
             name='Demo Company B',
             defaults={
@@ -115,6 +125,45 @@ class Command(BaseCommand):
                 'training_goal': '改善体态',
                 'preferred_style': '私教',
             },
+        )
+        branch_manager = self.upsert_user(
+            '13910000009', '演示二店店长', UserRole.STORE_MANAGER,
+            company=company, store=store_branch,
+        )
+        branch_trainer = self.upsert_user(
+            '13910000010', '演示二店教练', UserRole.TRAINER,
+            company=company, store=store_branch,
+        )
+        branch_student = self.upsert_user(
+            '13910000011', '演示二店学员', UserRole.STUDENT,
+            company=company, store=store_branch,
+        )
+        self.upsert_profile(
+            branch_student,
+            company,
+            store_branch,
+            branch_trainer,
+            MemberCardType.COUNT,
+            today - timedelta(days=30),
+            today + timedelta(days=30),
+            8,
+        )
+        Room.objects.update_or_create(
+            store=store_branch,
+            name='演示二店教室',
+            defaults={
+                'capacity': 10,
+                'facilities': {'mats': 10},
+                'status': 'active',
+            },
+        )
+        company_admin_two = self.upsert_user(
+            '13910000012', 'Demo Company Admin B', UserRole.COMPANY_ADMIN,
+            company=company_two,
+        )
+        store_manager_two = self.upsert_user(
+            '13910000013', 'Demo Store Manager B', UserRole.STORE_MANAGER,
+            company=company_two, store=store_two,
         )
         trainer_two = self.upsert_user(
             '13910000005', 'Demo Trainer B', UserRole.TRAINER,
@@ -186,7 +235,8 @@ class Command(BaseCommand):
         ))
         for user in [
             super_admin, company_admin, store_manager, trainer, student,
-            trainer_two, student_two,
+            branch_manager, branch_trainer, branch_student,
+            company_admin_two, store_manager_two, trainer_two, student_two,
         ]:
             self.stdout.write(f'{user.role}: {user.phone}')
 

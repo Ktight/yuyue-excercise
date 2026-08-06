@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1.7
 
-FROM python:3.11-slim
+FROM python:3.12-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
@@ -32,6 +32,6 @@ USER app
 EXPOSE 8000
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
-    CMD ["python", "-c", "import urllib.request; request = urllib.request.Request('http://127.0.0.1:8000/api/health/', headers={'X-Forwarded-Proto': 'https'}); response = urllib.request.urlopen(request, timeout=3); assert response.status == 200"]
+    CMD ["python", "-c", "import urllib.request; request = urllib.request.Request('http://127.0.0.1:8000/api/readiness/', headers={'X-Forwarded-Proto': 'https'}); response = urllib.request.urlopen(request, timeout=3); assert response.status == 200"]
 
 CMD ["gunicorn", "--config", "python:config.settings.prod", "config.wsgi:application"]

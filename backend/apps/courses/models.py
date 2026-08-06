@@ -1,6 +1,6 @@
 from django.core.validators import MaxValueValidator
 from django.db import models
-from django.db.models import Q
+from django.db.models import F, Q
 from django.utils import timezone
 
 from core.constants import CourseCategory, CourseDifficulty, ResourceStatus
@@ -49,6 +49,14 @@ class CourseTemplate(TenantModelMixin):
                     ~Q(category=CourseCategory.PRIVATE) | Q(max_capacity=1)
                 ),
                 name='private_course_capacity_is_one',
+            ),
+            models.CheckConstraint(
+                condition=Q(duration_minutes__range=(1, 1440)),
+                name='course_duration_range',
+            ),
+            models.CheckConstraint(
+                condition=Q(max_capacity__gt=0),
+                name='course_capacity_positive',
             ),
         ]
 
@@ -114,6 +122,14 @@ class CourseSchedule(TenantModelMixin):
             models.UniqueConstraint(
                 fields=['trainer', 'course_date', 'start_time'],
                 name='unique_trainer_schedule_start',
+            ),
+            models.CheckConstraint(
+                condition=Q(capacity__gt=0),
+                name='schedule_capacity_positive',
+            ),
+            models.CheckConstraint(
+                condition=Q(end_time__gt=F('start_time')),
+                name='schedule_time_order',
             ),
         ]
 

@@ -42,12 +42,12 @@ services:
       - no-new-privileges:true
     logging: *default-logging
 
-  backend:
-    build:
+  backend-release:
+    build: &backend-build
       context: ./backend
       dockerfile: Dockerfile
-    restart: unless-stopped
-    environment:
+    restart: "no"
+    environment: &backend-environment
       DJANGO_SETTINGS_MODULE: config.settings.prod
       DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?Set DJANGO_SECRET_KEY in .env}
       JWT_SIGNING_KEY: ${JWT_SIGNING_KEY:?Set JWT_SIGNING_KEY in .env}
@@ -61,6 +61,8 @@ services:
       DJANGO_SMS_HTTP_API_TOKEN: ${DJANGO_SMS_HTTP_API_TOKEN:?Set DJANGO_SMS_HTTP_API_TOKEN in .env}
       DJANGO_SMS_HTTP_SENDER: ${DJANGO_SMS_HTTP_SENDER:-瑜悦练}
       DJANGO_SMS_HTTP_TEMPLATE_ID: ${DJANGO_SMS_HTTP_TEMPLATE_ID:?Set DJANGO_SMS_HTTP_TEMPLATE_ID in .env}
+      DJANGO_SMS_HTTP_MAX_ATTEMPTS: ${DJANGO_SMS_HTTP_MAX_ATTEMPTS:-3}
+      DJANGO_SMS_HTTP_RETRY_BACKOFF_SECONDS: ${DJANGO_SMS_HTTP_RETRY_BACKOFF_SECONDS:-0.2}
       OBJECT_STORAGE_ENDPOINT_URL: ${OBJECT_STORAGE_ENDPOINT_URL:?Set OBJECT_STORAGE_ENDPOINT_URL in .env}
       OBJECT_STORAGE_ACCESS_KEY: ${OBJECT_STORAGE_ACCESS_KEY:?Set OBJECT_STORAGE_ACCESS_KEY in .env}
       OBJECT_STORAGE_SECRET_KEY: ${OBJECT_STORAGE_SECRET_KEY:?Set OBJECT_STORAGE_SECRET_KEY in .env}
@@ -87,17 +89,33 @@ services:
         if [ "$$BOOTSTRAP_SUPERADMIN" = "true" ]; then
           python manage.py seed_superadmin
         fi
-        exec gunicorn --config python:config.settings.prod config.wsgi:application
+    volumes:
+      - static_data:/app/staticfiles
+      - media_data:/app/media
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      disable: true
+    security_opt:
+      - no-new-privileges:true
+    logging: *default-logging
+
+  backend:
+    build: *backend-build
+    restart: unless-stopped
+    environment: *backend-environment
+    command: ["gunicorn", "--config", "python:config.settings.prod", "config.wsgi:application"]
     volumes:
       - static_data:/app/staticfiles
       - media_data:/app/media
     expose:
       - "8000"
     depends_on:
-      postgres:
-        condition: service_healthy
-      redis:
-        condition: service_healthy
+      backend-release:
+        condition: service_completed_successfully
     security_opt:
       - no-new-privileges:true
     stop_grace_period: 30s

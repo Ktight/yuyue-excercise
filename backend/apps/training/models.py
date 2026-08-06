@@ -1,6 +1,6 @@
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
-from django.db.models import Q
+from django.db.models import F, Q
 
 from core.mixins import TenantModelMixin
 
@@ -49,6 +49,14 @@ class TrainingPlan(TenantModelMixin):
                 fields=['student'],
                 condition=Q(status='active'),
                 name='unique_active_training_plan_per_student',
+            ),
+            models.CheckConstraint(
+                condition=Q(end_date__gte=F('start_date')),
+                name='training_plan_date_order',
+            ),
+            models.CheckConstraint(
+                condition=Q(target_frequency_per_week__gt=0),
+                name='training_frequency_positive',
             ),
         ]
 
@@ -128,6 +136,19 @@ class ClassRecord(TenantModelMixin):
             models.Index(
                 fields=['company', 'status'],
                 name='record_company_status_idx',
+            ),
+        ]
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(session_number__gt=0),
+                name='class_record_session_positive',
+            ),
+            models.CheckConstraint(
+                condition=(
+                    Q(completion_rating__isnull=True)
+                    | Q(completion_rating__range=(1, 5))
+                ),
+                name='class_record_rating_range',
             ),
         ]
 

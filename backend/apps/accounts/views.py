@@ -7,7 +7,6 @@ from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.generics import ListCreateAPIView, RetrieveUpdateAPIView
 from rest_framework.permissions import AllowAny
 from rest_framework.views import APIView
-from rest_framework_simplejwt.tokens import RefreshToken
 
 from core.constants import UserRole
 from core.exceptions import ResourceNotFound
@@ -16,7 +15,11 @@ from core.responses import success_response
 from core.throttles import BusinessMutationRateThrottle
 
 from .models import User
-from .services import revoke_user_refresh_tokens
+from .services import (
+    issue_refresh_token,
+    record_security_event,
+    revoke_user_sessions,
+)
 from .serializers import (
     ContractTokenRefreshSerializer,
     LoginSerializer,
@@ -46,7 +49,7 @@ class LoginView(APIView):
         serializer = LoginSerializer(data=request.data, context={'request': request})
         serializer.is_valid(raise_exception=True)
         user = serializer.validated_data['user']
-        refresh = RefreshToken.for_user(user)
+        refresh = issue_refresh_token(user)
         return success_response(
             data={
                 'access_token': str(refresh.access_token),
@@ -110,7 +113,13 @@ class PasswordChangeView(APIView):
         serializer.is_valid(raise_exception=True)
         request.user.set_password(serializer.validated_data['new_password'])
         request.user.save(update_fields=['password'])
-        revoke_user_refresh_tokens(request.user)
+        revoke_user_sessions(request.user)
+        record_security_event(
+            'password_changed',
+            request=request,
+            actor=request.user,
+            target=request.user,
+        )
         return success_response(data=None, message='密码修改成功')
 
 
@@ -201,6 +210,12 @@ class UserDetailView(TenantUserQuerysetMixin, RetrieveUpdateAPIView):
         partial = kwargs.pop('partial', False)
         user = self.get_object()
         self.ensure_target_is_manageable(request.user, user)
+        previous_security_scope = (
+            user.role,
+            user.store_id,
+            user.is_active,
+            user.account_status,
+        )
         serializer = UserUpdateSerializer(
             user,
             data=request.data,
@@ -210,6 +225,27 @@ class UserDetailView(TenantUserQuerysetMixin, RetrieveUpdateAPIView):
         serializer.is_valid(raise_exception=True)
         with transaction.atomic():
             serializer.save()
+            current_security_scope = (
+                user.role,
+                user.store_id,
+                user.is_active,
+                user.account_status,
+            )
+            if current_security_scope != previous_security_scope:
+                revoke_user_sessions(user)
+                record_security_event(
+                    'account_security_scope_changed',
+                    request=request,
+                    actor=request.user,
+                    target=user,
+                    metadata={
+                        'previous_role': previous_security_scope[0],
+                        'current_role': current_security_scope[0],
+                        'previous_store_id': previous_security_scope[1],
+                        'current_store_id': current_security_scope[1],
+                        'active': current_security_scope[2],
+                    },
+                )
         return success_response(data=UserSerializer(user).data)
 
     @staticmethod
@@ -240,5 +276,11 @@ class UserResetPasswordView(UserDetailView):
         serializer.is_valid(raise_exception=True)
         user.set_password(serializer.validated_data['new_password'])
         user.save(update_fields=['password'])
-        revoke_user_refresh_tokens(user)
+        revoke_user_sessions(user)
+        record_security_event(
+            'password_reset_by_admin',
+            request=request,
+            actor=request.user,
+            target=user,
+        )
         return success_response(data=None, message='密码重置成功')

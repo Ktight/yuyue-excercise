@@ -1,5 +1,7 @@
 from datetime import timedelta
+from uuid import uuid4
 
+from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
 from rest_framework import serializers, viewsets
@@ -13,6 +15,7 @@ from core.responses import success_response
 from core.throttles import BusinessMutationRateThrottle
 
 from .models import BodyAssessment, StudentProfile
+from .services import apply_membership_balance_change
 from .serializers import (
     BodyAssessmentListQuerySerializer,
     BodyAssessmentSerializer,
@@ -138,23 +141,48 @@ class StudentProfileViewSet(ContractResponseMixin, viewsets.ModelViewSet):
             )
             serializer.is_valid(raise_exception=True)
             data = serializer.validated_data
-            profile.member_card_type = data.get(
-                'card_type', profile.member_card_type
-            )
-            profile.member_card_start = data.get(
-                'starts_on', profile.member_card_start
-            )
-            profile.member_card_expire = data.get(
-                'expires_on', profile.member_card_expire
-            )
-            if 'remaining_count' in data:
-                profile.member_card_balance = data['remaining_count']
-            if 'balance_minor' in data:
-                profile.member_card_balance = data['balance_minor']
-            profile.member_card_active = data.get(
-                'active', profile.member_card_active
-            )
-            profile.save()
+            with transaction.atomic():
+                profile = StudentProfile.objects.select_for_update().get(
+                    pk=profile.pk
+                )
+                profile.member_card_type = data.get(
+                    'card_type', profile.member_card_type
+                )
+                profile.member_card_start = data.get(
+                    'starts_on', profile.member_card_start
+                )
+                profile.member_card_expire = data.get(
+                    'expires_on', profile.member_card_expire
+                )
+                desired_balance = profile.member_card_balance
+                if 'remaining_count' in data:
+                    desired_balance = data['remaining_count']
+                if 'balance_minor' in data:
+                    desired_balance = data['balance_minor']
+                profile.member_card_active = data.get(
+                    'active', profile.member_card_active
+                )
+                profile.save(
+                    update_fields=[
+                        'member_card_type',
+                        'member_card_start',
+                        'member_card_expire',
+                        'member_card_active',
+                        'updated_at',
+                    ]
+                )
+                delta = desired_balance - profile.member_card_balance
+                if delta:
+                    request_id = getattr(request, 'request_id', '') or uuid4()
+                    apply_membership_balance_change(
+                        profile,
+                        delta=delta,
+                        kind='manual_adjustment',
+                        idempotency_key=f'manual:{profile.id}:{request_id}',
+                        source_type='membership_api',
+                        source_id=profile.id,
+                        actor=request.user,
+                    )
         return success_response(
             data=MembershipSerializer.from_profile(profile)
         )

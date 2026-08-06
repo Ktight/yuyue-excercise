@@ -1,8 +1,13 @@
 """Project middleware components."""
 
+import logging
+import time
 import uuid
 
 from django.utils.deprecation import MiddlewareMixin
+
+
+logger = logging.getLogger('yuyuelian.http')
 
 
 class TenantMiddleware(MiddlewareMixin):
@@ -28,6 +33,35 @@ class RequestIDMiddleware:
 
     def __call__(self, request):
         request.request_id = f'req_{uuid.uuid4().hex}'
-        response = self.get_response(request)
+        started_at = time.perf_counter()
+        try:
+            response = self.get_response(request)
+        except Exception:
+            logger.exception(
+                'request_failed',
+                extra={
+                    'request_id': request.request_id,
+                    'http_method': request.method,
+                    'http_path': request.path,
+                    'duration_ms': round(
+                        (time.perf_counter() - started_at) * 1000,
+                        2,
+                    ),
+                },
+            )
+            raise
         response['X-Request-ID'] = request.request_id
+        logger.info(
+            'request_completed',
+            extra={
+                'request_id': request.request_id,
+                'http_method': request.method,
+                'http_path': request.path,
+                'status_code': response.status_code,
+                'duration_ms': round(
+                    (time.perf_counter() - started_at) * 1000,
+                    2,
+                ),
+            },
+        )
         return response

@@ -11,7 +11,6 @@ from django.core.exceptions import ImproperlyConfigured
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 from django.utils.module_loading import import_string
-from rest_framework_simplejwt.tokens import RefreshToken
 
 from apps.members.models import StudentProfile
 from core.constants import (
@@ -27,6 +26,7 @@ from .models import (
     VerificationChallenge,
 )
 from .serializers import token_lifetime_payload
+from .services import issue_refresh_token
 
 
 logger = logging.getLogger(__name__)
@@ -269,7 +269,7 @@ def _register_student_atomic(*, verification_token, password, display_name,
         outcome='success',
         metadata={'registration_flow': 'minimal'},
     )
-    refresh = RefreshToken.for_user(user)
+    refresh = issue_refresh_token(user)
     return {
         'registration_id': f'reg_{profile.pk}',
         'account_status': user.account_status,

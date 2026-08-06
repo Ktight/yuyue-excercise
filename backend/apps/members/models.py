@@ -1,5 +1,6 @@
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
+from django.db.models import F, Q
 
 from apps.accounts.models import User
 from apps.companies.models import Company, Store
@@ -68,6 +69,20 @@ class StudentProfile(TenantModelMixin):
                 name='student_company_expire_idx',
             ),
         ]
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(member_card_balance__gte=0),
+                name='student_member_balance_nonnegative',
+            ),
+            models.CheckConstraint(
+                condition=(
+                    Q(member_card_start__isnull=True)
+                    | Q(member_card_expire__isnull=True)
+                    | Q(member_card_expire__gte=F('member_card_start'))
+                ),
+                name='student_member_date_order',
+            ),
+        ]
 
     def __str__(self):
         name = self.user.name if self.user_id else self.display_name
@@ -114,3 +129,67 @@ class BodyAssessment(models.Model):
     class Meta:
         db_table = 'body_assessments'
         ordering = ['-assess_date']
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(height__isnull=True) | Q(height__gt=0),
+                name='assessment_height_positive',
+            ),
+            models.CheckConstraint(
+                condition=Q(weight__isnull=True) | Q(weight__gt=0),
+                name='assessment_weight_positive',
+            ),
+            models.CheckConstraint(
+                condition=(
+                    Q(flexibility_score__isnull=True)
+                    | Q(flexibility_score__range=(1, 10))
+                ),
+                name='assessment_flexibility_range',
+            ),
+            models.CheckConstraint(
+                condition=(
+                    Q(core_strength_score__isnull=True)
+                    | Q(core_strength_score__range=(1, 10))
+                ),
+                name='assessment_core_strength_range',
+            ),
+        ]
+
+
+class MembershipTransaction(TenantModelMixin):
+    """Immutable audit ledger for every membership balance mutation."""
+
+    KIND_CHOICES = (
+        ('booking_debit', '预约扣次'),
+        ('booking_refund', '取消返还'),
+        ('manual_adjustment', '人工调整'),
+    )
+    profile = models.ForeignKey(
+        StudentProfile,
+        on_delete=models.PROTECT,
+        related_name='membership_transactions',
+    )
+    kind = models.CharField(max_length=32, choices=KIND_CHOICES)
+    delta = models.IntegerField()
+    balance_before = models.PositiveIntegerField()
+    balance_after = models.PositiveIntegerField()
+    idempotency_key = models.CharField(max_length=128, unique=True)
+    source_type = models.CharField(max_length=32, blank=True)
+    source_id = models.CharField(max_length=64, blank=True)
+    actor = models.ForeignKey(
+        User,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name='membership_transactions_created',
+    )
+    metadata = models.JSONField(default=dict, blank=True)
+
+    class Meta:
+        db_table = 'membership_transactions'
+        ordering = ['created_at', 'id']
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(balance_after=F('balance_before') + F('delta')),
+                name='membership_transaction_balances_match_delta',
+            ),
+        ]

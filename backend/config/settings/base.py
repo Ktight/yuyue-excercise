@@ -229,7 +229,7 @@ AUTH_USER_MODEL = 'accounts.User'
 
 REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': [
-        'rest_framework_simplejwt.authentication.JWTAuthentication',
+        'apps.accounts.authentication.SessionVersionJWTAuthentication',
     ],
     'DEFAULT_PERMISSION_CLASSES': [
         'rest_framework.permissions.IsAuthenticated',
@@ -321,6 +321,12 @@ SMS_HTTP_TEMPLATE_ID = os.environ.get(
 SMS_HTTP_TIMEOUT_SECONDS = float(
     os.environ.get('DJANGO_SMS_HTTP_TIMEOUT_SECONDS', '5')
 )
+SMS_HTTP_MAX_ATTEMPTS = int(
+    os.environ.get('DJANGO_SMS_HTTP_MAX_ATTEMPTS', '3')
+)
+SMS_HTTP_RETRY_BACKOFF_SECONDS = float(
+    os.environ.get('DJANGO_SMS_HTTP_RETRY_BACKOFF_SECONDS', '0.2')
+)
 SMS_HTTP_ALLOW_INSECURE = _env_bool('DJANGO_SMS_HTTP_ALLOW_INSECURE', False)
 REGISTRATION_CODE_TTL_SECONDS = int(
     os.environ.get('DJANGO_REGISTRATION_CODE_TTL_SECONDS', '300')
@@ -336,10 +342,7 @@ LOGGING = {
     'version': 1,
     'disable_existing_loggers': False,
     'formatters': {
-        'standard': {
-            'format': '{asctime} {levelname} {name} {message}',
-            'style': '{',
-        },
+        'standard': {'()': 'core.logging.JSONFormatter'},
     },
     'handlers': {
         'console': {
@@ -355,6 +358,11 @@ LOGGING = {
         'django.security': {
             'handlers': ['console'],
             'level': 'WARNING',
+            'propagate': False,
+        },
+        'yuyuelian.http': {
+            'handlers': ['console'],
+            'level': 'INFO',
             'propagate': False,
         },
     },

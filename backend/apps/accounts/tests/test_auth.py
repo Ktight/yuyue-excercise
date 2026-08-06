@@ -7,6 +7,7 @@ from django.utils import timezone
 from rest_framework_simplejwt.tokens import AccessToken, RefreshToken
 
 from core.constants import AccountStatus
+from apps.accounts.models import SecurityAuditEvent
 
 
 pytestmark = pytest.mark.django_db
@@ -144,6 +145,48 @@ def test_disabled_account_cannot_refresh_tokens(api_client, company_admin_user):
 
     assert response.status_code == 401
     assert response.data['code'] == 'REFRESH_TOKEN_INVALID'
+
+
+def test_password_change_immediately_invalidates_existing_access_and_refresh(
+    api_client,
+    company_admin_user,
+):
+    login = api_client.post(
+        '/api/auth/login/',
+        {'phone': company_admin_user.phone, 'password': 'TestPass123!'},
+        format='json',
+    )
+    access_token = login.data['data']['access_token']
+    refresh_token = login.data['data']['refresh_token']
+    api_client.credentials(HTTP_AUTHORIZATION=f'Bearer {access_token}')
+
+    changed = api_client.post(
+        '/api/auth/change-password/',
+        {
+            'old_password': 'TestPass123!',
+            'new_password': 'ChangedPass456!',
+        },
+        format='json',
+    )
+    assert changed.status_code == 200
+
+    stale_access = api_client.get('/api/auth/me/')
+    assert stale_access.status_code == 401
+    assert stale_access.data['code'] == 'UNAUTHORIZED'
+
+    api_client.credentials()
+    stale_refresh = api_client.post(
+        '/api/auth/refresh/',
+        {'refresh_token': refresh_token},
+        format='json',
+    )
+    assert stale_refresh.status_code == 401
+    assert stale_refresh.data['code'] == 'REFRESH_TOKEN_INVALID'
+    assert SecurityAuditEvent.objects.filter(
+        event_type='password_changed',
+        actor=company_admin_user,
+        target_id=str(company_admin_user.id),
+    ).exists()
 
 
 def test_role_permissions_protect_management_apis(

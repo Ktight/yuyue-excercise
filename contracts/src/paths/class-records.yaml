@@ -11,6 +11,8 @@
       - {$ref: '../root.yaml#/components/parameters/PageSizeParameter'}
       - {name: student_id, in: query, schema: {type: integer, minimum: 1}}
       - {name: trainer_id, in: query, schema: {type: integer, minimum: 1}}
+      - {name: schedule_id, in: query, schema: {type: integer, minimum: 1}}
+      - {name: status, in: query, schema: {type: string, enum: [draft, completed]}}
       - {name: date_from, in: query, schema: {type: string, format: date}}
       - {name: date_to, in: query, schema: {type: string, format: date}}
       - {name: date_range, in: query, description: Comma-separated inclusive start and end dates., schema: {type: string, example: '2026-07-01,2026-07-31'}}
