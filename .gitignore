@@ -8,6 +8,7 @@ htmlcov/
 .codex_tmp/
 .tmp/
 .deps/
+.tools/
 .locktools/
 .pip-cache/
 .pycache/

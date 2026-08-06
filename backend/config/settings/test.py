@@ -21,7 +21,12 @@ CACHES = {
     'default': {
         'BACKEND': 'django_redis.cache.RedisCache',
         'LOCATION': redis_url,
-        'OPTIONS': {'CLIENT_CLASS': 'django_redis.client.DefaultClient'},
+        'OPTIONS': {
+            'CLIENT_CLASS': 'django_redis.client.DefaultClient',
+            'CONNECTION_POOL_KWARGS': {
+                'protocol': int(os.environ.get('REDIS_PROTOCOL', '3')),
+            },
+        },
         'KEY_PREFIX': 'yuyuelian_ci',
         'TIMEOUT': 300,
     },
