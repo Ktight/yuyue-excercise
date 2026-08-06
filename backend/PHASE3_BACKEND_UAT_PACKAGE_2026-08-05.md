@@ -11,9 +11,12 @@ cd D:\yuyue\backend
 python manage.py migrate --noinput
 python manage.py seed_demo_data
 python manage.py verify_demo_handoff
+python manage.py verify_uat_smoke
 ```
 
-种子命令可重复执行，不会为同一手机号、公司、门店和固定业务场景持续制造重复记录。两个命令均在非 DEBUG 环境主动拒绝执行。
+`verify_uat_smoke` 会跑通预约→签到→确认→课堂记录→学员读取→反馈，并把 JSON 证据写到 `D:\yuyue\backups\uat-evidence\`。
+
+种子命令可重复执行，不会为同一手机号、公司、门店和固定业务场景持续制造重复记录。上述命令均在非 DEBUG 环境主动拒绝执行。
 
 ## 2. 五角色主验收账号
 

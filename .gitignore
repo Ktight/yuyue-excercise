@@ -7,9 +7,9 @@ __pycache__/
 htmlcov/
 .codex_tmp/
 .tmp/
+backups/
 .deps/
 .tools/
-.locktools/
 .pip-cache/
 .pycache/
 .pnpm-home/

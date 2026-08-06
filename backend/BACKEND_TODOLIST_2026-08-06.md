@@ -232,5 +232,5 @@ python -m pytest core/tests/test_infrastructure.py -q
 ---
 
 **文档版本**：2026-08-06  
-**执行更新**：2026-08-06 批次 B 本地门禁已通过（PG18 迁移、2/3 集成测试、备份/隔离恢复）；对象存储实跑仍依赖 MinIO/Docker。批次 A PR [#15](https://github.com/Ktight/yuyue-excercise/pull/15) 远程 CI 全绿。  
+**执行更新**：2026-08-06 批次 C 后端 UAT 冒烟已通过（`verify_uat_smoke` → `BACKEND_UAT_SMOKE_PASSED`）；证据目录 `D:\yuyue\backups\uat-evidence\`。批次 B 本地 PG/Redis/备份已关；PR [#15](https://github.com/Ktight/yuyue-excercise/pull/15) 可合并。  
 **下次更新触发条件**：远程 CI 全绿 / 批次 B 环境验收完成 / 联合 UAT 签字
