@@ -111,6 +111,11 @@ jobs:
         run: |
           set -o pipefail
           pytest --ds=config.settings.test 2>&1 | tee "$RUNNER_TEMP/backend-pytest.log"
+      - name: Authz matrix and capacity smoke
+        working-directory: backend
+        run: |
+          python manage.py audit_authz_matrix --fail-on-gaps --output "$RUNNER_TEMP/authz_matrix.json"
+          python manage.py run_capacity_smoke --iterations 15 --output "$RUNNER_TEMP/capacity_smoke.json"
       - name: Publish backend test failure
         if: failure() && steps.backend-tests.outcome == 'failure'
         run: |

@@ -129,8 +129,8 @@ PostgreSQL/Redis/MinIO 联调优先使用 Compose（`D:\yuyue\docker-compose.yml
 | P1-6 | BE-SEC-03 | 高敏数据保留/删除 | 基线文档已有 | 产品/法务签字 + 删除/导出演练 |
 | P1-7 | BE-INF-05 | 指标/追踪/告警 | 🟡 `/api/metrics/` + settings SLO（错误率/可选平均延迟）+ `evaluate_metric_alerts`；webhook 可选 | RED 指标 + SLO + 故障演练告警 |
 | P1-7b | BE-INF-02 | 后台任务队列 | ✅ Postgres `BackgroundJob` + stale lock reclaim + 日维保入队；worker `--enqueue-maintenance` | 可靠重试；缩略图/清理入队 |
-| P1-8 | BE-INF-07 | 容量实跑 | 🟡 `run_capacity_smoke` 本地/CI 烟测已落地；正式规模输入与签字仍待 | P95/P99 在预算内；见 `CAPACITY_MODEL_BASELINE.md` |
-| P1-9 | AUTHZ-MATRIX | 106 操作权限矩阵 | ✅ `audit_authz_matrix` + registry（covered/deferred）覆盖全部 critical tenant writes；106 ops 盘点门禁 | 每操作至少 1 个跨租户负向测试 |
+| P1-8 | BE-INF-07 | 容量实跑 | 🟡 `run_capacity_smoke` + CI 步骤已落地；正式规模输入与签字仍待 | P95/P99 在预算内；见 `CAPACITY_MODEL_BASELINE.md` |
+| P1-9 | AUTHZ-MATRIX | 106 操作权限矩阵 | ✅ 50 critical writes 中 41 covered / 9 deferred；CI `--fail-on-gaps` | 每操作至少 1 个跨租户负向测试 |
 | P1-10 | BE-QA-03 | 运行时契约一致性 | ✅ `verify_contract_runtime` + CI 步骤 | 真实响应 vs Schema 抽检通过 |
 
 ---

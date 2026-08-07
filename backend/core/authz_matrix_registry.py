@@ -57,6 +57,10 @@ CRITICAL_TENANT_WRITES = [
     'usersResetPassword',
 ]
 
+TENANT_WRITES_MODULE = (
+    'core/tests/test_authz_tenant_writes.py'
+)
+
 # operation_id -> evidence string (test node id or module path)
 COVERED = {
     'studentCheckInAttendance': (
@@ -71,13 +75,25 @@ COVERED = {
         'apps/members/tests.py::MemberTenantAPITests::'
         'test_other_company_trainer_cannot_create_body_assessment'
     ),
+    'updateBodyAssessment': (
+        f'{TENANT_WRITES_MODULE}::test_body_assessment_update_delete_cross_tenant'
+    ),
+    'deleteBodyAssessment': (
+        f'{TENANT_WRITES_MODULE}::test_body_assessment_update_delete_cross_tenant'
+    ),
     'createBooking': (
         'apps/courses/tests/test_booking.py::'
         'test_other_company_student_cannot_book_schedule'
     ),
+    'cancelBooking': (
+        f'{TENANT_WRITES_MODULE}::test_cancel_booking_cross_tenant_is_hidden'
+    ),
     'bookSchedule': (
         'apps/courses/tests/test_booking.py::'
         'test_other_company_student_cannot_book_schedule'
+    ),
+    'cancelScheduleBooking': (
+        f'{TENANT_WRITES_MODULE}::test_cancel_booking_cross_tenant_is_hidden'
     ),
     'createClassMedia': (
         'apps/training/tests/test_class_media_upload.py::'
@@ -87,14 +103,38 @@ COVERED = {
         'apps/training/tests/test_class_record.py::'
         'test_other_company_trainer_cannot_create_class_record'
     ),
+    'updateClassRecord': (
+        f'{TENANT_WRITES_MODULE}::test_class_record_update_complete_batch_cross_tenant'
+    ),
+    'completeClassRecord': (
+        f'{TENANT_WRITES_MODULE}::test_class_record_update_complete_batch_cross_tenant'
+    ),
+    'unlinkClassRecordPlan': (
+        f'{TENANT_WRITES_MODULE}::test_class_record_update_complete_batch_cross_tenant'
+    ),
+    'batchCreateClassRecords': (
+        f'{TENANT_WRITES_MODULE}::test_class_record_update_complete_batch_cross_tenant'
+    ),
     'createFeedback': (
         'apps/feedback/tests.py::PhaseTenAPITests::'
         'test_other_company_student_cannot_create_feedback'
+    ),
+    'markReminderRead': (
+        f'{TENANT_WRITES_MODULE}::test_reminder_actions_cross_tenant'
+    ),
+    'dismissReminder': (
+        f'{TENANT_WRITES_MODULE}::test_reminder_actions_cross_tenant'
     ),
     'createRoom': (
         'apps/companies/tests/__init__.py::'
         'OrganizationTenantAPITests::'
         'test_store_manager_cannot_create_room_for_other_company'
+    ),
+    'updateRoom': (
+        f'{TENANT_WRITES_MODULE}::test_store_and_room_write_cross_tenant'
+    ),
+    'deleteRoom': (
+        f'{TENANT_WRITES_MODULE}::test_store_and_room_write_cross_tenant'
     ),
     'createSchedule': (
         'apps/courses/tests/test_schedule_hardening.py::'
@@ -104,9 +144,27 @@ COVERED = {
         'apps/courses/tests/test_schedule_hardening.py::'
         'test_schedule_patch_rejects_cross_tenant_relations'
     ),
+    'deleteSchedule': (
+        f'{TENANT_WRITES_MODULE}::test_delete_schedule_cross_tenant_is_hidden'
+    ),
+    'createStore': (
+        f'{TENANT_WRITES_MODULE}::test_store_and_room_write_cross_tenant'
+    ),
     'updateStore': (
         'apps/companies/tests/test_contract_hardening.py::'
         'test_store_cannot_be_transferred_to_another_company'
+    ),
+    'deleteStore': (
+        f'{TENANT_WRITES_MODULE}::test_store_and_room_write_cross_tenant'
+    ),
+    'createCourseTemplate': (
+        f'{TENANT_WRITES_MODULE}::test_course_template_write_cross_tenant'
+    ),
+    'updateCourseTemplate': (
+        f'{TENANT_WRITES_MODULE}::test_course_template_write_cross_tenant'
+    ),
+    'deleteCourseTemplate': (
+        f'{TENANT_WRITES_MODULE}::test_course_template_write_cross_tenant'
     ),
     'updateStudentMembership': (
         'apps/members/tests.py::MemberTenantAPITests::'
@@ -115,6 +173,18 @@ COVERED = {
     'createTrainingPlan': (
         'apps/training/tests/__init__.py::PhaseEightAPITests::'
         'test_other_company_trainer_cannot_create_training_plan'
+    ),
+    'updateTrainingPlan': (
+        f'{TENANT_WRITES_MODULE}::test_training_plan_mutations_cross_tenant'
+    ),
+    'deleteTrainingPlan': (
+        f'{TENANT_WRITES_MODULE}::test_training_plan_mutations_cross_tenant'
+    ),
+    'completeTrainingPlan': (
+        f'{TENANT_WRITES_MODULE}::test_training_plan_mutations_cross_tenant'
+    ),
+    'pauseTrainingPlan': (
+        f'{TENANT_WRITES_MODULE}::test_training_plan_mutations_cross_tenant'
     ),
     'usersUpdate': (
         'apps/accounts/tests/test_users.py::'
@@ -132,40 +202,20 @@ COVERED = {
         'apps/members/tests.py::MemberTenantAPITests::'
         'test_other_company_trainer_cannot_read_student_or_assessments'
     ),
+    'updateStudent': (
+        f'{TENANT_WRITES_MODULE}::test_update_student_cross_tenant'
+    ),
 }
 
-# Explicit deferrals keep the matrix complete without blocking release on every op.
+# Remaining explicit deferrals (narrow residual surface).
 DEFERRED = {
-    'updateBodyAssessment': 'shared student-scope queryset; write negative pending',
-    'deleteBodyAssessment': 'company-admin destroy path; cross-tenant pending',
-    'cancelBooking': 'covered indirectly via booking tenant filter; dedicated pending',
-    'uploadClassMediaFile': 'uploader company-scoped; cross-tenant pending',
+    'uploadClassMediaFile': 'uploader company-scoped; dedicated cross-tenant pending',
     'updateClassMedia': 'same-record ownership; cross-tenant pending',
     'deleteClassMedia': 'same-record ownership; cross-tenant pending',
-    'updateClassRecord': 'trainer-owned draft edits; cross-tenant pending',
-    'completeClassRecord': 'object get_queryset tenant filter; dedicated pending',
-    'unlinkClassRecordPlan': 'object get_queryset tenant filter; dedicated pending',
-    'batchCreateClassRecords': 'schedule trainer/company validate; dedicated pending',
     'createClassTemplate': 'serializer company checks; dedicated pending',
     'updateClassTemplate': 'serializer company checks; dedicated pending',
     'deleteClassTemplate': 'tenant queryset; dedicated pending',
     'createCompany': 'super_admin-only create; isolation via other resources',
     'updateCompany': 'super_admin-only; dedicated pending',
     'deleteCompany': 'super_admin-only; dedicated pending',
-    'createCourseTemplate': 'company scoped create; dedicated pending',
-    'updateCourseTemplate': 'company scoped update; dedicated pending',
-    'deleteCourseTemplate': 'company scoped delete; dedicated pending',
-    'markReminderRead': 'analytics reminder tenant filter; dedicated pending',
-    'dismissReminder': 'analytics reminder tenant filter; dedicated pending',
-    'updateRoom': 'store-scope validate; dedicated pending',
-    'deleteRoom': 'store-scope validate; dedicated pending',
-    'deleteSchedule': 'tenant queryset; dedicated pending',
-    'cancelScheduleBooking': 'alias of cancelBooking path; dedicated pending',
-    'createStore': 'company scoped create; dedicated pending',
-    'deleteStore': 'company scoped; dedicated pending',
-    'updateStudent': 'visible_students_for scope; dedicated pending',
-    'updateTrainingPlan': 'serializer student company check; dedicated pending',
-    'deleteTrainingPlan': 'tenant queryset; dedicated pending',
-    'completeTrainingPlan': 'tenant queryset; dedicated pending',
-    'pauseTrainingPlan': 'tenant queryset; dedicated pending',
 }
