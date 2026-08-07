@@ -136,3 +136,14 @@ def test_process_due_jobs_can_enqueue_maintenance():
     )
     assert KIND_CLEANUP_ORPHAN_MEDIA in kinds
     assert KIND_PURGE_REGISTRATION_ARTIFACTS in kinds
+
+
+def test_purge_registration_artifacts_handler_accepts_audit_days():
+    from apps.jobs.services import handle_purge_registration_artifacts
+
+    result = handle_purge_registration_artifacts({'audit_days': 30})
+    assert result['purged'] is True
+    assert result['audit_days'] == 30
+
+    legacy = handle_purge_registration_artifacts({'days': 45})
+    assert legacy['audit_days'] == 45

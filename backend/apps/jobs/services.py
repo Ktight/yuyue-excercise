@@ -96,12 +96,14 @@ def handle_generate_thumbnail(payload):
 def handle_purge_registration_artifacts(payload):
     from django.core.management import call_command
 
+    # Accept both audit_days (canonical) and legacy days.
+    audit_days = int(payload.get('audit_days', payload.get('days', 365)))
     call_command(
         'purge_registration_artifacts',
-        days=int(payload.get('days', 30)),
+        audit_days=audit_days,
         verbosity=0,
     )
-    return {'purged': True}
+    return {'purged': True, 'audit_days': audit_days}
 
 
 @register_handler(KIND_CLEANUP_ORPHAN_MEDIA)
@@ -207,7 +209,7 @@ def enqueue_maintenance_jobs(*, now=None):
     )
     results['purge_registration_artifacts'] = enqueue_job(
         KIND_PURGE_REGISTRATION_ARTIFACTS,
-        {'days': 30},
+        {'audit_days': 365},
         idempotency_key=f'purge_registration_artifacts:{day_key}',
         run_after=now,
         max_attempts=3,

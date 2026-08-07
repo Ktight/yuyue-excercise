@@ -13,9 +13,9 @@
 | 维度 | 状态 | 说明 |
 | --- | --- | --- |
 | 核心业务 API | ✅ 可联调 | 注册 2.0.0、考勤状态机、课堂记录、反馈、预约筛选、学员课程发现已实现 |
-| 本地强化批次 | 🟡 未远程交付 | 会话撤销、会员流水、16 项 DB 约束、探针、release job、课堂记录筛选等仅在本地工作树 |
-| 生产门禁 | 🔴 未关闭 | PostgreSQL 实库迁移/并发、真实备份恢复、短信/S3 生产凭据、指标告警、UAT 签字 |
-| 前端联调 | ⏳ 待前端 | 后端不阻塞前端先接 contracts 2.0.0 已合并能力；本地批次需可拉取提交后才能接 BE-QUERY-02 等 |
+| 本地强化批次 | ✅ 已远程 | PR #15/#16 已合入 main；PR #17 继续加固（CI 绿，待合并） |
+| 生产门禁 | 🔴 未关闭 | PostgreSQL 实库迁移/并发、真实备份恢复、短信/S3 生产凭据、正式告警目的地、UAT 签字 |
+| 前端联调 | ⏳ 待前端 | 后端不阻塞；可按 main（及 #17 合并后）拉取 BE-QUERY-02、会话撤销、探针等 |
 
 **禁止表述**：`PRODUCTION_READY`、生产级已交付、13/13 验证完成。
 
@@ -87,7 +87,7 @@ PostgreSQL/Redis/MinIO 联调优先使用 Compose（`D:\yuyue\docker-compose.yml
 | A-2 | 提交前门禁 | 在 D 盘环境跑全量测试 + 契约校验 + `makemigrations --check` | 125 passed；契约 69/106/265 通过；无迁移漂移 | 开发 |
 | A-3 | 创建 PR | 推送到指定分支，触发 GitHub Actions | 远程 CI 全绿（含 PG18/Redis8/MinIO/E2E） | 开发 + 负责人 |
 | A-4 | 契约 tag | 发布 `2.0.0` git tag / 镜像 tag（如授权） | tag 与 OpenAPI、`status.json` 一致 | 负责人 |
-| A-5 | 更新交接状态 | 通知前端可拉取 commit；更新交接文档中的 NOT_PUSHED 项 | 前端可基于同一 commit 联调 BE-QUERY-02、探针等 | 开发 |
+| A-5 | 更新交接状态 | ✅ 交接文档已去除 NOT_PUSHED；注明 #15/#16 已合、#17 进行中 | 前端可基于 main / #17 联调 BE-QUERY-02、探针等 | 开发 |
 
 ### 批次 B｜关闭后端环境 P0 门禁
 
@@ -126,8 +126,8 @@ PostgreSQL/Redis/MinIO 联调优先使用 Compose（`D:\yuyue\docker-compose.yml
 | P1-4 | BE-SEC-01 | PG 跨表一致性 | ✅ `(id,company)` UniqueConstraint + PG composite FK（booking/attendance/class_record/feedback/membership）；SQLite 跳过 FK | 故意跨租户写入被 DB/服务拒绝 |
 | P1-5 | BE-SEC-04 | 私有媒体签名访问 | ✅ 生产 `querystring_auth` + `get_media_access_url` | 越权不可长期访问；413/415 边界 |
 | P1-5b | BE-SEC-06 | 写操作 Idempotency-Key | ✅ 预约创建/取消、签到/确认、反馈创建、课时创建/完成、会员 PATCH 已接入 | 重试返回相同成功响应；键复用冲突拒绝 |
-| P1-6 | BE-SEC-03 | 高敏数据保留/删除 | 基线文档已有 | 产品/法务签字 + 删除/导出演练 |
-| P1-7 | BE-INF-05 | 指标/追踪/告警 | 🟡 `/api/metrics/` + settings SLO（错误率/可选平均延迟）+ `evaluate_metric_alerts`；webhook 可选 | RED 指标 + SLO + 故障演练告警 |
+| P1-6 | BE-SEC-03 | 高敏数据保留/删除 | 🟡 `export_user_privacy_pack` / `anonymize_user_account` + 测试已落地；保留流水/审计；正式期限仍待法务/产品签字 | 产品/法务签字 + 删除/导出演练证据 |
+| P1-7 | BE-INF-05 | 指标/追踪/告警 | 🟡 `/api/metrics/` + SLO + `evaluate_metric_alerts` + `drill_metric_alerts`（含 webhook mock 演练）；分布式追踪仍缺 | RED 指标 + SLO + 故障演练告警 |
 | P1-7b | BE-INF-02 | 后台任务队列 | ✅ Postgres `BackgroundJob` + stale lock reclaim + 日维保入队；worker `--enqueue-maintenance` | 可靠重试；缩略图/清理入队 |
 | P1-8 | BE-INF-07 | 容量实跑 | 🟡 `run_capacity_smoke` + CI 步骤已落地；正式规模输入与签字仍待 | P95/P99 在预算内；见 `CAPACITY_MODEL_BASELINE.md` |
 | P1-9 | AUTHZ-MATRIX | 106 操作权限矩阵 | ✅ 50 critical tenant writes 全部 covered（0 deferred）；CI `--fail-on-gaps` | 每操作至少 1 个跨租户负向测试 |
