@@ -13,6 +13,7 @@ from apps.members.models import StudentProfile
 from apps.members.services import validate_member_card
 from core.constants import CourseCategory, CourseDifficulty, ResourceStatus, UserRole
 from core.exceptions import ConflictError
+from core.idempotency import run_idempotent
 from core.mixins import ContractResponseMixin
 from core.permissions import IsCompanyAdmin, IsStoreManager, IsTrainer
 from core.responses import success_response
@@ -336,15 +337,19 @@ class BookingCreateView(APIView):
             raise serializers.ValidationError(
                 {'company': ['当前用户未关联公司。']}
             )
-        booking = create_booking(
-            schedule_id=schedule_id,
-            student_id=_booking_student_id(request),
-            company_id=request.user.company_id,
-        )
-        return success_response(
-            data=BookingSerializer(booking).data,
-            status=HTTP_201_CREATED,
-        )
+
+        def _create():
+            booking = create_booking(
+                schedule_id=schedule_id,
+                student_id=_booking_student_id(request),
+                company_id=request.user.company_id,
+            )
+            return success_response(
+                data=BookingSerializer(booking).data,
+                status=HTTP_201_CREATED,
+            )
+
+        return run_idempotent(request, _create)
 
     def post(self, request, schedule_id, *args, **kwargs):
         return self.create_response(request, schedule_id)

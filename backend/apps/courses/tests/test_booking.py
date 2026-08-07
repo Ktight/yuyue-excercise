@@ -296,3 +296,97 @@ def test_overlapping_booking_is_blocked(
         schedule=overlapping,
         student=student_user,
     ).exists()
+
+
+def test_booking_idempotency_key_replays_same_response(
+    api_client,
+    student_user,
+    schedule,
+):
+    api_client.force_authenticate(student_user)
+    headers = {'HTTP_IDEMPOTENCY_KEY': 'book-once-001'}
+
+    first = api_client.post(
+        f'/api/schedules/{schedule.id}/book/',
+        {},
+        format='json',
+        **headers,
+    )
+    second = api_client.post(
+        f'/api/schedules/{schedule.id}/book/',
+        {},
+        format='json',
+        **headers,
+    )
+
+    assert first.status_code == 201
+    assert second.status_code == 201
+    assert first.data == second.data
+    assert CourseBooking.objects.filter(
+        schedule=schedule,
+        student=student_user,
+    ).count() == 1
+
+
+def test_booking_idempotency_key_rejects_different_payload(
+    api_client,
+    student_user,
+    schedule,
+):
+    api_client.force_authenticate(student_user)
+    headers = {'HTTP_IDEMPOTENCY_KEY': 'book-reuse-001'}
+
+    first = api_client.post(
+        f'/api/schedules/{schedule.id}/book/',
+        {},
+        format='json',
+        **headers,
+    )
+    reused = api_client.post(
+        f'/api/schedules/{schedule.id}/book/',
+        {'student_id': student_user.id},
+        format='json',
+        **headers,
+    )
+
+    assert first.status_code == 201
+    assert reused.status_code == 409
+    assert reused.data['code'] == 'IDEMPOTENCY_KEY_REUSED'
+
+
+def test_other_company_student_cannot_book_schedule(
+    api_client,
+    schedule,
+    test_company,
+):
+    today = timezone.localdate()
+    other_company = type(test_company).objects.create(
+        name='Other Booking Company',
+        contact_person='Other Admin',
+        contact_phone='13970000000',
+        contract_start=today,
+        contract_end=today + timedelta(days=365),
+    )
+    other_student = User.objects.create_user(
+        phone='13970000001',
+        password='TestPass123!',
+        name='Other Student',
+        role=UserRole.STUDENT,
+        company=other_company,
+    )
+    StudentProfile.objects.create(
+        user=other_student,
+        company=other_company,
+        member_card_type=MemberCardType.COUNT,
+        member_card_balance=5,
+        member_card_start=today,
+        member_card_expire=today + timedelta(days=30),
+    )
+
+    response = _book(api_client, other_student, schedule)
+
+    assert response.status_code == 404
+    assert not CourseBooking.objects.filter(
+        schedule=schedule,
+        student=other_student,
+    ).exists()

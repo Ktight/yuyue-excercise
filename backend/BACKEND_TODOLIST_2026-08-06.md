@@ -125,6 +125,7 @@ PostgreSQL/Redis/MinIO 联调优先使用 Compose（`D:\yuyue\docker-compose.yml
 | P1-3 | BE-BIZ-07 | 排课时间重叠 | 🟡 应用层 + PG ExclusionConstraint 已实现，待 CI 验证 | PG 下并发创建重叠排课被拒绝 |
 | P1-4 | BE-SEC-01 | PG 跨表一致性 | 仅 SQLite 本地验证 | 故意跨租户写入被 DB/服务拒绝 |
 | P1-5 | BE-SEC-04 | 私有媒体签名访问 | 🟡 生产 `querystring_auth` + `get_media_access_url` 已实现 | 越权不可长期访问；413/415 边界 |
+| P1-5b | BE-SEC-06 | 写操作 Idempotency-Key | 🟡 预约/签到已接入 `run_idempotent` | 重试返回相同成功响应；键复用冲突拒绝 |
 | P1-6 | BE-SEC-03 | 高敏数据保留/删除 | 基线文档已有 | 产品/法务签字 + 删除/导出演练 |
 | P1-7 | BE-INF-05 | 指标/追踪/告警 | 仅 JSON 日志 | RED 指标 + SLO + 故障演练告警 |
 | P1-8 | BE-INF-07 | 容量实跑 | 模型基线待填输入 | P95/P99 在预算内；见 `CAPACITY_MODEL_BASELINE.md` |

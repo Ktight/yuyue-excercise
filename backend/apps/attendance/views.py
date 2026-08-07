@@ -6,6 +6,7 @@ from rest_framework.permissions import IsAuthenticated
 from apps.accounts.models import User
 from apps.courses.models import CourseSchedule
 from core.constants import UserRole
+from core.idempotency import run_idempotent
 from core.mixins import ContractResponseMixin
 from core.permissions import IsTrainer
 from core.responses import success_response
@@ -86,12 +87,16 @@ class AttendanceViewSet(ContractResponseMixin, viewsets.ReadOnlyModelViewSet):
         attendance = self.get_object()
         if request.user.role != UserRole.STUDENT:
             raise PermissionDenied('只有学员本人可以发起签到。')
-        attendance = student_check_in(
-            attendance.id,
-            request.user,
-            company_id=attendance.company_id,
-        )
-        return success_response(data=self.get_serializer(attendance).data)
+
+        def _check_in():
+            updated = student_check_in(
+                attendance.id,
+                request.user,
+                company_id=attendance.company_id,
+            )
+            return success_response(data=self.get_serializer(updated).data)
+
+        return run_idempotent(request, _check_in)
 
     @action(detail=True, methods=['post'], url_path='confirm')
     def confirm(self, request, pk=None):
