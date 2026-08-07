@@ -60,16 +60,21 @@ class Command(BaseCommand):
                 )
             )
 
-        passed = sum(item['passed'] for item in results)
+        passed = sum(1 for item in results if item['passed'])
+        all_passed = passed == len(results)
         report = {
-            'status': 'BACKEND_CONTRACT_RUNTIME_PASSED',
+            'status': (
+                'BACKEND_CONTRACT_RUNTIME_PASSED'
+                if all_passed
+                else 'BACKEND_CONTRACT_RUNTIME_FAILED'
+            ),
             'contract_version': spec['info']['version'],
             'sampled_operations': len(results),
             'passed': passed,
             'results': results,
         }
         self.stdout.write(json.dumps(report, ensure_ascii=False, indent=2))
-        if passed != len(results):
+        if not all_passed:
             raise CommandError('Contract runtime sampling failed.')
 
     def _validate_sample(self, spec, *, operation_id, status_code, payload):
@@ -86,16 +91,23 @@ class Command(BaseCommand):
         if not isinstance(payload, dict):
             passed = False
             errors.append('payload must be an object')
-        elif 'success' not in payload:
+        elif 'code' not in payload:
             passed = False
-            errors.append('missing success field')
-        elif payload['success']:
+            errors.append('missing code field')
+        elif status_code < 400:
+            if payload.get('code') != 'OK':
+                passed = False
+                errors.append('successful payload code must be OK')
             if 'data' not in payload:
                 passed = False
                 errors.append('successful payload missing data')
-        elif 'message' not in payload:
-            passed = False
-            errors.append('error payload missing message')
+        else:
+            if not payload.get('code') or payload.get('code') == 'OK':
+                passed = False
+                errors.append('error payload must use a non-OK code')
+            if 'message' not in payload:
+                passed = False
+                errors.append('error payload missing message')
 
         return {
             'operation_id': operation_id,
