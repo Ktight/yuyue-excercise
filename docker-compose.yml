@@ -130,7 +130,7 @@ services:
       - -ec
       - |
         while true; do
-          python manage.py process_background_jobs --limit 20
+          python manage.py process_background_jobs --limit 20 --enqueue-maintenance
           python manage.py evaluate_metric_alerts --min-requests 50
           sleep 5
         done

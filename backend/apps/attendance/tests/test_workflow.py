@@ -342,3 +342,95 @@ def test_other_company_student_cannot_check_in_attendance(
     assert response.status_code == 404
     attendance.refresh_from_db()
     assert attendance.status == AttendanceStatus.PENDING
+
+
+def test_other_company_trainer_cannot_confirm_attendance(
+    api_client,
+    workflow_schedule,
+    student_user,
+    trainer_user,
+    test_company,
+    test_store,
+):
+    booking_response = _book(api_client, student_user, workflow_schedule)
+    attendance = Attendance.objects.get(
+        booking_id=booking_response.data['data']['id']
+    )
+    api_client.force_authenticate(student_user)
+    checked_in = api_client.post(
+        f'/api/attendances/{attendance.id}/check-in/',
+        {},
+        format='json',
+    )
+    assert checked_in.status_code == 200
+
+    today = timezone.localdate()
+    other_company = type(test_company).objects.create(
+        name='Other Confirm Company',
+        contact_person='Other Admin',
+        contact_phone='13981000000',
+        contract_start=today,
+        contract_end=today + timedelta(days=365),
+    )
+    other_store = type(test_store).objects.create(
+        company=other_company,
+        name='Other Confirm Store',
+        address='Other Road',
+        phone='021-81000000',
+        business_hours='08:00-22:00',
+    )
+    other_trainer = User.objects.create_user(
+        phone='13981000001',
+        password='TestPass123!',
+        name='Other Confirm Trainer',
+        role=UserRole.TRAINER,
+        company=other_company,
+        store=other_store,
+    )
+
+    api_client.force_authenticate(other_trainer)
+    response = api_client.post(
+        f'/api/attendances/{attendance.id}/confirm/',
+        {'status': AttendanceStatus.PRESENT},
+        format='json',
+    )
+    assert response.status_code == 404
+    attendance.refresh_from_db()
+    assert attendance.status == AttendanceStatus.CHECKED_IN
+    assert attendance.confirmed_by_id is None
+
+
+def test_attendance_confirm_idempotency_key_replays_success(
+    api_client,
+    workflow_schedule,
+    student_user,
+    trainer_user,
+):
+    booking_response = _book(api_client, student_user, workflow_schedule)
+    attendance = Attendance.objects.get(
+        booking_id=booking_response.data['data']['id']
+    )
+    api_client.force_authenticate(student_user)
+    assert api_client.post(
+        f'/api/attendances/{attendance.id}/check-in/',
+        {},
+        format='json',
+    ).status_code == 200
+
+    api_client.force_authenticate(trainer_user)
+    headers = {'HTTP_IDEMPOTENCY_KEY': 'confirm-attendance-replay-1'}
+    first = api_client.post(
+        f'/api/attendances/{attendance.id}/confirm/',
+        {'status': AttendanceStatus.PRESENT},
+        format='json',
+        **headers,
+    )
+    second = api_client.post(
+        f'/api/attendances/{attendance.id}/confirm/',
+        {'status': AttendanceStatus.PRESENT},
+        format='json',
+        **headers,
+    )
+    assert first.status_code == 200
+    assert second.status_code == 200
+    assert first.data == second.data

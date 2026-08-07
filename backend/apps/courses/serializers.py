@@ -3,9 +3,16 @@ from rest_framework import serializers
 from apps.companies.models import Company
 from core.constants import CourseCategory, CourseDifficulty, UserRole
 from core.serializers import RejectUnknownFieldsMixin
+from core.tenant_integrity import TenantIntegrityError, assert_same_company
 
 from .models import CourseBooking, CourseSchedule, CourseTemplate
 from .schedule_conflicts import assert_schedule_slot_available
+
+
+def _company_validation_error(exc):
+    return serializers.ValidationError(
+        getattr(exc, 'errors', None) or {'company': [str(exc.detail)]}
+    )
 
 
 class CourseTemplateSerializer(
@@ -194,14 +201,16 @@ class CourseScheduleSerializer(
             raise serializers.ValidationError(
                 {'room': ['教室必须属于所选门店。']}
             )
-        related_objects = (store, room.store, course_template, trainer)
-        if any(
-            getattr(obj, 'company_id', None) != instance.company_id
-            for obj in related_objects
-        ):
-            raise serializers.ValidationError(
-                {'company': ['排课关联资源必须属于排课所在公司。']}
+        try:
+            assert_same_company(
+                instance.company_id,
+                store=store,
+                room=room,
+                course_template=course_template,
+                trainer=trainer,
             )
+        except TenantIntegrityError as exc:
+            raise _company_validation_error(exc) from exc
         if trainer.role != UserRole.TRAINER:
             raise serializers.ValidationError(
                 {'trainer': ['排课教练必须具有训练师角色。']}
@@ -265,19 +274,16 @@ class CourseScheduleCreateSerializer(
         request = self.context.get('request')
         request_user = getattr(request, 'user', None)
         company_id = attrs['course_template'].company_id
-        related_objects = (
-            attrs['store'],
-            attrs['room'].store,
-            attrs['course_template'],
-            attrs['trainer'],
-        )
-        if any(
-            getattr(obj, 'company_id', None) != company_id
-            for obj in related_objects
-        ):
-            raise serializers.ValidationError(
-                {'company': ['排课关联资源必须属于当前公司。']}
+        try:
+            assert_same_company(
+                company_id,
+                store=attrs['store'],
+                room=attrs['room'],
+                course_template=attrs['course_template'],
+                trainer=attrs['trainer'],
             )
+        except TenantIntegrityError as exc:
+            raise _company_validation_error(exc) from exc
         if (
             request_user is not None
             and request_user.role != UserRole.SUPER_ADMIN

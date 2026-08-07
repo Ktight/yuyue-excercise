@@ -7,6 +7,7 @@ from django.utils import timezone
 from core.constants import AttendanceStatus
 from core.constants import UserRole
 from core.exceptions import ConflictError, ResourceNotFound
+from core.tenant_integrity import assert_same_company
 
 from .models import Attendance
 
@@ -121,11 +122,31 @@ def confirm_attendance(
     try:
         attendance = (
             Attendance.objects.select_for_update()
-            .select_related('schedule')
+            .select_related(
+                'schedule',
+                'schedule__store',
+                'schedule__trainer',
+                'schedule__room',
+                'schedule__room__store',
+                'student',
+                'booking',
+            )
             .get(pk=attendance_id, company_id=company_id)
         )
     except Attendance.DoesNotExist:
         raise ResourceNotFound(message='考勤记录不存在。') from None
+    related = {
+        'attendance': attendance,
+        'schedule': attendance.schedule,
+        'student': attendance.student,
+        'booking': attendance.booking,
+        'store': attendance.schedule.store,
+        'trainer': attendance.schedule.trainer,
+        'room': attendance.schedule.room,
+    }
+    if actor.company_id is not None:
+        related['actor'] = actor
+    assert_same_company(company_id, **related)
     if not _can_confirm(actor, attendance):
         raise ResourceNotFound(message='考勤记录不存在。')
     if final_status not in FINAL_STATUSES:

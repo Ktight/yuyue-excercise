@@ -104,14 +104,18 @@ class AttendanceViewSet(ContractResponseMixin, viewsets.ReadOnlyModelViewSet):
         attendance = self.get_object()
         serializer = AttendanceConfirmationSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        attendance = confirm_attendance(
-            attendance.id,
-            request.user,
-            company_id=attendance.company_id,
-            final_status=serializer.validated_data['status'],
-            note=serializer.validated_data.get('note', ''),
-        )
-        return success_response(data=self.get_serializer(attendance).data)
+
+        def _confirm():
+            updated = confirm_attendance(
+                attendance.id,
+                request.user,
+                company_id=attendance.company_id,
+                final_status=serializer.validated_data['status'],
+                note=serializer.validated_data.get('note', ''),
+            )
+            return success_response(data=self.get_serializer(updated).data)
+
+        return run_idempotent(request, _confirm)
 
     @action(detail=False, methods=['get'], url_path='stats')
     def stats(self, request):

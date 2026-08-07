@@ -28,3 +28,9 @@ def test_assert_same_company_resolves_room_via_store():
         store = Store()
 
     assert_same_company(7, room=Room())
+
+
+def test_assert_same_company_rejects_mismatch():
+    with pytest.raises(TenantIntegrityError) as exc:
+        assert_same_company(1, student=_Obj(2))
+    assert exc.value.error_code == 'TENANT_MISMATCH'

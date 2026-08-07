@@ -110,6 +110,41 @@ def test_schedule_patch_rejects_cross_tenant_relations(
     assert schedule.trainer_id == trainer_user.id
 
 
+def test_schedule_create_rejects_cross_tenant_trainer(
+    api_client,
+    company_admin_user,
+    test_company,
+    test_store,
+):
+    room = _room(test_store)
+    course = _course(test_company)
+    _, _, _, _, trainer_b = _second_tenant()
+    api_client.force_authenticate(company_admin_user)
+
+    response = api_client.post(
+        '/api/schedules/',
+        {
+            'store': test_store.id,
+            'room': room.id,
+            'course_template': course.id,
+            'trainer': trainer_b.id,
+            'course_date': str(timezone.localdate() + timedelta(days=6)),
+            'start_time': '16:00:00',
+            'end_time': '17:00:00',
+            'capacity': 5,
+            'schedule_mode': 'single',
+            'status': 'published',
+        },
+        format='json',
+    )
+
+    assert response.status_code == 400
+    assert not CourseSchedule.objects.filter(
+        course_template=course,
+        trainer=trainer_b,
+    ).exists()
+
+
 def test_schedule_capacity_cannot_drop_below_active_bookings(
     api_client,
     company_admin_user,

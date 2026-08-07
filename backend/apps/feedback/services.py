@@ -8,6 +8,7 @@ from apps.training.models import ClassRecord, TrainingPlan
 from apps.training.services import calculate_plan_progress
 from core.constants import AttendanceStatus
 from core.exceptions import ConflictError, ResourceNotFound
+from core.tenant_integrity import assert_same_company
 
 from .models import StudentFeedback
 
@@ -41,6 +42,11 @@ def create_student_feedback(student, data):
             code='CLASS_RECORD_NOT_FOUND',
             message='课时记录不存在。',
         )
+    assert_same_company(
+        student.company_id,
+        student=student,
+        class_record=record,
+    )
     if record.status != 'completed':
         raise ConflictError(
             code='CLASS_RECORD_NOT_COMPLETED',

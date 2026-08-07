@@ -138,6 +138,83 @@ def _backoff_seconds(attempts):
     return min(2 ** max(attempts, 1), 3600)
 
 
+def reclaim_stale_running_jobs(*, stale_after_seconds=None):
+    """Requeue jobs stuck in running after a worker crash/timeout."""
+    from django.conf import settings
+
+    if stale_after_seconds is None:
+        stale_after_seconds = int(
+            getattr(settings, 'BACKGROUND_JOB_LOCK_STALE_SECONDS', 900)
+        )
+    cutoff = timezone.now() - timedelta(seconds=max(stale_after_seconds, 1))
+    reclaimed = 0
+    with transaction.atomic():
+        queryset = (
+            BackgroundJob.objects.select_for_update(skip_locked=True)
+            .filter(
+                status=BackgroundJob.STATUS_RUNNING,
+                locked_at__lte=cutoff,
+            )
+            .order_by('locked_at', 'id')
+        )
+        for job in queryset:
+            if job.attempts >= job.max_attempts:
+                job.status = BackgroundJob.STATUS_DEAD
+                job.finished_at = timezone.now()
+                job.last_error = (
+                    job.last_error
+                    or 'Job lock expired after max attempts; marked dead.'
+                )
+                job.save(
+                    update_fields=[
+                        'status',
+                        'finished_at',
+                        'last_error',
+                        'updated_at',
+                    ]
+                )
+            else:
+                job.status = BackgroundJob.STATUS_FAILED
+                job.run_after = timezone.now()
+                job.last_error = (
+                    job.last_error or 'Job lock expired; reclaimed for retry.'
+                )
+                job.finished_at = None
+                job.save(
+                    update_fields=[
+                        'status',
+                        'run_after',
+                        'last_error',
+                        'finished_at',
+                        'updated_at',
+                    ]
+                )
+            reclaimed += 1
+    return reclaimed
+
+
+def enqueue_maintenance_jobs(*, now=None):
+    """Enqueue daily cleanup/purge jobs with stable idempotency keys."""
+    now = now or timezone.now()
+    day_key = now.date().isoformat()
+    results = {}
+    results['cleanup_orphan_media'] = enqueue_job(
+        KIND_CLEANUP_ORPHAN_MEDIA,
+        {'dry_run': False, 'older_than_hours': 24},
+        idempotency_key=f'cleanup_orphan_media:{day_key}',
+        run_after=now,
+        max_attempts=3,
+    )
+    results['purge_registration_artifacts'] = enqueue_job(
+        KIND_PURGE_REGISTRATION_ARTIFACTS,
+        {'days': 30},
+        idempotency_key=f'purge_registration_artifacts:{day_key}',
+        run_after=now,
+        max_attempts=3,
+    )
+    return results
+
+
 def claim_jobs(limit=10):
     """Claim due pending/failed jobs for processing."""
     now = timezone.now()
@@ -219,8 +296,11 @@ def process_job(job):
         return False
 
 
-def process_due_jobs(*, limit=10):
+def process_due_jobs(*, limit=10, enqueue_maintenance=False):
     """Claim and process a batch of due jobs. Returns (succeeded, failed)."""
+    reclaim_stale_running_jobs()
+    if enqueue_maintenance:
+        enqueue_maintenance_jobs()
     succeeded = 0
     failed = 0
     for job in claim_jobs(limit=limit):
