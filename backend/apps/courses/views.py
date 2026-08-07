@@ -1,3 +1,4 @@
+from django.db import IntegrityError
 from django.db.models import Count, Exists, F, OuterRef, Q
 from django.utils import timezone
 from rest_framework import serializers, viewsets
@@ -11,6 +12,7 @@ from apps.accounts.throttles import BookingActionRateThrottle
 from apps.members.models import StudentProfile
 from apps.members.services import validate_member_card
 from core.constants import CourseCategory, CourseDifficulty, ResourceStatus, UserRole
+from core.exceptions import ConflictError
 from core.mixins import ContractResponseMixin
 from core.permissions import IsCompanyAdmin, IsStoreManager, IsTrainer
 from core.responses import success_response
@@ -271,9 +273,22 @@ class CourseScheduleViewSet(ContractResponseMixin, viewsets.ModelViewSet):
         return success_response(data=output.data, status=HTTP_201_CREATED)
 
     def perform_create(self, serializer):
-        serializer.save(
-            company_id=serializer.validated_data['course_template'].company_id
-        )
+        try:
+            serializer.save(
+                company_id=serializer.validated_data['course_template'].company_id
+            )
+        except IntegrityError as exc:
+            if 'exclude_overlapping' in str(exc):
+                raise ConflictError(message='排课时间与已有排课冲突。') from exc
+            raise
+
+    def perform_update(self, serializer):
+        try:
+            serializer.save()
+        except IntegrityError as exc:
+            if 'exclude_overlapping' in str(exc):
+                raise ConflictError(message='排课时间与已有排课冲突。') from exc
+            raise
 
     @action(detail=True, methods=['post'], url_path='book')
     def book(self, request, pk=None):

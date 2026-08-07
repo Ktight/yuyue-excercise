@@ -5,6 +5,7 @@ from core.constants import CourseCategory, CourseDifficulty, UserRole
 from core.serializers import RejectUnknownFieldsMixin
 
 from .models import CourseBooking, CourseSchedule, CourseTemplate
+from .schedule_conflicts import assert_schedule_slot_available
 
 
 class CourseTemplateSerializer(
@@ -215,6 +216,18 @@ class CourseScheduleSerializer(
                         ]
                     }
                 )
+
+        effective_status = attrs.get('status', instance.status)
+        if effective_status == 'published':
+            assert_schedule_slot_available(
+                room=room,
+                trainer=trainer,
+                course_date=attrs.get('course_date', instance.course_date),
+                start_time=start_time,
+                end_time=end_time,
+                exclude_id=instance.pk,
+            )
+
         return attrs
 
 
@@ -311,6 +324,15 @@ class CourseScheduleCreateSerializer(
         elif attrs.get('recurring_rule') is not None or attrs.get('end_date') is not None:
             raise serializers.ValidationError(
                 {'recurring_rule': ['单次排课不能提供周期规则。']}
+            )
+
+        if attrs.get('status', 'published') == 'published':
+            assert_schedule_slot_available(
+                room=attrs['room'],
+                trainer=attrs['trainer'],
+                course_date=attrs['course_date'],
+                start_time=attrs['start_time'],
+                end_time=attrs['end_time'],
             )
 
         return attrs

@@ -79,6 +79,16 @@ class ClassMediaSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = ['id', 'class_record']
 
+    def to_representation(self, instance):
+        from utils.storage import get_media_access_url, get_media_storage
+
+        data = super().to_representation(instance)
+        asset = getattr(instance, 'upload_asset', None)
+        if asset is not None:
+            storage = get_media_storage()
+            data['file_url'] = get_media_access_url(storage, asset.storage_name)
+        return data
+
     def validate_annotations(self, value):
         if value is not None and not isinstance(value, dict):
             raise serializers.ValidationError('必须为 JSON 对象或 null。')

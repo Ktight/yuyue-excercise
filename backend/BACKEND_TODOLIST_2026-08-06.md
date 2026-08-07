@@ -122,14 +122,14 @@ PostgreSQL/Redis/MinIO 联调优先使用 Compose（`D:\yuyue\docker-compose.yml
 | --- | --- | --- | --- | --- |
 | P1-1 | BE-G0-04 | 版本治理收尾 | tag 未发布 | 单一权威版本；CI 无漂移 |
 | P1-2 | BE-BIZ-02 | 真实短信沙箱 | 仅有 HTTP adapter + 重试 | 沙箱号码 E2E；503 映射验证 |
-| P1-3 | BE-BIZ-07 | 排课时间重叠 | 缺 ExclusionConstraint | PG 下并发创建重叠排课被拒绝 |
+| P1-3 | BE-BIZ-07 | 排课时间重叠 | 🟡 应用层 + PG ExclusionConstraint 已实现，待 CI 验证 | PG 下并发创建重叠排课被拒绝 |
 | P1-4 | BE-SEC-01 | PG 跨表一致性 | 仅 SQLite 本地验证 | 故意跨租户写入被 DB/服务拒绝 |
-| P1-5 | BE-SEC-04 | 私有媒体签名访问 | 上传所有权已有；缺签名 URL | 越权不可长期访问；413/415 边界 |
+| P1-5 | BE-SEC-04 | 私有媒体签名访问 | 🟡 生产 `querystring_auth` + `get_media_access_url` 已实现 | 越权不可长期访问；413/415 边界 |
 | P1-6 | BE-SEC-03 | 高敏数据保留/删除 | 基线文档已有 | 产品/法务签字 + 删除/导出演练 |
 | P1-7 | BE-INF-05 | 指标/追踪/告警 | 仅 JSON 日志 | RED 指标 + SLO + 故障演练告警 |
 | P1-8 | BE-INF-07 | 容量实跑 | 模型基线待填输入 | P95/P99 在预算内；见 `CAPACITY_MODEL_BASELINE.md` |
-| P1-9 | AUTHZ-MATRIX | 106 操作权限矩阵 | 部分 View 手写 scope | 每操作至少 1 个跨租户负向测试 |
-| P1-10 | BE-QA-03 | 运行时契约一致性 | 仅静态 OpenAPI 校验 | 真实响应 vs Schema 抽检通过 |
+| P1-9 | AUTHZ-MATRIX | 106 操作权限矩阵 | 🟡 `audit_authz_matrix` + 跨租户排课负向测试已补 | 每操作至少 1 个跨租户负向测试 |
+| P1-10 | BE-QA-03 | 运行时契约一致性 | 🟡 `verify_contract_runtime` + CI 步骤已加 | 真实响应 vs Schema 抽检通过 |
 
 ---
 

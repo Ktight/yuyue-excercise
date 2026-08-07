@@ -3,6 +3,7 @@
 from pathlib import Path
 from types import SimpleNamespace
 
+from django.conf import settings
 from django.core.files.storage import Storage
 from django.db.models import Q
 from PIL import Image, UnidentifiedImageError
@@ -22,6 +23,7 @@ from core.responses import success_response
 from core.throttles import BusinessMutationRateThrottle
 from utils.media_validation import validate_image_content, validate_video_signature
 from utils.storage import (
+    build_canonical_media_url,
     generate_thumbnail,
     get_media_storage,
     get_public_media_url,
@@ -529,7 +531,10 @@ class FileUploadView(APIView):
         saved_name = storage.save(upload_path, uploaded_file)
 
         try:
-            file_url = get_public_media_url(storage.url(saved_name))
+            if settings.DEBUG:
+                stored_file_url = get_public_media_url(storage.url(saved_name))
+            else:
+                stored_file_url = build_canonical_media_url(saved_name)
             thumbnail_url = self._thumbnail_url(
                 storage,
                 saved_name,
@@ -552,7 +557,7 @@ class FileUploadView(APIView):
                 uploader=request.user,
                 media_type=media_type,
                 storage_name=saved_name,
-                file_url=file_url,
+                file_url=stored_file_url,
                 thumbnail_url=thumbnail_url,
             )
         except Exception:
@@ -560,7 +565,7 @@ class FileUploadView(APIView):
             raise
         return success_response(
             data={
-                'file_url': file_url,
+                'file_url': stored_file_url,
                 'thumbnail_url': thumbnail_url,
             },
             status=status.HTTP_201_CREATED,

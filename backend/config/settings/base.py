@@ -193,6 +193,9 @@ STATIC_URL = 'static/'
 MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
 MEDIA_PUBLIC_BASE_URL = os.environ.get('DJANGO_MEDIA_PUBLIC_BASE_URL', '').strip()
+MEDIA_SIGNED_URL_EXPIRES = int(
+    os.environ.get('DJANGO_MEDIA_SIGNED_URL_EXPIRES', '3600')
+)
 MEDIA_MAX_IMAGE_PIXELS = int(
     os.environ.get('DJANGO_MEDIA_MAX_IMAGE_PIXELS', '50000000')
 )
