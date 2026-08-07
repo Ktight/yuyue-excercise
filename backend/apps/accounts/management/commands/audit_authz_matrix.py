@@ -8,7 +8,7 @@ from django.core.management.base import BaseCommand
 from django.urls import get_resolver
 
 
-ROOT = Path(__file__).resolve().parents[4]
+ROOT = Path(__file__).resolve().parents[5]
 CONTRACT = ROOT / 'contracts' / 'openapi.yaml'
 
 
