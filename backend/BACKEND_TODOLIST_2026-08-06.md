@@ -125,12 +125,12 @@ PostgreSQL/Redis/MinIO 联调优先使用 Compose（`D:\yuyue\docker-compose.yml
 | P1-3 | BE-BIZ-07 | 排课时间重叠 | ✅ 应用层 + PG ExclusionConstraint；CI 已验证 | PG 下并发创建重叠排课被拒绝 |
 | P1-4 | BE-SEC-01 | PG 跨表一致性 | 🟡 写路径 `assert_same_company` 已覆盖预约/排课创建与更新/考勤确认/课时/反馈/会员流水/媒体关联；DB 级跨表约束仍待 | 故意跨租户写入被 DB/服务拒绝 |
 | P1-5 | BE-SEC-04 | 私有媒体签名访问 | ✅ 生产 `querystring_auth` + `get_media_access_url` | 越权不可长期访问；413/415 边界 |
-| P1-5b | BE-SEC-06 | 写操作 Idempotency-Key | ✅ 预约创建/取消/签到/考勤确认已接入 | 重试返回相同成功响应；键复用冲突拒绝 |
+| P1-5b | BE-SEC-06 | 写操作 Idempotency-Key | ✅ 预约创建/取消、签到/确认、反馈创建、课时创建/完成、会员 PATCH 已接入 | 重试返回相同成功响应；键复用冲突拒绝 |
 | P1-6 | BE-SEC-03 | 高敏数据保留/删除 | 基线文档已有 | 产品/法务签字 + 删除/导出演练 |
-| P1-7 | BE-INF-05 | 指标/追踪/告警 | 🟡 `/api/metrics/` + `evaluate_metric_alerts`；webhook 可选 | RED 指标 + SLO + 故障演练告警 |
+| P1-7 | BE-INF-05 | 指标/追踪/告警 | 🟡 `/api/metrics/` + settings SLO（错误率/可选平均延迟）+ `evaluate_metric_alerts`；webhook 可选 | RED 指标 + SLO + 故障演练告警 |
 | P1-7b | BE-INF-02 | 后台任务队列 | ✅ Postgres `BackgroundJob` + stale lock reclaim + 日维保入队；worker `--enqueue-maintenance` | 可靠重试；缩略图/清理入队 |
 | P1-8 | BE-INF-07 | 容量实跑 | 模型基线待填输入 | P95/P99 在预算内；见 `CAPACITY_MODEL_BASELINE.md` |
-| P1-9 | AUTHZ-MATRIX | 106 操作权限矩阵 | 🟡 排课创建/考勤确认/反馈创建/课时创建等跨租户写负向已补 | 每操作至少 1 个跨租户负向测试 |
+| P1-9 | AUTHZ-MATRIX | 106 操作权限矩阵 | 🟡 规划创建/体测创建/跨公司媒体关联等写负向已补 | 每操作至少 1 个跨租户负向测试 |
 | P1-10 | BE-QA-03 | 运行时契约一致性 | ✅ `verify_contract_runtime` + CI 步骤 | 真实响应 vs Schema 抽检通过 |
 
 ---

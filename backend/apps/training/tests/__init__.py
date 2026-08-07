@@ -449,6 +449,50 @@ class PhaseEightAPITests(APITestCase):
             1,
         )
 
+    def test_other_company_trainer_cannot_create_training_plan(self):
+        other_company = Company.objects.create(
+            name='Phase 8 Other',
+            contact_person='Other',
+            contact_phone='13800000090',
+            contract_start=date(2026, 1, 1),
+            contract_end=date(2026, 12, 31),
+            status='active',
+        )
+        other_store = Store.objects.create(
+            company=other_company,
+            name='Other Store',
+            address='Elsewhere',
+            phone='13800000091',
+            business_hours='09:00-18:00',
+            status='active',
+        )
+        other_trainer = User.objects.create_user(
+            phone='13800000092',
+            name='Other Trainer',
+            role='trainer',
+            company=other_company,
+            store=other_store,
+        )
+        self.client.force_authenticate(other_trainer)
+        response = self.client.post(
+            '/api/training-plans/',
+            {
+                'student': self.student_profile.id,
+                'title': 'Foreign plan',
+                'start_date': '2026-07-01',
+                'end_date': '2026-09-22',
+                'target_frequency_per_week': 2,
+                'goal_description': 'Should fail',
+                'focus_tags': ['core'],
+                'status': 'active',
+            },
+            format='json',
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertFalse(
+            TrainingPlan.objects.filter(title='Foreign plan').exists()
+        )
+
     @override_settings(
         MEDIA_ROOT=TEST_MEDIA_ROOT,
         ALLOWED_HOSTS=['testserver', 'api.example.com'],

@@ -16,6 +16,7 @@ from rest_framework.views import APIView
 
 from core.constants import UserRole
 from core.exceptions import ConflictError
+from core.idempotency import run_idempotent
 from core.mixins import ContractResponseMixin
 from core.permissions import IsCompanyAdmin, IsTrainer
 from core.responses import success_response
@@ -188,12 +189,19 @@ class ClassRecordViewSet(ContractResponseMixin, viewsets.ModelViewSet):
     def create(self, request, *args, **kwargs):
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        record = serializer.save()
-        output = ClassRecordSerializer(
-            record,
-            context=self.get_serializer_context(),
-        )
-        return success_response(data=output.data, status=status.HTTP_201_CREATED)
+
+        def _create():
+            record = serializer.save()
+            output = ClassRecordSerializer(
+                record,
+                context=self.get_serializer_context(),
+            )
+            return success_response(
+                data=output.data,
+                status=status.HTTP_201_CREATED,
+            )
+
+        return run_idempotent(request, _create)
 
     def perform_update(self, serializer):
         if serializer.instance.status == 'completed':
@@ -205,15 +213,22 @@ class ClassRecordViewSet(ContractResponseMixin, viewsets.ModelViewSet):
 
     @action(detail=True, methods=['post'], url_path='complete')
     def draft_to_complete(self, request, *args, **kwargs):
-        record = self.get_object()
-        if record.status != 'draft':
-            raise ConflictError(
-                code='CLASS_RECORD_ALREADY_COMPLETED',
-                message='课时记录已经完成。',
+        self.get_object()
+
+        def _complete():
+            current = self.get_object()
+            if current.status != 'draft':
+                raise ConflictError(
+                    code='CLASS_RECORD_ALREADY_COMPLETED',
+                    message='课时记录已经完成。',
+                )
+            current.status = 'completed'
+            current.save(update_fields=['status', 'updated_at'])
+            return success_response(
+                data=ClassRecordSerializer(current).data
             )
-        record.status = 'completed'
-        record.save(update_fields=['status', 'updated_at'])
-        return success_response(data=ClassRecordSerializer(record).data)
+
+        return run_idempotent(request, _complete)
 
     @action(detail=True, methods=['post'])
     def unlink(self, request, *args, **kwargs):

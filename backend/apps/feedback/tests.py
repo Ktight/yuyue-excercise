@@ -418,3 +418,32 @@ class PhaseTenAPITests(APITestCase):
         self.assertFalse(
             StudentFeedback.objects.filter(class_record=record).exists()
         )
+
+    def test_feedback_create_idempotency_key_replays(self):
+        record = self._record(1, status='completed')
+        self.client.force_authenticate(self.student)
+        headers = {'HTTP_IDEMPOTENCY_KEY': 'feedback-create-once'}
+        payload = {
+            'class_record': record.id,
+            'feeling': 'moderate',
+            'comment': 'stable',
+        }
+        first = self.client.post(
+            '/api/feedback/',
+            payload,
+            format='json',
+            **headers,
+        )
+        second = self.client.post(
+            '/api/feedback/',
+            payload,
+            format='json',
+            **headers,
+        )
+        self.assertEqual(first.status_code, 201)
+        self.assertEqual(second.status_code, 201)
+        self.assertEqual(first.data, second.data)
+        self.assertEqual(
+            StudentFeedback.objects.filter(class_record=record).count(),
+            1,
+        )

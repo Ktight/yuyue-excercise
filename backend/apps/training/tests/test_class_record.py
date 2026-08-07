@@ -494,3 +494,51 @@ def test_other_company_trainer_cannot_create_class_record(
 
     assert response.status_code == 400
     assert not ClassRecord.objects.filter(attendance=attendance).exists()
+
+
+def test_class_record_create_and_complete_idempotency_key_replays(
+    api_client,
+    trainer_user,
+    class_context,
+):
+    api_client.force_authenticate(trainer_user)
+    create_headers = {'HTTP_IDEMPOTENCY_KEY': 'class-record-create-1'}
+    payload = _record_payload(class_context['attendance'].id)
+
+    first = api_client.post(
+        '/api/class-records/',
+        payload,
+        format='json',
+        **create_headers,
+    )
+    second = api_client.post(
+        '/api/class-records/',
+        payload,
+        format='json',
+        **create_headers,
+    )
+    assert first.status_code == 201
+    assert second.status_code == 201
+    assert first.data == second.data
+    assert ClassRecord.objects.filter(
+        attendance=class_context['attendance']
+    ).count() == 1
+
+    record_id = first.data['data']['id']
+    complete_headers = {'HTTP_IDEMPOTENCY_KEY': 'class-record-complete-1'}
+    complete_first = api_client.post(
+        f'/api/class-records/{record_id}/complete/',
+        {},
+        format='json',
+        **complete_headers,
+    )
+    complete_second = api_client.post(
+        f'/api/class-records/{record_id}/complete/',
+        {},
+        format='json',
+        **complete_headers,
+    )
+    assert complete_first.status_code == 200
+    assert complete_second.status_code == 200
+    assert complete_first.data == complete_second.data
+    assert ClassRecord.objects.get(pk=record_id).status == 'completed'
