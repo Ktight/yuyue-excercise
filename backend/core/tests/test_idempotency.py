@@ -10,7 +10,6 @@ from core.constants import UserRole
 from core.exceptions import ConflictError
 from core.idempotency import run_idempotent
 
-
 pytestmark = pytest.mark.django_db
 
 

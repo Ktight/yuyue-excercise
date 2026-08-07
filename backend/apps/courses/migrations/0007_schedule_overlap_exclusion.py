@@ -7,8 +7,8 @@ ADD CONSTRAINT exclude_overlapping_room_schedule
 EXCLUDE USING gist (
     room_id WITH =,
     tsrange(
-        timestamp(course_date, start_time),
-        timestamp(course_date, end_time),
+        (course_date + start_time),
+        (course_date + end_time),
         '[)'
     ) WITH &&
 ) WHERE (status = 'published');
@@ -20,8 +20,8 @@ ADD CONSTRAINT exclude_overlapping_trainer_schedule
 EXCLUDE USING gist (
     trainer_id WITH =,
     tsrange(
-        timestamp(course_date, start_time),
-        timestamp(course_date, end_time),
+        (course_date + start_time),
+        (course_date + end_time),
         '[)'
     ) WITH &&
 ) WHERE (status = 'published');

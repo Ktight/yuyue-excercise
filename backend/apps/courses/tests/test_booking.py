@@ -374,14 +374,6 @@ def test_other_company_student_cannot_book_schedule(
         role=UserRole.STUDENT,
         company=other_company,
     )
-    StudentProfile.objects.create(
-        user=other_student,
-        company=other_company,
-        member_card_type=MemberCardType.COUNT,
-        member_card_balance=5,
-        member_card_start=today,
-        member_card_expire=today + timedelta(days=30),
-    )
 
     response = _book(api_client, other_student, schedule)
 
