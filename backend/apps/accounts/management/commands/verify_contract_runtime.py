@@ -40,7 +40,7 @@ class Command(BaseCommand):
         if login.status_code != 200:
             raise CommandError(f'Login failed: {login.status_code}')
 
-        token = login.data['data']['access']
+        token = login.data['data']['access_token']
         client.credentials(HTTP_AUTHORIZATION=f'Bearer {token}')
 
         samples = [
