@@ -274,12 +274,20 @@ def test_overlapping_booking_is_blocked(
         capacity=10,
         facilities={},
     )
+    second_trainer = User.objects.create_user(
+        phone='13910000099',
+        password='TestPass123!',
+        name='Trainer Overlap',
+        role=UserRole.TRAINER,
+        company=test_company,
+        store=test_store,
+    )
     overlapping = CourseSchedule.objects.create(
         company=test_company,
         store=test_store,
         room=second_room,
         course_template=course_template,
-        trainer=trainer_user,
+        trainer=second_trainer,
         course_date=schedule.course_date,
         start_time=time(10, 30),
         end_time=time(11, 30),
@@ -295,4 +303,114 @@ def test_overlapping_booking_is_blocked(
     assert not CourseBooking.objects.filter(
         schedule=overlapping,
         student=student_user,
+    ).exists()
+
+
+def test_booking_cancel_idempotency_key_replays_same_response(
+    api_client,
+    student_user,
+    schedule,
+):
+    booked = _book(api_client, student_user, schedule)
+    assert booked.status_code == 201
+    booking_id = booked.data['data']['id']
+    headers = {'HTTP_IDEMPOTENCY_KEY': 'cancel-once-001'}
+
+    first = api_client.delete(
+        f'/api/bookings/{booking_id}/cancel/',
+        **headers,
+    )
+    second = api_client.delete(
+        f'/api/bookings/{booking_id}/cancel/',
+        **headers,
+    )
+
+    assert first.status_code == 200
+    assert second.status_code == 200
+    assert first.data == second.data
+
+
+def test_booking_idempotency_key_replays_same_response(
+    api_client,
+    student_user,
+    schedule,
+):
+    api_client.force_authenticate(student_user)
+    headers = {'HTTP_IDEMPOTENCY_KEY': 'book-once-001'}
+
+    first = api_client.post(
+        f'/api/schedules/{schedule.id}/book/',
+        {},
+        format='json',
+        **headers,
+    )
+    second = api_client.post(
+        f'/api/schedules/{schedule.id}/book/',
+        {},
+        format='json',
+        **headers,
+    )
+
+    assert first.status_code == 201
+    assert second.status_code == 201
+    assert first.data == second.data
+    assert CourseBooking.objects.filter(
+        schedule=schedule,
+        student=student_user,
+    ).count() == 1
+
+
+def test_booking_idempotency_key_rejects_different_payload(
+    api_client,
+    student_user,
+    schedule,
+):
+    api_client.force_authenticate(student_user)
+    headers = {'HTTP_IDEMPOTENCY_KEY': 'book-reuse-001'}
+
+    first = api_client.post(
+        f'/api/schedules/{schedule.id}/book/',
+        {},
+        format='json',
+        **headers,
+    )
+    reused = api_client.post(
+        f'/api/schedules/{schedule.id}/book/',
+        {'student_id': student_user.id},
+        format='json',
+        **headers,
+    )
+
+    assert first.status_code == 201
+    assert reused.status_code == 409
+    assert reused.data['code'] == 'IDEMPOTENCY_KEY_REUSED'
+
+
+def test_other_company_student_cannot_book_schedule(
+    api_client,
+    schedule,
+    test_company,
+):
+    today = timezone.localdate()
+    other_company = type(test_company).objects.create(
+        name='Other Booking Company',
+        contact_person='Other Admin',
+        contact_phone='13970000000',
+        contract_start=today,
+        contract_end=today + timedelta(days=365),
+    )
+    other_student = User.objects.create_user(
+        phone='13970000001',
+        password='TestPass123!',
+        name='Other Student',
+        role=UserRole.STUDENT,
+        company=other_company,
+    )
+
+    response = _book(api_client, other_student, schedule)
+
+    assert response.status_code == 404
+    assert not CourseBooking.objects.filter(
+        schedule=schedule,
+        student=other_student,
     ).exists()

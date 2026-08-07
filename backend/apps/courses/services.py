@@ -1,7 +1,6 @@
 from datetime import timedelta
 
 from django.db import IntegrityError, transaction
-from django.db.models import Q
 from django.utils import timezone
 
 from apps.accounts.models import User
@@ -15,6 +14,7 @@ from core.constants import MemberCardType
 from core.exceptions import ConflictError, ContractAPIException, ResourceNotFound
 
 from .models import CourseBooking, CourseSchedule
+from .schedule_conflicts import recurring_dates_conflict
 
 
 def create_recurring_schedules(base_data, recurring_rule, end_date=None):
@@ -38,29 +38,25 @@ def create_recurring_schedules(base_data, recurring_rule, end_date=None):
     if not course_dates:
         return 0
 
-    conflict_filter = Q(
+    conflict_date, room_conflict, trainer_conflict = recurring_dates_conflict(
         room=base_data['room'],
-        course_date__in=course_dates,
-        start_time=base_data['start_time'],
-    ) | Q(
         trainer=base_data['trainer'],
-        course_date__in=course_dates,
+        course_dates=course_dates,
         start_time=base_data['start_time'],
+        end_time=base_data['end_time'],
     )
-
-    with transaction.atomic():
-        conflicts = CourseSchedule.objects.filter(conflict_filter)
-        if conflicts.filter(room=base_data['room']).exists():
+    if conflict_date is not None:
+        if room_conflict:
             raise ConflictError(
                 message='场地在所选周期时间内已有排课。',
                 errors={'room': ['场地排课时间冲突。']},
             )
-        if conflicts.filter(trainer=base_data['trainer']).exists():
-            raise ConflictError(
-                message='训练师在所选周期时间内已有排课。',
-                errors={'trainer': ['训练师排课时间冲突。']},
-            )
+        raise ConflictError(
+            message='训练师在所选周期时间内已有排课。',
+            errors={'trainer': ['训练师排课时间冲突。']},
+        )
 
+    with transaction.atomic():
         schedules = []
         for course_date in course_dates:
             schedule_data = dict(base_data)

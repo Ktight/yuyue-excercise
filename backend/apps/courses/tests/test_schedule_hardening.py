@@ -210,6 +210,142 @@ def test_superadmin_course_template_create_requires_explicit_company(
     assert created.data['data']['company'] == test_company.id
 
 
+def test_overlapping_room_schedule_is_blocked(
+    api_client,
+    company_admin_user,
+    test_company,
+    test_store,
+    trainer_user,
+):
+    room = _room(test_store)
+    course = _course(test_company)
+    existing = _schedule(
+        test_company,
+        test_store,
+        room,
+        course,
+        trainer_user,
+        days=8,
+    )
+    api_client.force_authenticate(company_admin_user)
+
+    response = api_client.post(
+        '/api/schedules/',
+        {
+            'store': test_store.id,
+            'room': room.id,
+            'course_template': course.id,
+            'trainer': trainer_user.id,
+            'course_date': str(existing.course_date),
+            'start_time': '10:30:00',
+            'end_time': '11:30:00',
+            'capacity': 5,
+            'schedule_mode': 'single',
+            'status': 'published',
+        },
+        format='json',
+    )
+
+    assert response.status_code == 409
+    assert CourseSchedule.objects.filter(
+        room=room,
+        course_date=existing.course_date,
+    ).count() == 1
+
+
+def test_overlapping_trainer_schedule_is_blocked(
+    api_client,
+    company_admin_user,
+    test_company,
+    test_store,
+    trainer_user,
+):
+    room_a = _room(test_store, 'Room A')
+    room_b = _room(test_store, 'Room B')
+    course = _course(test_company)
+    existing = _schedule(
+        test_company,
+        test_store,
+        room_a,
+        course,
+        trainer_user,
+        days=8,
+    )
+    api_client.force_authenticate(company_admin_user)
+
+    response = api_client.post(
+        '/api/schedules/',
+        {
+            'store': test_store.id,
+            'room': room_b.id,
+            'course_template': course.id,
+            'trainer': trainer_user.id,
+            'course_date': str(existing.course_date),
+            'start_time': '10:30:00',
+            'end_time': '11:30:00',
+            'capacity': 5,
+            'schedule_mode': 'single',
+            'status': 'published',
+        },
+        format='json',
+    )
+
+    assert response.status_code == 409
+
+
+def test_adjacent_schedules_are_allowed(
+    api_client,
+    company_admin_user,
+    test_company,
+    test_store,
+    trainer_user,
+):
+    room = _room(test_store)
+    course = _course(test_company)
+    existing = _schedule(
+        test_company,
+        test_store,
+        room,
+        course,
+        trainer_user,
+        days=8,
+    )
+    api_client.force_authenticate(company_admin_user)
+
+    response = api_client.post(
+        '/api/schedules/',
+        {
+            'store': test_store.id,
+            'room': room.id,
+            'course_template': course.id,
+            'trainer': trainer_user.id,
+            'course_date': str(existing.course_date),
+            'start_time': '11:00:00',
+            'end_time': '12:00:00',
+            'capacity': 5,
+            'schedule_mode': 'single',
+            'status': 'published',
+        },
+        format='json',
+    )
+
+    assert response.status_code == 201
+
+
+def test_company_admin_cannot_filter_other_tenant_schedules(
+    api_client,
+    company_admin_user,
+):
+    _, store_b, _, _, _ = _second_tenant()
+    api_client.force_authenticate(company_admin_user)
+
+    response = api_client.get(f'/api/schedules/?store_id={store_b.id}')
+
+    assert response.status_code in {200, 403}
+    if response.status_code == 200:
+        assert response.data['data']['total'] == 0
+
+
 def test_schedule_discovery_and_booking_filters_are_validated(
     api_client,
     student_user,

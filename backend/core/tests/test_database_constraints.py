@@ -1,7 +1,7 @@
 from datetime import date, time, timedelta
 
 import pytest
-from django.db import IntegrityError, transaction
+from django.db import IntegrityError, connection, transaction
 
 from apps.companies.models import Room
 from apps.courses.models import CourseSchedule, CourseTemplate
@@ -108,6 +108,59 @@ def test_course_template_and_schedule_constraints(
     schedule_queryset = CourseSchedule.objects.filter(pk=schedule.pk)
     assert_update_rejected(schedule_queryset, capacity=0)
     assert_update_rejected(schedule_queryset, end_time=time(10, 0))
+
+
+@pytest.mark.skipif(
+    connection.vendor != 'postgresql',
+    reason='PostgreSQL exclusion constraints are required.',
+)
+def test_published_schedule_overlap_is_rejected(
+    test_company,
+    test_store,
+    trainer_user,
+):
+    room = Room.objects.create(
+        store=test_store,
+        name='Overlap Room',
+        capacity=8,
+        facilities={},
+    )
+    template = CourseTemplate.objects.create(
+        company=test_company,
+        name='Overlap Course',
+        category='group',
+        duration_minutes=60,
+        max_capacity=8,
+        difficulty='beginner',
+        status='active',
+    )
+    CourseSchedule.objects.create(
+        company=test_company,
+        store=test_store,
+        room=room,
+        course_template=template,
+        trainer=trainer_user,
+        course_date=date(2026, 3, 1),
+        start_time=time(10, 0),
+        end_time=time(11, 0),
+        capacity=8,
+        schedule_mode='single',
+        status='published',
+    )
+    with pytest.raises(IntegrityError), transaction.atomic():
+        CourseSchedule.objects.create(
+            company=test_company,
+            store=test_store,
+            room=room,
+            course_template=template,
+            trainer=trainer_user,
+            course_date=date(2026, 3, 1),
+            start_time=time(10, 30),
+            end_time=time(11, 30),
+            capacity=8,
+            schedule_mode='single',
+            status='published',
+        )
 
 
 def test_training_plan_and_class_record_constraints(

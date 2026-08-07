@@ -1,3 +1,4 @@
+from django.db import IntegrityError
 from django.db.models import Count, Exists, F, OuterRef, Q
 from django.utils import timezone
 from rest_framework import serializers, viewsets
@@ -11,6 +12,8 @@ from apps.accounts.throttles import BookingActionRateThrottle
 from apps.members.models import StudentProfile
 from apps.members.services import validate_member_card
 from core.constants import CourseCategory, CourseDifficulty, ResourceStatus, UserRole
+from core.exceptions import ConflictError
+from core.idempotency import run_idempotent
 from core.mixins import ContractResponseMixin
 from core.permissions import IsCompanyAdmin, IsStoreManager, IsTrainer
 from core.responses import success_response
@@ -271,9 +274,22 @@ class CourseScheduleViewSet(ContractResponseMixin, viewsets.ModelViewSet):
         return success_response(data=output.data, status=HTTP_201_CREATED)
 
     def perform_create(self, serializer):
-        serializer.save(
-            company_id=serializer.validated_data['course_template'].company_id
-        )
+        try:
+            serializer.save(
+                company_id=serializer.validated_data['course_template'].company_id
+            )
+        except IntegrityError as exc:
+            if 'exclude_overlapping' in str(exc):
+                raise ConflictError(message='排课时间与已有排课冲突。') from exc
+            raise
+
+    def perform_update(self, serializer):
+        try:
+            serializer.save()
+        except IntegrityError as exc:
+            if 'exclude_overlapping' in str(exc):
+                raise ConflictError(message='排课时间与已有排课冲突。') from exc
+            raise
 
     @action(detail=True, methods=['post'], url_path='book')
     def book(self, request, pk=None):
@@ -321,15 +337,19 @@ class BookingCreateView(APIView):
             raise serializers.ValidationError(
                 {'company': ['当前用户未关联公司。']}
             )
-        booking = create_booking(
-            schedule_id=schedule_id,
-            student_id=_booking_student_id(request),
-            company_id=request.user.company_id,
-        )
-        return success_response(
-            data=BookingSerializer(booking).data,
-            status=HTTP_201_CREATED,
-        )
+
+        def _create():
+            booking = create_booking(
+                schedule_id=schedule_id,
+                student_id=_booking_student_id(request),
+                company_id=request.user.company_id,
+            )
+            return success_response(
+                data=BookingSerializer(booking).data,
+                status=HTTP_201_CREATED,
+            )
+
+        return run_idempotent(request, _create)
 
     def post(self, request, schedule_id, *args, **kwargs):
         return self.create_response(request, schedule_id)
@@ -437,22 +457,28 @@ class BookingCancelView(APIView):
             schedule_id = serializers.IntegerField(
                 min_value=1
             ).run_validation(schedule_id)
-        if request.user.role == UserRole.TRAINER:
-            owns_booking = CourseBooking.objects.filter(
-                pk=booking_id,
+
+        def _cancel():
+            if request.user.role == UserRole.TRAINER:
+                owns_booking = CourseBooking.objects.filter(
+                    pk=booking_id,
+                    company_id=request.user.company_id,
+                    schedule__trainer=request.user,
+                ).exists()
+                if not owns_booking:
+                    raise PermissionDenied('只能取消自己授课排课下的预约。')
+            student_id = (
+                request.user.id if request.user.role == UserRole.STUDENT else None
+            )
+            booking = cancel_booking(
+                booking_id=booking_id,
                 company_id=request.user.company_id,
-                schedule__trainer=request.user,
-            ).exists()
-            if not owns_booking:
-                raise PermissionDenied('只能取消自己授课排课下的预约。')
-        student_id = request.user.id if request.user.role == UserRole.STUDENT else None
-        booking = cancel_booking(
-            booking_id=booking_id,
-            company_id=request.user.company_id,
-            student_id=student_id,
-            schedule_id=schedule_id,
-        )
-        return success_response(data=BookingSerializer(booking).data)
+                student_id=student_id,
+                schedule_id=schedule_id,
+            )
+            return success_response(data=BookingSerializer(booking).data)
+
+        return run_idempotent(request, _cancel)
 
     def delete(self, request, booking_id, *args, **kwargs):
         return self.cancel_response(request, booking_id)

@@ -111,6 +111,28 @@ class MemberTenantAPITests(APITestCase):
         self.assertEqual(assessments.status_code, 404)
         self.assertEqual(detail.data['code'], 'NOT_FOUND')
 
+    def test_other_company_manager_cannot_update_membership(self):
+        self.client.force_authenticate(self.trainer_a)
+        self.client.post('/api/students/', self.student_payload(), format='json')
+        profile = StudentProfile.objects.get()
+        manager_b = self.make_user(
+            '13900000005',
+            UserRole.STORE_MANAGER,
+            self.company_b,
+            self.store_b,
+        )
+
+        self.client.force_authenticate(manager_b)
+        response = self.client.patch(
+            f'/api/students/{profile.id}/membership/',
+            {'active': False, 'remaining_count': 1},
+            format='json',
+        )
+
+        self.assertEqual(response.status_code, 404)
+        profile.refresh_from_db()
+        self.assertTrue(profile.member_card_active)
+
     def test_student_phone_must_match_contract_format(self):
         self.client.force_authenticate(self.trainer_a)
         payload = self.student_payload()

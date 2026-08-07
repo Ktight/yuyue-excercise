@@ -103,6 +103,7 @@ jobs:
           python manage.py makemigrations --check --dry-run
           OBJECT_STORAGE_ENDPOINT_URL=https://s3.example.test python manage.py check --deploy --fail-level WARNING --settings=config.settings.production
           python manage.py migrate --noinput --settings=config.settings.test
+          python manage.py verify_contract_runtime --settings=config.settings.test
           python manage.py shell --settings=config.settings.test -c "from django.test import Client; client = Client(); readiness = client.get('/api/readiness/'); startup = client.get('/api/startup/'); assert readiness.status_code == 200, readiness.content; assert startup.status_code == 200, startup.content"
       - name: Run backend tests
         id: backend-tests

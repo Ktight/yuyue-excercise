@@ -5,7 +5,7 @@ from django.utils import timezone
 
 from apps.accounts.models import User
 from apps.attendance.models import Attendance
-from apps.companies.models import Room
+from apps.companies.models import Company, Room, Store
 from apps.courses.models import CourseBooking, CourseSchedule, CourseTemplate
 from apps.members.models import StudentProfile
 from apps.training.models import ClassRecord, TrainingPlan
@@ -302,3 +302,127 @@ def test_batch_create_class_records_for_checked_in_students(
         student_user.id,
         second_student.id,
     }
+
+
+def _second_tenant_for_records():
+    today = timezone.localdate()
+
+    company = Company.objects.create(
+        name='Record Tenant B',
+        contact_person='Tenant B',
+        contact_phone='13961000000',
+        contract_start=today,
+        contract_end=today + timedelta(days=365),
+    )
+    store = Store.objects.create(
+        company=company,
+        name='Record Store B',
+        address='Tenant B Road',
+        phone='021-61000000',
+        business_hours='08:00-22:00',
+    )
+    trainer = User.objects.create_user(
+        phone='13961000001',
+        password='TestPass123!',
+        name='Trainer Tenant B',
+        role=UserRole.TRAINER,
+        company=company,
+        store=store,
+    )
+    student = User.objects.create_user(
+        phone='13961000002',
+        password='TestPass123!',
+        name='Student Tenant B',
+        role=UserRole.STUDENT,
+        company=company,
+        store=store,
+    )
+    StudentProfile.objects.create(
+        user=student,
+        company=company,
+        home_store=store,
+        primary_trainer=trainer,
+        gender='female',
+        emergency_contact='13961000003',
+        member_card_type=MemberCardType.COUNT,
+        member_card_start=today,
+        member_card_expire=today + timedelta(days=90),
+        member_card_balance=10,
+        member_card_active=True,
+        health_notes='',
+        injury_history='',
+        contraindications='',
+        training_goal='Cross tenant',
+        preferred_style='Private',
+    )
+    room = Room.objects.create(
+        store=store,
+        name='Room B',
+        capacity=8,
+        facilities={},
+    )
+    template = CourseTemplate.objects.create(
+        company=company,
+        name='Tenant B Course',
+        category='group',
+        duration_minutes=60,
+        max_capacity=8,
+        difficulty='beginner',
+        description='Cross tenant',
+        status='active',
+    )
+    schedule = CourseSchedule.objects.create(
+        company=company,
+        store=store,
+        room=room,
+        course_template=template,
+        trainer=trainer,
+        course_date=today,
+        start_time=time(10),
+        end_time=time(11),
+        capacity=8,
+        schedule_mode='single',
+        status='completed',
+    )
+    booking = CourseBooking.objects.create(
+        company=company,
+        schedule=schedule,
+        student=student,
+        status='booked',
+    )
+    attendance = Attendance.objects.create(
+        company=company,
+        booking=booking,
+        schedule=schedule,
+        student=student,
+        check_in_time=timezone.now(),
+        status=AttendanceStatus.PRESENT,
+        checked_by=trainer,
+    )
+    record = ClassRecord.objects.create(
+        company=company,
+        student=student,
+        trainer=trainer,
+        store=store,
+        schedule=schedule,
+        attendance=attendance,
+        class_date=today,
+        theme='Tenant B class',
+        session_number=1,
+        pose_sequence=POSE_SEQUENCE,
+        completion_rating=4,
+        status='completed',
+    )
+    return company, trainer, record
+
+
+def test_other_company_trainer_cannot_read_class_record(
+    api_client,
+    trainer_user,
+):
+    _, _, foreign_record = _second_tenant_for_records()
+    api_client.force_authenticate(trainer_user)
+
+    response = api_client.get(f'/api/class-records/{foreign_record.id}/')
+
+    assert response.status_code == 404

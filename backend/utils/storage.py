@@ -57,6 +57,44 @@ def get_public_media_url(storage_url):
     return urljoin(f"{base_url.rstrip('/')}/", storage_url.lstrip('/'))
 
 
+def build_canonical_media_url(storage_name):
+    """Build a stable object URL from trusted base URL and storage key."""
+    if not settings.MEDIA_PUBLIC_BASE_URL:
+        raise ValueError('DJANGO_MEDIA_PUBLIC_BASE_URL must be configured.')
+    return urljoin(
+        f"{settings.MEDIA_PUBLIC_BASE_URL.rstrip('/')}/",
+        storage_name.lstrip('/'),
+    )
+
+
+def get_media_access_url(storage, storage_name):
+    """Return a client-facing media URL, using presigned URLs in private buckets."""
+    if settings.DEBUG:
+        return get_public_media_url(storage.url(storage_name))
+
+    querystring_auth = getattr(storage, 'querystring_auth', None)
+    if querystring_auth is None:
+        querystring_auth = getattr(
+            getattr(storage, 'settings', None),
+            'AWS_QUERYSTRING_AUTH',
+            False,
+        )
+    if querystring_auth:
+        expire = getattr(settings, 'MEDIA_SIGNED_URL_EXPIRES', 3600)
+        return storage.url(storage_name, expire=expire)
+    return build_canonical_media_url(storage_name)
+
+
+def resolve_media_urls(storage_name, *, thumbnail_storage_name=''):
+    """Resolve file/thumbnail access URLs for a stored object key."""
+    storage = get_media_storage()
+    file_url = get_media_access_url(storage, storage_name)
+    thumbnail_url = ''
+    if thumbnail_storage_name:
+        thumbnail_url = get_media_access_url(storage, thumbnail_storage_name)
+    return file_url, thumbnail_url
+
+
 def generate_thumbnail(image_path, size=(300, 300)):
     """Create a JPEG thumbnail beside a local image and return its media URL."""
     media_root = Path(settings.MEDIA_ROOT).resolve()

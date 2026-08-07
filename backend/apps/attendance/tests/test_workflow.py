@@ -273,3 +273,72 @@ def test_cancelled_booking_cannot_be_checked_in_or_confirmed(
         format='json',
     )
     assert hidden_from_trainer.status_code == 404
+
+
+def test_check_in_idempotency_key_replays_same_response(
+    api_client,
+    workflow_schedule,
+    student_user,
+):
+    booking_response = _book(api_client, student_user, workflow_schedule)
+    attendance = Attendance.objects.get(
+        booking_id=booking_response.data['data']['id']
+    )
+    headers = {'HTTP_IDEMPOTENCY_KEY': 'checkin-once-001'}
+
+    first = api_client.post(
+        f'/api/attendances/{attendance.id}/check-in/',
+        {},
+        format='json',
+        **headers,
+    )
+    second = api_client.post(
+        f'/api/attendances/{attendance.id}/check-in/',
+        {},
+        format='json',
+        **headers,
+    )
+
+    assert first.status_code == 200
+    assert second.status_code == 200
+    assert first.data == second.data
+    attendance.refresh_from_db()
+    assert attendance.status == AttendanceStatus.CHECKED_IN
+
+
+def test_other_company_student_cannot_check_in_attendance(
+    api_client,
+    workflow_schedule,
+    student_user,
+    test_company,
+):
+    booking_response = _book(api_client, student_user, workflow_schedule)
+    attendance = Attendance.objects.get(
+        booking_id=booking_response.data['data']['id']
+    )
+    today = timezone.localdate()
+    other_company = type(test_company).objects.create(
+        name='Other Attendance Company',
+        contact_person='Other Admin',
+        contact_phone='13980000000',
+        contract_start=today,
+        contract_end=today + timedelta(days=365),
+    )
+    other_student = User.objects.create_user(
+        phone='13980000001',
+        password='TestPass123!',
+        name='Other Attendance Student',
+        role=UserRole.STUDENT,
+        company=other_company,
+    )
+
+    api_client.force_authenticate(other_student)
+    response = api_client.post(
+        f'/api/attendances/{attendance.id}/check-in/',
+        {},
+        format='json',
+    )
+
+    assert response.status_code == 404
+    attendance.refresh_from_db()
+    assert attendance.status == AttendanceStatus.PENDING

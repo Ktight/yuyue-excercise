@@ -23,6 +23,13 @@ def _required_setting(name):
     return value
 
 
+def _optional_bool(name, default=False):
+    value = os.environ.get(name)
+    if value is None:
+        return default
+    return value.strip().lower() in {'1', 'true', 'yes', 'on'}
+
+
 def _csv_setting(name):
     return [
         item.strip()
@@ -160,7 +167,11 @@ STORAGES = {
             'addressing_style': 'path',
             'signature_version': 's3v4',
             'default_acl': None,
-            'querystring_auth': False,
+            'querystring_auth': _optional_bool(
+                'OBJECT_STORAGE_QUERYSTRING_AUTH',
+                True,
+            ),
+            'querystring_expire': MEDIA_SIGNED_URL_EXPIRES,
             'file_overwrite': False,
         },
     },
