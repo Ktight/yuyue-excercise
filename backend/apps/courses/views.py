@@ -457,22 +457,28 @@ class BookingCancelView(APIView):
             schedule_id = serializers.IntegerField(
                 min_value=1
             ).run_validation(schedule_id)
-        if request.user.role == UserRole.TRAINER:
-            owns_booking = CourseBooking.objects.filter(
-                pk=booking_id,
+
+        def _cancel():
+            if request.user.role == UserRole.TRAINER:
+                owns_booking = CourseBooking.objects.filter(
+                    pk=booking_id,
+                    company_id=request.user.company_id,
+                    schedule__trainer=request.user,
+                ).exists()
+                if not owns_booking:
+                    raise PermissionDenied('只能取消自己授课排课下的预约。')
+            student_id = (
+                request.user.id if request.user.role == UserRole.STUDENT else None
+            )
+            booking = cancel_booking(
+                booking_id=booking_id,
                 company_id=request.user.company_id,
-                schedule__trainer=request.user,
-            ).exists()
-            if not owns_booking:
-                raise PermissionDenied('只能取消自己授课排课下的预约。')
-        student_id = request.user.id if request.user.role == UserRole.STUDENT else None
-        booking = cancel_booking(
-            booking_id=booking_id,
-            company_id=request.user.company_id,
-            student_id=student_id,
-            schedule_id=schedule_id,
-        )
-        return success_response(data=BookingSerializer(booking).data)
+                student_id=student_id,
+                schedule_id=schedule_id,
+            )
+            return success_response(data=BookingSerializer(booking).data)
+
+        return run_idempotent(request, _cancel)
 
     def delete(self, request, booking_id, *args, **kwargs):
         return self.cancel_response(request, booking_id)

@@ -242,6 +242,10 @@ class PhaseTenAPITests(APITestCase):
         )
         self.assertEqual(hidden.status_code, 404)
 
+        self.client.force_authenticate(self.other_admin)
+        foreign_detail = self.client.get(f'/api/feedback/{feedback_id}/')
+        self.assertEqual(foreign_detail.status_code, 404)
+
         for user in (
             self.student,
             self.trainer,

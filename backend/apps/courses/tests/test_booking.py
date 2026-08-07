@@ -306,6 +306,30 @@ def test_overlapping_booking_is_blocked(
     ).exists()
 
 
+def test_booking_cancel_idempotency_key_replays_same_response(
+    api_client,
+    student_user,
+    schedule,
+):
+    booked = _book(api_client, student_user, schedule)
+    assert booked.status_code == 201
+    booking_id = booked.data['data']['id']
+    headers = {'HTTP_IDEMPOTENCY_KEY': 'cancel-once-001'}
+
+    first = api_client.delete(
+        f'/api/bookings/{booking_id}/cancel/',
+        **headers,
+    )
+    second = api_client.delete(
+        f'/api/bookings/{booking_id}/cancel/',
+        **headers,
+    )
+
+    assert first.status_code == 200
+    assert second.status_code == 200
+    assert first.data == second.data
+
+
 def test_booking_idempotency_key_replays_same_response(
     api_client,
     student_user,

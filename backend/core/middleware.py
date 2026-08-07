@@ -6,6 +6,8 @@ import uuid
 
 from django.utils.deprecation import MiddlewareMixin
 
+from core.metrics import observe_request
+
 
 logger = logging.getLogger('yuyuelian.http')
 
@@ -37,20 +39,32 @@ class RequestIDMiddleware:
         try:
             response = self.get_response(request)
         except Exception:
+            duration_ms = round((time.perf_counter() - started_at) * 1000, 2)
+            observe_request(
+                method=request.method,
+                path=request.path,
+                status_code=500,
+                duration_ms=duration_ms,
+            )
             logger.exception(
                 'request_failed',
                 extra={
                     'request_id': request.request_id,
                     'http_method': request.method,
                     'http_path': request.path,
-                    'duration_ms': round(
-                        (time.perf_counter() - started_at) * 1000,
-                        2,
-                    ),
+                    'duration_ms': duration_ms,
                 },
             )
             raise
+        duration_ms = round((time.perf_counter() - started_at) * 1000, 2)
         response['X-Request-ID'] = request.request_id
+        if request.path.startswith('/api/'):
+            observe_request(
+                method=request.method,
+                path=request.path,
+                status_code=response.status_code,
+                duration_ms=duration_ms,
+            )
         logger.info(
             'request_completed',
             extra={
@@ -58,10 +72,7 @@ class RequestIDMiddleware:
                 'http_method': request.method,
                 'http_path': request.path,
                 'status_code': response.status_code,
-                'duration_ms': round(
-                    (time.perf_counter() - started_at) * 1000,
-                    2,
-                ),
+                'duration_ms': duration_ms,
             },
         )
         return response
