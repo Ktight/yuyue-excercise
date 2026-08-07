@@ -14,7 +14,13 @@ def company_id_of(obj):
         return None
     if isinstance(obj, int):
         return obj
-    return getattr(obj, 'company_id', None)
+    company_id = getattr(obj, 'company_id', None)
+    if company_id is not None:
+        return company_id
+    store = getattr(obj, 'store', None)
+    if store is not None:
+        return getattr(store, 'company_id', None)
+    return None
 
 
 def assert_same_company(expected_company_id, **related):
