@@ -12,6 +12,7 @@ from apps.members.services import (
 )
 from core.constants import MemberCardType
 from core.exceptions import ConflictError, ContractAPIException, ResourceNotFound
+from core.tenant_integrity import assert_same_company
 
 from .models import CourseBooking, CourseSchedule
 from .schedule_conflicts import recurring_dates_conflict
@@ -109,6 +110,16 @@ def create_booking(schedule_id, student_id, company_id):
             student = User.objects.get(pk=student_id, company_id=company_id)
         except User.DoesNotExist:
             raise ResourceNotFound(message='学员不存在。') from None
+
+        assert_same_company(
+            company_id,
+            schedule=schedule,
+            student=student,
+            store=schedule.store,
+            room=schedule.room,
+            trainer=schedule.trainer,
+            course_template=schedule.course_template,
+        )
 
         if CourseBooking.objects.filter(
             schedule=schedule,

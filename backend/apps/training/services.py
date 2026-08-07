@@ -9,6 +9,7 @@ from apps.attendance.models import Attendance
 from apps.courses.models import CourseSchedule
 from core.constants import AttendanceStatus
 from core.exceptions import ConflictError, ResourceNotFound
+from core.tenant_integrity import assert_same_company
 
 from .models import ClassRecord, TrainingPlan
 
@@ -115,6 +116,16 @@ def create_class_record_from_attendance(attendance_id, data):
         raise serializers.ValidationError(
             {'plan': ['训练规划必须属于该学员和公司。']}
         )
+
+    assert_same_company(
+        attendance.company_id,
+        attendance=attendance,
+        schedule=attendance.schedule,
+        student=attendance.student,
+        trainer=attendance.schedule.trainer,
+        store=attendance.schedule.store,
+        plan=plan,
+    )
 
     record_data.setdefault(
         'session_number',

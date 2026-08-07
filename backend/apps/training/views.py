@@ -552,7 +552,7 @@ class FileUploadView(APIView):
             ) from None
 
         try:
-            UploadedMediaAsset.objects.create(
+            asset = UploadedMediaAsset.objects.create(
                 company_id=company_id,
                 uploader=request.user,
                 media_type=media_type,
@@ -563,6 +563,19 @@ class FileUploadView(APIView):
         except Exception:
             storage.delete(saved_name)
             raise
+
+        if media_type == 'image' and not asset.thumbnail_url:
+            from apps.jobs.services import (
+                KIND_GENERATE_THUMBNAIL,
+                enqueue_job,
+            )
+
+            enqueue_job(
+                KIND_GENERATE_THUMBNAIL,
+                {'asset_id': asset.id},
+                idempotency_key=f'thumbnail:asset:{asset.id}',
+            )
+
         return success_response(
             data={
                 'file_url': stored_file_url,

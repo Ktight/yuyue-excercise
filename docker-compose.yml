@@ -121,6 +121,28 @@ services:
     stop_grace_period: 30s
     logging: *default-logging
 
+  backend-worker:
+    build: *backend-build
+    restart: unless-stopped
+    environment: *backend-environment
+    command:
+      - /bin/sh
+      - -ec
+      - |
+        while true; do
+          python manage.py process_background_jobs --limit 20
+          python manage.py evaluate_metric_alerts --min-requests 50
+          sleep 5
+        done
+    volumes:
+      - media_data:/app/media
+    depends_on:
+      backend-release:
+        condition: service_completed_successfully
+    security_opt:
+      - no-new-privileges:true
+    logging: *default-logging
+
   frontend:
     build:
       context: ./frontend
