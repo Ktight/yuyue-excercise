@@ -3,7 +3,6 @@
 from pathlib import Path
 from types import SimpleNamespace
 
-from django.conf import settings
 from django.core.files.storage import Storage
 from django.db.models import Q
 from PIL import Image, UnidentifiedImageError
@@ -531,10 +530,11 @@ class FileUploadView(APIView):
         saved_name = storage.save(upload_path, uploaded_file)
 
         try:
-            if settings.DEBUG:
-                stored_file_url = get_public_media_url(storage.url(saved_name))
-            else:
+            querystring_auth = bool(getattr(storage, 'querystring_auth', False))
+            if querystring_auth:
                 stored_file_url = build_canonical_media_url(saved_name)
+            else:
+                stored_file_url = get_public_media_url(storage.url(saved_name))
             thumbnail_url = self._thumbnail_url(
                 storage,
                 saved_name,

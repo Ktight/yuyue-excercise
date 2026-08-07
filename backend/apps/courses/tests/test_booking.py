@@ -274,12 +274,20 @@ def test_overlapping_booking_is_blocked(
         capacity=10,
         facilities={},
     )
+    second_trainer = User.objects.create_user(
+        phone='13910000099',
+        password='TestPass123!',
+        name='Trainer Overlap',
+        role=UserRole.TRAINER,
+        company=test_company,
+        store=test_store,
+    )
     overlapping = CourseSchedule.objects.create(
         company=test_company,
         store=test_store,
         room=second_room,
         course_template=course_template,
-        trainer=trainer_user,
+        trainer=second_trainer,
         course_date=schedule.course_date,
         start_time=time(10, 30),
         end_time=time(11, 30),
