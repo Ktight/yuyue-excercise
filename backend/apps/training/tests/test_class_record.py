@@ -5,7 +5,7 @@ from django.utils import timezone
 
 from apps.accounts.models import User
 from apps.attendance.models import Attendance
-from apps.companies.models import Room
+from apps.companies.models import Company, Room, Store
 from apps.courses.models import CourseBooking, CourseSchedule, CourseTemplate
 from apps.members.models import StudentProfile
 from apps.training.models import ClassRecord, TrainingPlan
@@ -306,7 +306,6 @@ def test_batch_create_class_records_for_checked_in_students(
 
 def _second_tenant_for_records():
     today = timezone.localdate()
-    from apps.companies.models import Company, Store
 
     company = Company.objects.create(
         name='Record Tenant B',
