@@ -12,6 +12,7 @@ from apps.members.services import (
 )
 from core.constants import MemberCardType
 from core.exceptions import ConflictError, ContractAPIException, ResourceNotFound
+from core.tenant_integrity import assert_same_company
 
 from .models import CourseBooking, CourseSchedule
 from .schedule_conflicts import recurring_dates_conflict
@@ -19,6 +20,14 @@ from .schedule_conflicts import recurring_dates_conflict
 
 def create_recurring_schedules(base_data, recurring_rule, end_date=None):
     """Create weekly schedules atomically and return the created row count."""
+    assert_same_company(
+        base_data.get('company_id')
+        or getattr(base_data.get('course_template'), 'company_id', None),
+        store=base_data.get('store'),
+        room=base_data.get('room'),
+        course_template=base_data.get('course_template'),
+        trainer=base_data.get('trainer'),
+    )
     weekdays = sorted(set(recurring_rule['weekdays']))
     weeks = recurring_rule['weeks']
     start_date = base_data['course_date']
@@ -109,6 +118,16 @@ def create_booking(schedule_id, student_id, company_id):
             student = User.objects.get(pk=student_id, company_id=company_id)
         except User.DoesNotExist:
             raise ResourceNotFound(message='学员不存在。') from None
+
+        assert_same_company(
+            company_id,
+            schedule=schedule,
+            student=student,
+            store=schedule.store,
+            room=schedule.room,
+            trainer=schedule.trainer,
+            course_template=schedule.course_template,
+        )
 
         if CourseBooking.objects.filter(
             schedule=schedule,

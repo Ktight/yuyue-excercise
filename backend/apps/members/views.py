@@ -9,6 +9,7 @@ from rest_framework.decorators import action
 from rest_framework.exceptions import NotFound
 
 from core.constants import MemberCardType, UserRole
+from core.idempotency import extract_idempotency_key, run_idempotent
 from core.mixins import ContractResponseMixin
 from core.permissions import IsCompanyAdmin, IsStoreManager, IsTrainer
 from core.responses import success_response
@@ -134,7 +135,12 @@ class StudentProfileViewSet(ContractResponseMixin, viewsets.ModelViewSet):
     @action(detail=True, methods=['get', 'patch'])
     def membership(self, request, *args, **kwargs):
         profile = self.get_object()
-        if request.method == 'PATCH':
+        if request.method != 'PATCH':
+            return success_response(
+                data=MembershipSerializer.from_profile(profile)
+            )
+
+        def _update():
             serializer = MembershipUpdateSerializer(
                 data=request.data,
                 context={'profile': profile},
@@ -142,27 +148,27 @@ class StudentProfileViewSet(ContractResponseMixin, viewsets.ModelViewSet):
             serializer.is_valid(raise_exception=True)
             data = serializer.validated_data
             with transaction.atomic():
-                profile = StudentProfile.objects.select_for_update().get(
+                locked = StudentProfile.objects.select_for_update().get(
                     pk=profile.pk
                 )
-                profile.member_card_type = data.get(
-                    'card_type', profile.member_card_type
+                locked.member_card_type = data.get(
+                    'card_type', locked.member_card_type
                 )
-                profile.member_card_start = data.get(
-                    'starts_on', profile.member_card_start
+                locked.member_card_start = data.get(
+                    'starts_on', locked.member_card_start
                 )
-                profile.member_card_expire = data.get(
-                    'expires_on', profile.member_card_expire
+                locked.member_card_expire = data.get(
+                    'expires_on', locked.member_card_expire
                 )
-                desired_balance = profile.member_card_balance
+                desired_balance = locked.member_card_balance
                 if 'remaining_count' in data:
                     desired_balance = data['remaining_count']
                 if 'balance_minor' in data:
                     desired_balance = data['balance_minor']
-                profile.member_card_active = data.get(
-                    'active', profile.member_card_active
+                locked.member_card_active = data.get(
+                    'active', locked.member_card_active
                 )
-                profile.save(
+                locked.save(
                     update_fields=[
                         'member_card_type',
                         'member_card_start',
@@ -171,21 +177,29 @@ class StudentProfileViewSet(ContractResponseMixin, viewsets.ModelViewSet):
                         'updated_at',
                     ]
                 )
-                delta = desired_balance - profile.member_card_balance
+                delta = desired_balance - locked.member_card_balance
                 if delta:
-                    request_id = getattr(request, 'request_id', '') or uuid4()
+                    header_key = extract_idempotency_key(request)
+                    if header_key:
+                        ledger_key = f'manual:{locked.id}:{header_key}'
+                    else:
+                        request_id = getattr(request, 'request_id', '') or uuid4()
+                        ledger_key = f'manual:{locked.id}:{request_id}'
                     apply_membership_balance_change(
-                        profile,
+                        locked,
                         delta=delta,
                         kind='manual_adjustment',
-                        idempotency_key=f'manual:{profile.id}:{request_id}',
+                        idempotency_key=ledger_key,
                         source_type='membership_api',
-                        source_id=profile.id,
+                        source_id=locked.id,
                         actor=request.user,
                     )
-        return success_response(
-            data=MembershipSerializer.from_profile(profile)
-        )
+                locked.refresh_from_db()
+                return success_response(
+                    data=MembershipSerializer.from_profile(locked)
+                )
+
+        return run_idempotent(request, _update)
 
     @action(detail=True, methods=['get'])
     def eligibility(self, request, *args, **kwargs):

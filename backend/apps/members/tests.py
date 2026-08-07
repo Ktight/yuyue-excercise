@@ -213,3 +213,52 @@ class MemberTenantAPITests(APITestCase):
         deleted = self.client.delete(f'/api/body-assessments/{assessment.id}/')
         self.assertEqual(deleted.status_code, 200)
         self.assertFalse(BodyAssessment.objects.filter(pk=assessment.id).exists())
+
+    def test_other_company_trainer_cannot_create_body_assessment(self):
+        self.client.force_authenticate(self.trainer_a)
+        self.client.post('/api/students/', self.student_payload(), format='json')
+        profile = StudentProfile.objects.get()
+
+        self.client.force_authenticate(self.trainer_b)
+        response = self.client.post(
+            '/api/body-assessments/',
+            {
+                'student': profile.id,
+                'assess_date': str(timezone.localdate()),
+                'height': 170,
+            },
+            format='json',
+        )
+        self.assertEqual(response.status_code, 404)
+        self.assertFalse(BodyAssessment.objects.filter(student=profile).exists())
+
+    def test_membership_patch_idempotency_key_replays_without_double_adjust(self):
+        self.client.force_authenticate(self.trainer_a)
+        self.client.post('/api/students/', self.student_payload(), format='json')
+        profile = StudentProfile.objects.get()
+        self.client.force_authenticate(self.manager_a)
+        headers = {'HTTP_IDEMPOTENCY_KEY': 'membership-adjust-once'}
+        payload = {'remaining_count': 9, 'active': True}
+
+        first = self.client.patch(
+            f'/api/students/{profile.id}/membership/',
+            payload,
+            format='json',
+            **headers,
+        )
+        second = self.client.patch(
+            f'/api/students/{profile.id}/membership/',
+            payload,
+            format='json',
+            **headers,
+        )
+
+        self.assertEqual(first.status_code, 200)
+        self.assertEqual(second.status_code, 200)
+        self.assertEqual(first.data, second.data)
+        profile.refresh_from_db()
+        self.assertEqual(profile.member_card_balance, 9)
+        self.assertEqual(
+            MembershipTransaction.objects.filter(profile=profile).count(),
+            1,
+        )

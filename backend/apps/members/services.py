@@ -2,6 +2,7 @@ from django.utils import timezone
 
 from core.constants import MemberCardType, MembershipStatus
 from core.exceptions import ConflictError
+from core.tenant_integrity import assert_same_company
 
 from .models import MembershipTransaction
 
@@ -18,6 +19,10 @@ def apply_membership_balance_change(
     metadata=None,
 ):
     """Apply one locked balance mutation and append an immutable ledger row."""
+    related = {'profile': profile}
+    if actor is not None and getattr(actor, 'company_id', None) is not None:
+        related['actor'] = actor
+    assert_same_company(profile.company_id, **related)
     existing = MembershipTransaction.objects.filter(
         idempotency_key=idempotency_key
     ).first()

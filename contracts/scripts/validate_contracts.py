@@ -76,10 +76,41 @@ def json_schema_compatible_in_place(value):
             json_schema_compatible_in_place(child)
 
 
+def assert_contract_version_consistency(spec, readiness):
+    """BE-G0-04: single authoritative version across contract sources."""
+    openapi_version = spec['info']['version']
+    status_version = readiness.get('contract_version')
+    root = yaml.safe_load((ROOT / 'src' / 'root.yaml').read_text(encoding='utf-8'))
+    root_version = root['info']['version']
+    readme = (ROOT / 'README.md').read_text(encoding='utf-8')
+    changelog = (ROOT / 'CHANGELOG.md').read_text(encoding='utf-8')
+
+    if openapi_version != status_version:
+        raise AssertionError(
+            f'version drift: openapi.yaml={openapi_version} '
+            f'status.json={status_version}'
+        )
+    if openapi_version != root_version:
+        raise AssertionError(
+            f'version drift: openapi.yaml={openapi_version} '
+            f'src/root.yaml={root_version}'
+        )
+    if openapi_version not in readme:
+        raise AssertionError(
+            f'README.md must mention frozen version {openapi_version}'
+        )
+    if f'`{openapi_version}`' not in changelog and openapi_version not in changelog:
+        raise AssertionError(
+            f'CHANGELOG.md must mention version {openapi_version}'
+        )
+    print(f'Contract version consistent: {openapi_version}')
+
+
 def main():
     spec = yaml.safe_load((ROOT / 'openapi.yaml').read_text(encoding='utf-8'))
     validate_spec(spec)
     readiness = json.loads((ROOT / 'status.json').read_text(encoding='utf-8'))
+    assert_contract_version_consistency(spec, readiness)
 
     operation_ids = []
     operations_by_module = {}

@@ -4,6 +4,7 @@ from apps.attendance.models import Attendance
 from apps.courses.models import CourseSchedule
 from core.constants import UserRole
 from core.serializers import RejectUnknownFieldsMixin
+from core.tenant_integrity import TenantIntegrityError, assert_same_company
 
 from .models import (
     ClassMedia,
@@ -141,6 +142,22 @@ class ClassMediaSerializer(serializers.ModelSerializer):
             )
         attrs['thumbnail_url'] = asset.thumbnail_url
         attrs['upload_asset'] = asset
+        record = getattr(instance, 'class_record', None)
+        view = self.context.get('view')
+        if record is None and view is not None and hasattr(view, '_get_record'):
+            record = view._get_record()
+        if record is not None:
+            try:
+                assert_same_company(
+                    record.company_id,
+                    class_record=record,
+                    upload_asset=asset,
+                )
+            except TenantIntegrityError as exc:
+                raise serializers.ValidationError(
+                    getattr(exc, 'errors', None)
+                    or {'file_url': ['媒体与课时记录必须属于同一公司。']}
+                ) from exc
         return attrs
 
 

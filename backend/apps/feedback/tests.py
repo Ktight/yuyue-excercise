@@ -399,3 +399,51 @@ class PhaseTenAPITests(APITestCase):
             },
         )
         self.assertEqual(invalid_367_days.status_code, 400)
+
+    def test_other_company_student_cannot_create_feedback(self):
+        record = self._record(0, status='completed')
+        other_student = User.objects.create_user(
+            phone='13800000088',
+            name='Foreign Student',
+            role='student',
+            company=self.other_company,
+        )
+        self.client.force_authenticate(other_student)
+        response = self.client.post(
+            '/api/feedback/',
+            {'class_record': record.id, 'feeling': 'easy'},
+            format='json',
+        )
+        self.assertEqual(response.status_code, 404)
+        self.assertFalse(
+            StudentFeedback.objects.filter(class_record=record).exists()
+        )
+
+    def test_feedback_create_idempotency_key_replays(self):
+        record = self._record(1, status='completed')
+        self.client.force_authenticate(self.student)
+        headers = {'HTTP_IDEMPOTENCY_KEY': 'feedback-create-once'}
+        payload = {
+            'class_record': record.id,
+            'feeling': 'moderate',
+            'comment': 'stable',
+        }
+        first = self.client.post(
+            '/api/feedback/',
+            payload,
+            format='json',
+            **headers,
+        )
+        second = self.client.post(
+            '/api/feedback/',
+            payload,
+            format='json',
+            **headers,
+        )
+        self.assertEqual(first.status_code, 201)
+        self.assertEqual(second.status_code, 201)
+        self.assertEqual(first.data, second.data)
+        self.assertEqual(
+            StudentFeedback.objects.filter(class_record=record).count(),
+            1,
+        )

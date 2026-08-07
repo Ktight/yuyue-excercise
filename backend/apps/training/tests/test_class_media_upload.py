@@ -2,6 +2,7 @@
 
 import base64
 import shutil
+from datetime import timedelta
 from pathlib import Path
 from uuid import uuid4
 
@@ -162,6 +163,75 @@ def test_trainer_cannot_attach_another_trainers_upload(
     assert attach_response.status_code == 400
     assert attach_response.data['code'] == 'VALIDATION_ERROR'
     assert 'file_url' in attach_response.data['errors']
+
+
+def test_trainer_cannot_attach_cross_company_upload(
+    api_client,
+    test_company,
+    test_store,
+    trainer_user,
+    student_user,
+    test_media_root,
+):
+    api_client.force_authenticate(trainer_user)
+    upload_response = api_client.post(
+        '/api/upload/',
+        {'file': _image_upload(), 'media_type': 'image'},
+        format='multipart',
+    )
+    assert upload_response.status_code == 201
+
+    today = timezone.localdate()
+    other_company = type(test_company).objects.create(
+        name='Media Tenant B',
+        contact_person='B',
+        contact_phone='13942000000',
+        contract_start=today,
+        contract_end=today + timedelta(days=365),
+    )
+    other_store = type(test_store).objects.create(
+        company=other_company,
+        name='Media Store B',
+        address='B Road',
+        phone='021-42000000',
+        business_hours='08:00-22:00',
+    )
+    other_trainer = User.objects.create_user(
+        phone='13942000001',
+        password='TestPass123!',
+        name='Media Trainer B',
+        role=UserRole.TRAINER,
+        company=other_company,
+        store=other_store,
+    )
+    other_student = User.objects.create_user(
+        phone='13942000002',
+        password='TestPass123!',
+        name='Media Student B',
+        role=UserRole.STUDENT,
+        company=other_company,
+        store=other_store,
+    )
+    foreign_record = _draft_record(
+        other_company,
+        other_store,
+        other_student,
+        other_trainer,
+    )
+    api_client.force_authenticate(other_trainer)
+
+    # Asset still scoped to company A uploader URL; foreign trainer cannot reuse it.
+    attach_response = api_client.post(
+        f'/api/class-records/{foreign_record.id}/media/',
+        {
+            'media_type': 'image',
+            'file_url': upload_response.data['data']['file_url'],
+        },
+        format='json',
+    )
+
+    assert attach_response.status_code == 400
+    assert not ClassMedia.objects.filter(class_record=foreign_record).exists()
 
 
 def test_non_trainer_cannot_upload_class_media(

@@ -199,3 +199,82 @@ def test_training_plan_and_class_record_constraints(
     record_queryset = ClassRecord.objects.filter(pk=record.pk)
     assert_update_rejected(record_queryset, session_number=0)
     assert_update_rejected(record_queryset, completion_rating=6)
+
+
+@pytest.mark.skipif(
+    connection.vendor != 'postgresql',
+    reason='Composite tenant FKs are enforced on PostgreSQL only.',
+)
+def test_booking_rejects_cross_tenant_schedule_company(
+    test_company,
+    test_store,
+    trainer_user,
+    student_user,
+):
+    from datetime import timedelta
+
+    from apps.accounts.models import User
+    from apps.companies.models import Company, Store
+    from apps.courses.models import CourseBooking
+    from core.constants import UserRole
+
+    today = date.today()
+    other = Company.objects.create(
+        name='FK Tenant B',
+        contact_person='B',
+        contact_phone='13970000000',
+        contract_start=today,
+        contract_end=today + timedelta(days=365),
+    )
+    other_store = Store.objects.create(
+        company=other,
+        name='FK Store B',
+        address='B',
+        phone='021-70000000',
+        business_hours='08:00-22:00',
+    )
+    other_trainer = User.objects.create_user(
+        phone='13970000001',
+        password='TestPass123!',
+        name='FK Trainer B',
+        role=UserRole.TRAINER,
+        company=other,
+        store=other_store,
+    )
+    room = Room.objects.create(
+        store=test_store,
+        name='FK Room',
+        capacity=8,
+        facilities={},
+    )
+    template = CourseTemplate.objects.create(
+        company=test_company,
+        name='FK Course',
+        category='group',
+        duration_minutes=60,
+        max_capacity=8,
+        difficulty='beginner',
+        status='active',
+    )
+    schedule = CourseSchedule.objects.create(
+        company=test_company,
+        store=test_store,
+        room=room,
+        course_template=template,
+        trainer=trainer_user,
+        course_date=today + timedelta(days=3),
+        start_time=time(10),
+        end_time=time(11),
+        capacity=8,
+        schedule_mode='single',
+        status='published',
+    )
+    with pytest.raises(IntegrityError), transaction.atomic():
+        CourseBooking.objects.create(
+            company=other,
+            schedule=schedule,
+            student=student_user,
+            status='booked',
+        )
+    # silence unused fixture when other_trainer only establishes tenant B
+    assert other_trainer.company_id == other.id

@@ -125,6 +125,10 @@ if SMS_BACKEND == 'apps.accounts.sms_backends.DisabledSMSBackend':
     raise ImproperlyConfigured(
         'DJANGO_SMS_BACKEND must be a production provider adapter.'
     )
+if SMS_BACKEND == 'apps.accounts.sms_backends.SandboxSMSBackend':
+    raise ImproperlyConfigured(
+        'DJANGO_SMS_BACKEND must not use SandboxSMSBackend in production.'
+    )
 if SMS_BACKEND == 'apps.accounts.sms_backends.HTTPJSONSMSBackend':
     SMS_HTTP_ENDPOINT_URL = _required_setting('DJANGO_SMS_HTTP_ENDPOINT_URL')
     SMS_HTTP_API_TOKEN = _required_setting('DJANGO_SMS_HTTP_API_TOKEN')

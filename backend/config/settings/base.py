@@ -51,6 +51,7 @@ INSTALLED_APPS = [
     'apps.feedback',
     'apps.analytics',
     'apps.student_self_service',
+    'apps.jobs',
 ]
 
 MIDDLEWARE = [
@@ -196,6 +197,15 @@ MEDIA_PUBLIC_BASE_URL = os.environ.get('DJANGO_MEDIA_PUBLIC_BASE_URL', '').strip
 MEDIA_SIGNED_URL_EXPIRES = int(
     os.environ.get('DJANGO_MEDIA_SIGNED_URL_EXPIRES', '3600')
 )
+ALERT_WEBHOOK_URL = os.environ.get('DJANGO_ALERT_WEBHOOK_URL', '').strip()
+ALERT_MIN_REQUESTS = int(os.environ.get('DJANGO_ALERT_MIN_REQUESTS', '20'))
+ALERT_ERROR_RATE_THRESHOLD = float(
+    os.environ.get('DJANGO_ALERT_ERROR_RATE_THRESHOLD', '0.05')
+)
+ALERT_LATENCY_AVG_MS = float(os.environ.get('DJANGO_ALERT_LATENCY_AVG_MS', '0'))
+BACKGROUND_JOB_LOCK_STALE_SECONDS = int(
+    os.environ.get('DJANGO_BACKGROUND_JOB_LOCK_STALE_SECONDS', '900')
+)
 MEDIA_MAX_IMAGE_PIXELS = int(
     os.environ.get('DJANGO_MEDIA_MAX_IMAGE_PIXELS', '50000000')
 )
@@ -308,6 +318,11 @@ SMS_BACKEND = os.environ.get(
     'DJANGO_SMS_BACKEND',
     'apps.accounts.sms_backends.DisabledSMSBackend',
 )
+SMS_SANDBOX_PHONES = os.environ.get('DJANGO_SMS_SANDBOX_PHONES', '').strip()
+SMS_SANDBOX_FIXED_CODE = os.environ.get(
+    'DJANGO_SMS_SANDBOX_FIXED_CODE',
+    '000000',
+).strip()
 SMS_HTTP_ENDPOINT_URL = os.environ.get(
     'DJANGO_SMS_HTTP_ENDPOINT_URL',
     '',

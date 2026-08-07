@@ -46,6 +46,10 @@ class TrainingPlan(TenantModelMixin):
         ]
         constraints = [
             models.UniqueConstraint(
+                fields=['id', 'company'],
+                name='unique_trainingplan_id_company',
+            ),
+            models.UniqueConstraint(
                 fields=['student'],
                 condition=Q(status='active'),
                 name='unique_active_training_plan_per_student',
@@ -139,6 +143,10 @@ class ClassRecord(TenantModelMixin):
             ),
         ]
         constraints = [
+            models.UniqueConstraint(
+                fields=['id', 'company'],
+                name='unique_classrecord_id_company',
+            ),
             models.CheckConstraint(
                 condition=Q(session_number__gt=0),
                 name='class_record_session_positive',

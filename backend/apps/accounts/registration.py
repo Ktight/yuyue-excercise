@@ -70,19 +70,23 @@ def issue_verification_code(*, phone, purpose, request=None):
     code = f'{secrets.randbelow(1_000_000):06d}'
     now = timezone.now()
     ttl = int(getattr(settings, 'REGISTRATION_CODE_TTL_SECONDS', 300))
-    challenge = VerificationChallenge.objects.create(
-        phone=phone,
-        purpose=purpose,
-        code_digest=_digest(code, f'code:{phone}:{purpose}'),
-        expires_at=now + timedelta(seconds=ttl),
-    )
     backend_path = getattr(
         settings,
         'SMS_BACKEND',
         'apps.accounts.sms_backends.DisabledSMSBackend',
     )
+    challenge = None
     try:
         backend = import_string(backend_path)()
+        resolve = getattr(backend, 'resolve_outbound_code', None)
+        if callable(resolve):
+            code = resolve(phone=phone, generated_code=code)
+        challenge = VerificationChallenge.objects.create(
+            phone=phone,
+            purpose=purpose,
+            code_digest=_digest(code, f'code:{phone}:{purpose}'),
+            expires_at=now + timedelta(seconds=ttl),
+        )
         backend.send_verification_code(
             phone=phone,
             code=code,
@@ -90,11 +94,12 @@ def issue_verification_code(*, phone, purpose, request=None):
             expires_in=ttl,
         )
     except Exception as exc:
-        challenge.delete()
+        if challenge is not None:
+            challenge.delete()
         logger.warning(
             'Verification delivery failed',
             extra={
-                'request_id': getattr(request, 'request_id', ''),
+                'request_id': getattr(request, 'request_id', '') if request else '',
                 'purpose': purpose,
             },
         )

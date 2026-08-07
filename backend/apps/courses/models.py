@@ -116,6 +116,10 @@ class CourseSchedule(TenantModelMixin):
         ]
         constraints = [
             models.UniqueConstraint(
+                fields=['id', 'company'],
+                name='unique_courseschedule_id_company',
+            ),
+            models.UniqueConstraint(
                 fields=['room', 'course_date', 'start_time'],
                 name='unique_room_schedule_start',
             ),
@@ -165,6 +169,10 @@ class CourseBooking(TenantModelMixin):
             ),
         ]
         constraints = [
+            models.UniqueConstraint(
+                fields=['id', 'company'],
+                name='unique_coursebooking_id_company',
+            ),
             models.UniqueConstraint(
                 fields=['schedule', 'student'],
                 name='unique_schedule_student_booking',

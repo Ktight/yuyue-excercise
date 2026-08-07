@@ -6,6 +6,7 @@ from rest_framework.views import APIView
 
 from apps.members.models import StudentProfile
 from core.constants import UserRole
+from core.idempotency import run_idempotent
 from core.mixins import ContractResponseMixin
 from core.permissions import IsTrainer
 from core.responses import success_response
@@ -97,17 +98,21 @@ class StudentFeedbackViewSet(ContractResponseMixin, viewsets.ModelViewSet):
     def create(self, request, *args, **kwargs):
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        feedback = create_student_feedback(
-            request.user,
-            serializer.validated_data,
-        )
-        return success_response(
-            data=StudentFeedbackSerializer(
-                feedback,
-                context=self.get_serializer_context(),
-            ).data,
-            status=status.HTTP_201_CREATED,
-        )
+
+        def _create():
+            feedback = create_student_feedback(
+                request.user,
+                serializer.validated_data,
+            )
+            return success_response(
+                data=StudentFeedbackSerializer(
+                    feedback,
+                    context=self.get_serializer_context(),
+                ).data,
+                status=status.HTTP_201_CREATED,
+            )
+
+        return run_idempotent(request, _create)
 
 
 class ReportPermission(BasePermission):
