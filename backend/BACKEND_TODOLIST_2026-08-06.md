@@ -120,7 +120,7 @@ PostgreSQL/Redis/MinIO 联调优先使用 Compose（`D:\yuyue\docker-compose.yml
 
 | # | ID | 任务 | 当前缺口 | 完成条件 |
 | --- | --- | --- | --- | --- |
-| P1-1 | BE-G0-04 | 版本治理收尾 | tag 未发布 | 单一权威版本；CI 无漂移 |
+| P1-1 | BE-G0-04 | 版本治理收尾 | 🟡 `validate_contracts` 已校验 openapi/root/status/README/CHANGELOG 版本一致；`contracts-2.0.0` git tag / 镜像 tag 仍待合入 main 后发布 | 单一权威版本；CI 无漂移；tag 与 OpenAPI 一致 |
 | P1-2 | BE-BIZ-02 | 真实短信沙箱 | ✅ `SandboxSMSBackend` + allowlist/固定码 + 非名单 503；生产禁止沙箱 | 沙箱号码 E2E；503 映射验证 |
 | P1-3 | BE-BIZ-07 | 排课时间重叠 | ✅ 应用层 + PG ExclusionConstraint；CI 已验证 | PG 下并发创建重叠排课被拒绝 |
 | P1-4 | BE-SEC-01 | PG 跨表一致性 | ✅ `(id,company)` UniqueConstraint + PG composite FK（booking/attendance/class_record/feedback/membership）；SQLite 跳过 FK | 故意跨租户写入被 DB/服务拒绝 |
@@ -130,7 +130,7 @@ PostgreSQL/Redis/MinIO 联调优先使用 Compose（`D:\yuyue\docker-compose.yml
 | P1-7 | BE-INF-05 | 指标/追踪/告警 | 🟡 `/api/metrics/` + settings SLO（错误率/可选平均延迟）+ `evaluate_metric_alerts`；webhook 可选 | RED 指标 + SLO + 故障演练告警 |
 | P1-7b | BE-INF-02 | 后台任务队列 | ✅ Postgres `BackgroundJob` + stale lock reclaim + 日维保入队；worker `--enqueue-maintenance` | 可靠重试；缩略图/清理入队 |
 | P1-8 | BE-INF-07 | 容量实跑 | 🟡 `run_capacity_smoke` + CI 步骤已落地；正式规模输入与签字仍待 | P95/P99 在预算内；见 `CAPACITY_MODEL_BASELINE.md` |
-| P1-9 | AUTHZ-MATRIX | 106 操作权限矩阵 | ✅ 50 critical writes 中 41 covered / 9 deferred；CI `--fail-on-gaps` | 每操作至少 1 个跨租户负向测试 |
+| P1-9 | AUTHZ-MATRIX | 106 操作权限矩阵 | ✅ 50 critical tenant writes 全部 covered（0 deferred）；CI `--fail-on-gaps` | 每操作至少 1 个跨租户负向测试 |
 | P1-10 | BE-QA-03 | 运行时契约一致性 | ✅ `verify_contract_runtime` + CI 步骤 | 真实响应 vs Schema 抽检通过 |
 
 ---

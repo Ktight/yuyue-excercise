@@ -99,6 +99,34 @@ COVERED = {
         'apps/training/tests/test_class_media_upload.py::'
         'test_trainer_cannot_attach_cross_company_upload'
     ),
+    'uploadClassMediaFile': (
+        f'{TENANT_WRITES_MODULE}::'
+        'test_upload_class_media_stamps_uploader_company_only'
+    ),
+    'updateClassMedia': (
+        f'{TENANT_WRITES_MODULE}::test_class_media_update_delete_cross_tenant'
+    ),
+    'deleteClassMedia': (
+        f'{TENANT_WRITES_MODULE}::test_class_media_update_delete_cross_tenant'
+    ),
+    'createClassTemplate': (
+        f'{TENANT_WRITES_MODULE}::test_class_template_write_cross_tenant'
+    ),
+    'updateClassTemplate': (
+        f'{TENANT_WRITES_MODULE}::test_class_template_write_cross_tenant'
+    ),
+    'deleteClassTemplate': (
+        f'{TENANT_WRITES_MODULE}::test_class_template_write_cross_tenant'
+    ),
+    'createCompany': (
+        f'{TENANT_WRITES_MODULE}::test_company_write_authz_cross_tenant'
+    ),
+    'updateCompany': (
+        f'{TENANT_WRITES_MODULE}::test_company_write_authz_cross_tenant'
+    ),
+    'deleteCompany': (
+        f'{TENANT_WRITES_MODULE}::test_company_write_authz_cross_tenant'
+    ),
     'createClassRecord': (
         'apps/training/tests/test_class_record.py::'
         'test_other_company_trainer_cannot_create_class_record'
@@ -207,15 +235,6 @@ COVERED = {
     ),
 }
 
-# Remaining explicit deferrals (narrow residual surface).
-DEFERRED = {
-    'uploadClassMediaFile': 'uploader company-scoped; dedicated cross-tenant pending',
-    'updateClassMedia': 'same-record ownership; cross-tenant pending',
-    'deleteClassMedia': 'same-record ownership; cross-tenant pending',
-    'createClassTemplate': 'serializer company checks; dedicated pending',
-    'updateClassTemplate': 'serializer company checks; dedicated pending',
-    'deleteClassTemplate': 'tenant queryset; dedicated pending',
-    'createCompany': 'super_admin-only create; isolation via other resources',
-    'updateCompany': 'super_admin-only; dedicated pending',
-    'deleteCompany': 'super_admin-only; dedicated pending',
-}
+# Explicit deferrals for critical tenant writes that cannot yet be covered.
+# Keep empty when the matrix is complete; retain the dict for the audit gate.
+DEFERRED = {}

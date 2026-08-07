@@ -10,7 +10,13 @@ from apps.analytics.models import ReminderState
 from apps.companies.models import Company, Room, Store
 from apps.courses.models import CourseBooking, CourseSchedule, CourseTemplate
 from apps.members.models import StudentProfile
-from apps.training.models import ClassRecord, TrainingPlan
+from apps.training.models import (
+    ClassMedia,
+    ClassRecord,
+    ClassTemplate,
+    TrainingPlan,
+    UploadedMediaAsset,
+)
 from core.constants import MemberCardType, UserRole
 
 
@@ -502,3 +508,202 @@ def test_body_assessment_update_delete_cross_tenant(
     assert deleted.status_code == 404
     assert BodyAssessment.objects.filter(pk=assessment_id, height=170).exists()
     assert company_admin_user.company_id == student_user.company_id
+
+
+def test_upload_class_media_stamps_uploader_company_only(
+    api_client,
+    trainer_user,
+    test_company,
+    tmp_path,
+):
+    """uploadClassMediaFile always stamps the uploader tenant, never another."""
+    import base64
+    import shutil
+    from django.core.files.uploadedfile import SimpleUploadedFile
+    from django.test import override_settings
+
+    png = base64.b64decode(
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGNgYPgPAAEDAQAI'
+        'icLsAAAAAElFTkSuQmCC'
+    )
+    media_root = tmp_path / 'authz-upload-media'
+    media_root.mkdir()
+
+    other, other_store = _other_company('9110')
+    other_trainer = _user('13991100001', UserRole.TRAINER, other, other_store)
+
+    with override_settings(MEDIA_ROOT=media_root):
+        api_client.force_authenticate(trainer_user)
+        home = api_client.post(
+            '/api/upload/',
+            {
+                'file': SimpleUploadedFile(
+                    'home.png', png, content_type='image/png'
+                ),
+                'media_type': 'image',
+            },
+            format='multipart',
+        )
+        assert home.status_code == 201
+        home_asset = UploadedMediaAsset.objects.get(
+            file_url=home.data['data']['file_url']
+        )
+        assert home_asset.company_id == test_company.id
+        assert home_asset.uploader_id == trainer_user.id
+
+        api_client.force_authenticate(other_trainer)
+        foreign = api_client.post(
+            '/api/upload/',
+            {
+                'file': SimpleUploadedFile(
+                    'foreign.png', png, content_type='image/png'
+                ),
+                'media_type': 'image',
+            },
+            format='multipart',
+        )
+        assert foreign.status_code == 201
+        foreign_asset = UploadedMediaAsset.objects.get(
+            file_url=foreign.data['data']['file_url']
+        )
+        assert foreign_asset.company_id == other.id
+        assert foreign_asset.uploader_id == other_trainer.id
+        assert home_asset.company_id != foreign_asset.company_id
+
+    shutil.rmtree(media_root, ignore_errors=True)
+
+
+def test_class_media_update_delete_cross_tenant(
+    api_client,
+    trainer_user,
+    student_user,
+    test_company,
+    test_store,
+):
+    record = ClassRecord.objects.create(
+        company=test_company,
+        store=test_store,
+        student=student_user,
+        trainer=trainer_user,
+        class_date=timezone.localdate(),
+        theme='Media Owner',
+        session_number=1,
+        pose_sequence={'warmup': [], 'main': [], 'cooldown': []},
+        status='draft',
+    )
+    media = ClassMedia.objects.create(
+        class_record=record,
+        media_type='image',
+        file_url='https://example.test/media/home.png',
+        thumbnail_url='',
+        caption='keep',
+        sort_order=0,
+    )
+    other, other_store = _other_company('9111')
+    other_trainer = _user('13991110001', UserRole.TRAINER, other, other_store)
+
+    api_client.force_authenticate(other_trainer)
+    patched = api_client.patch(
+        f'/api/class-records/{record.id}/media/{media.id}/',
+        {'caption': 'hijacked'},
+        format='json',
+    )
+    deleted = api_client.delete(
+        f'/api/class-records/{record.id}/media/{media.id}/'
+    )
+
+    assert patched.status_code == 404
+    assert deleted.status_code == 404
+    media.refresh_from_db()
+    assert media.caption == 'keep'
+    assert ClassMedia.objects.filter(pk=media.id).exists()
+
+
+def test_class_template_write_cross_tenant(
+    api_client,
+    company_admin_user,
+    trainer_user,
+    test_company,
+):
+    poses = {'warmup': [], 'main': [], 'cooldown': []}
+    other, other_store = _other_company('9112')
+    other_trainer = _user('13991120001', UserRole.TRAINER, other, other_store)
+    other_course = _template(other, 'Foreign Class Course')
+    foreign_template = ClassTemplate.objects.create(
+        company=other,
+        trainer=other_trainer,
+        name='Foreign Shared',
+        scope='company_shared',
+        course_template=other_course,
+        pose_sequence=poses,
+        notes_template='',
+        is_active=True,
+    )
+
+    api_client.force_authenticate(company_admin_user)
+    created = api_client.post(
+        '/api/class-templates/',
+        {
+            'trainer': other_trainer.id,
+            'name': 'Injected',
+            'scope': 'company_shared',
+            'course_template': other_course.id,
+            'pose_sequence': poses,
+        },
+        format='json',
+    )
+    patched = api_client.patch(
+        f'/api/class-templates/{foreign_template.id}/',
+        {'name': 'Hacked'},
+        format='json',
+    )
+    deleted = api_client.delete(f'/api/class-templates/{foreign_template.id}/')
+
+    assert created.status_code == 400
+    assert patched.status_code == 404
+    assert deleted.status_code == 404
+    foreign_template.refresh_from_db()
+    assert foreign_template.name == 'Foreign Shared'
+    assert ClassTemplate.objects.filter(
+        company=test_company,
+        trainer=trainer_user,
+        name='Injected',
+    ).count() == 0
+
+
+def test_company_write_authz_cross_tenant(
+    api_client,
+    company_admin_user,
+    test_company,
+):
+    other, _ = _other_company('9113')
+    today = timezone.localdate()
+
+    api_client.force_authenticate(company_admin_user)
+    created = api_client.post(
+        '/api/companies/',
+        {
+            'name': 'Should Fail Co',
+            'contact_person': 'X',
+            'contact_phone': '13991130000',
+            'contract_start': str(today),
+            'contract_end': str(today + timedelta(days=30)),
+        },
+        format='json',
+    )
+    patched = api_client.patch(
+        f'/api/companies/{other.id}/',
+        {'name': 'Hacked Co'},
+        format='json',
+    )
+    deleted_foreign = api_client.delete(f'/api/companies/{other.id}/')
+    deleted_own = api_client.delete(f'/api/companies/{test_company.id}/')
+
+    assert created.status_code == 403
+    assert patched.status_code == 404
+    assert deleted_foreign.status_code == 403
+    assert deleted_own.status_code == 403
+    other.refresh_from_db()
+    assert other.name.startswith('Authz Tenant')
+    assert Company.objects.filter(pk=test_company.id).exists()
+    assert not Company.objects.filter(name='Should Fail Co').exists()
