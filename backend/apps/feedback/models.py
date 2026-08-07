@@ -24,6 +24,12 @@ class StudentFeedback(TenantModelMixin):
 
     class Meta:
         db_table = 'student_feedbacks'
+        constraints = [
+            models.UniqueConstraint(
+                fields=['id', 'company'],
+                name='unique_studentfeedback_id_company',
+            ),
+        ]
 
     def __str__(self):
         return f'{self.student.name} - {self.class_record}'

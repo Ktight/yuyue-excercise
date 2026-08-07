@@ -70,6 +70,10 @@ class StudentProfile(TenantModelMixin):
             ),
         ]
         constraints = [
+            models.UniqueConstraint(
+                fields=['id', 'company'],
+                name='unique_studentprofile_id_company',
+            ),
             models.CheckConstraint(
                 condition=Q(member_card_balance__gte=0),
                 name='student_member_balance_nonnegative',
@@ -188,6 +192,10 @@ class MembershipTransaction(TenantModelMixin):
         db_table = 'membership_transactions'
         ordering = ['created_at', 'id']
         constraints = [
+            models.UniqueConstraint(
+                fields=['id', 'company'],
+                name='unique_membership_tx_id_company',
+            ),
             models.CheckConstraint(
                 condition=Q(balance_after=F('balance_before') + F('delta')),
                 name='membership_transaction_balances_match_delta',

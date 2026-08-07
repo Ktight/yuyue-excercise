@@ -51,6 +51,12 @@ class Attendance(TenantModelMixin):
                 name='attendance_sched_status_idx',
             ),
         ]
+        constraints = [
+            models.UniqueConstraint(
+                fields=['id', 'company'],
+                name='unique_attendance_id_company',
+            ),
+        ]
 
     def __str__(self):
         return f'{self.student.name} - {self.schedule} - {self.status}'

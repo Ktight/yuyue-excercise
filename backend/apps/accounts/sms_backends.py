@@ -17,6 +17,51 @@ class DisabledSMSBackend:
         )
 
 
+class SandboxSMSBackend:
+    """Deterministic local/CI SMS sandbox with phone allowlist.
+
+    Allowlisted numbers receive ``SMS_SANDBOX_FIXED_CODE`` (also used when
+    issuing challenges). Non-allowlisted numbers raise ``RuntimeError`` so the
+    registration layer maps delivery failure to HTTP 503.
+    """
+
+    def __init__(self):
+        raw = getattr(settings, 'SMS_SANDBOX_PHONES', '') or ''
+        self.allowlist = {
+            phone.strip() for phone in str(raw).split(',') if phone.strip()
+        }
+        self.fixed_code = str(
+            getattr(settings, 'SMS_SANDBOX_FIXED_CODE', '000000')
+        ).strip()
+        if not self.allowlist:
+            raise ImproperlyConfigured(
+                'DJANGO_SMS_SANDBOX_PHONES must list at least one sandbox number.'
+            )
+        if not self.fixed_code.isdigit() or len(self.fixed_code) != 6:
+            raise ImproperlyConfigured(
+                'DJANGO_SMS_SANDBOX_FIXED_CODE must be a 6-digit code.'
+            )
+
+    def resolve_outbound_code(self, *, phone, generated_code):
+        phone = str(phone).strip()
+        if phone not in self.allowlist:
+            raise RuntimeError('Phone is not in the SMS sandbox allowlist.')
+        return self.fixed_code
+
+    def send_verification_code(self, *, phone, code, purpose, expires_in):
+        phone = str(phone).strip()
+        if phone not in self.allowlist:
+            raise RuntimeError('Phone is not in the SMS sandbox allowlist.')
+        # Delivery is a no-op; the fixed code was already persisted on the challenge.
+        return {
+            'accepted': True,
+            'sandbox': True,
+            'phone': phone,
+            'purpose': purpose,
+            'expires_in': expires_in,
+        }
+
+
 class HTTPJSONSMSBackend:
     """Send a verification code to an HTTPS JSON SMS gateway.
 

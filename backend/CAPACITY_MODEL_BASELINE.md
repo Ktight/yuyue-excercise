@@ -40,3 +40,21 @@
 ## 验收输出
 
 压测报告必须记录数据规模、并发模型、持续时间、P50/P95/P99、吞吐、错误率、数据库连接/锁、Redis 命中率、CPU/内存/磁盘、对象存储吞吐和单次业务成本。阈值和负责人未签字前不得标记容量门禁完成。
+
+## 本地/CI 烟测（非生产签字）
+
+使用 Django 测试客户端测量热路径延迟（不替代正式压测）：
+
+```bash
+cd backend
+python manage.py run_capacity_smoke --iterations 30 --output ../.tmp/capacity_smoke_last_run.json
+```
+
+| 场景 | 说明 |
+| --- | --- |
+| `auth_login` | 登录发令牌 |
+| `list_schedules` | 排课列表 |
+| `list_bookings` | 预约列表 |
+| `auth_me` | 当前用户 |
+
+输出字段含 `p50_ms` / `p95_ms` / `p99_ms` / `error_rate`。正式环境预算与签字仍待运维/业务填写上方业务输入后补齐。

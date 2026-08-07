@@ -318,6 +318,11 @@ SMS_BACKEND = os.environ.get(
     'DJANGO_SMS_BACKEND',
     'apps.accounts.sms_backends.DisabledSMSBackend',
 )
+SMS_SANDBOX_PHONES = os.environ.get('DJANGO_SMS_SANDBOX_PHONES', '').strip()
+SMS_SANDBOX_FIXED_CODE = os.environ.get(
+    'DJANGO_SMS_SANDBOX_FIXED_CODE',
+    '000000',
+).strip()
 SMS_HTTP_ENDPOINT_URL = os.environ.get(
     'DJANGO_SMS_HTTP_ENDPOINT_URL',
     '',
