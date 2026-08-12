@@ -1,0 +1,6 @@
+-r base.txt
+
+# Development and test direct dependencies.
+pytest>=9.0,<10
+pytest-django>=4.11,<5
+
