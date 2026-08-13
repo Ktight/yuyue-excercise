@@ -168,10 +168,28 @@ function planFromCurrent(plan: TrainingPlan, completed: number): StudentTraining
   };
 }
 
+function singleFlight<T>(loader: () => Promise<T>): () => Promise<T> {
+  let inFlight: Promise<T> | null = null;
+
+  return () => {
+    if (inFlight) return inFlight;
+
+    const request = loader();
+    inFlight = request;
+    const clear = () => {
+      if (inFlight === request) inFlight = null;
+    };
+    void request.then(clear, clear);
+    return request;
+  };
+}
+
 export function createCurrentStudentGateway(): StudentMobileGateway {
+  const loadContext = singleFlight(studentContext);
+
   return {
     async fetchHome() {
-      const data = await studentContext();
+      const data = await loadContext();
       const schedules = data.courses.map(scheduleFromCourse);
       const completed = data.courses.filter((item) => item.display_status === 'completed').length;
       return {
@@ -183,31 +201,31 @@ export function createCurrentStudentGateway(): StudentMobileGateway {
       };
     },
     async fetchProfile() {
-      const data = await studentContext();
+      const data = await loadContext();
       return {
         name: data.member.name, phone: data.member.contact, avatarUrl: data.member.avatar || null,
         storeName: '', trainerName: data.member.current_coach_id ? '当前教练' : '',
         joinedAt: '', trainingGoals: data.member.training_goal ? [data.member.training_goal] : [], membership: null,
       };
     },
-    async fetchSchedules() { return (await studentContext()).courses.map(scheduleFromCourse); },
+    async fetchSchedules() { return (await loadContext()).courses.map(scheduleFromCourse); },
     async fetchBookings() {
-      return (await studentContext()).courses.filter((item) => item.schedule_status !== 'cancelled').map((course) => {
+      return (await loadContext()).courses.filter((item) => item.schedule_status !== 'cancelled').map((course) => {
         const schedule = scheduleFromCourse(course);
         return { id: schedule.id, scheduleId: schedule.id, status: 'booked' as const, schedule };
       });
     },
     async bookSchedule() { throw new MobileApiError('功能暂未开放', 501); },
     async cancelBooking() { throw new MobileApiError('功能暂未开放', 501); },
-    async fetchClassRecords() { return (await studentContext()).records.map(studentRecord); },
+    async fetchClassRecords() { return (await loadContext()).records.map(studentRecord); },
     async fetchClassRecord(recordId) {
-      const records = (await studentContext()).records;
+      const records = (await loadContext()).records;
       const record = records.find((item) => numericId(item.id) === recordId);
       if (!record) throw new MobileApiError('课堂记录不存在', 404);
       return studentRecord(record, records.indexOf(record));
     },
     async fetchTrainingPlans() {
-      const data = await studentContext();
+      const data = await loadContext();
       return data.plan ? [planFromCurrent(data.plan, data.records.length)] : [];
     },
     async fetchAttendances() { return []; },
@@ -233,10 +251,12 @@ function memberFromCurrent(member: Member): TrainerMobileStudent {
 }
 
 export function createCurrentTrainerGateway(): TrainerMobileGateway {
+  const loadContext = singleFlight(trainerContext);
+
   return {
-    async fetchSchedules() { return (await trainerContext()).courses.map(scheduleFromCourse); },
-    async fetchStudents() { return (await trainerContext()).members.map(memberFromCurrent); },
-    async fetchClassRecords() { return (await trainerContext()).records.map(trainerRecord); },
+    async fetchSchedules() { return (await loadContext()).courses.map(scheduleFromCourse); },
+    async fetchStudents() { return (await loadContext()).members.map(memberFromCurrent); },
+    async fetchClassRecords() { return (await loadContext()).records.map(trainerRecord); },
     async createClassRecordsForSchedule(scheduleId, theme) {
       const courseId = uuidFor(scheduleId);
       try { return [trainerRecord((await recordApi.forCourse(courseId)).data)]; } catch {

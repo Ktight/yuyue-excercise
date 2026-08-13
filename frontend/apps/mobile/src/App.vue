@@ -24,7 +24,7 @@ async function reconcileSession() {
 }
 function reconcileVisibleSession() { if (document.visibilityState === 'visible') void reconcileSession(); }
 onMounted(() => {
-  void reconcileSession();
+  if (!session.initialized) void reconcileSession();
   stopSessionSync = subscribeSessionChanges(() => void reconcileSession());
   window.addEventListener('focus', reconcileSession);
   document.addEventListener('visibilitychange', reconcileVisibleSession);
