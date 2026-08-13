@@ -1,11 +1,39 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue';
+import { computed, onMounted, onUnmounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { MobileBottomNav, type MobileNavItem } from '@newyoga/ui';
-import { useSessionStore } from './session';
+import { subscribeSessionChanges, useSessionStore } from './session';
 const route = useRoute(); const router = useRouter(); const session = useSessionStore();
 const notice = ref(''); let noticeTimer: ReturnType<typeof setTimeout> | undefined;
-onMounted(async () => { await session.restore(); if (!session.identity && !['/login', '/register'].includes(route.path)) router.replace('/login'); });
+let stopSessionSync: (() => void) | undefined;
+const publicPaths = new Set(['/login', '/register']);
+function roleHome() { return session.hasRole('coach') ? '/coach' : session.hasRole('member') ? '/member' : '/profile'; }
+function routeMatchesRole() {
+  if (route.path === '/coach' || route.path === '/members') return session.hasRole('coach');
+  if (route.path === '/member') return session.hasRole('member');
+  return true;
+}
+async function reconcileSession() {
+  await session.restore();
+  if (publicPaths.has(route.path)) {
+    if (session.identity) await router.replace(roleHome());
+    return;
+  }
+  if (!session.identity) { await router.replace('/login'); return; }
+  if (!routeMatchesRole()) await router.replace(roleHome());
+}
+function reconcileVisibleSession() { if (document.visibilityState === 'visible') void reconcileSession(); }
+onMounted(() => {
+  void reconcileSession();
+  stopSessionSync = subscribeSessionChanges(() => void reconcileSession());
+  window.addEventListener('focus', reconcileSession);
+  document.addEventListener('visibilitychange', reconcileVisibleSession);
+});
+onUnmounted(() => {
+  stopSessionSync?.();
+  window.removeEventListener('focus', reconcileSession);
+  document.removeEventListener('visibilitychange', reconcileVisibleSession);
+});
 const nav = computed<MobileNavItem[]>(() => session.hasRole('coach')
   ? [{ key: 'home', label: '工作台' }, { key: 'courses', label: '课表' }, { key: 'members', label: '会员' }, { key: 'records', label: '记录' }, { key: 'data', label: '数据' }, { key: 'profile', label: '我的' }]
   : [{ key: 'home', label: '首页' }, { key: 'courses', label: '课程' }, { key: 'schedule', label: '日程' }, { key: 'records', label: '记录' }, { key: 'data', label: '数据' }, { key: 'profile', label: '我的' }]);

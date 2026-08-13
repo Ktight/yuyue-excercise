@@ -10,6 +10,7 @@ import CoursesView from './views/CoursesView.vue';
 import MembersView from './views/MembersView.vue';
 import RecordsView from './views/RecordsView.vue';
 import ProfileView from './views/ProfileView.vue';
+import { useSessionStore } from './session';
 import './legacy/mobile-ui/tokens.css';
 import './legacy/mobile-ui/prototype.css';
 import './legacy/mobile-ui/profile.css';
@@ -18,6 +19,7 @@ import './legacy/student/styles.css';
 import './legacy/trainer/styles.css';
 import './styles.css';
 
+const pinia = createPinia();
 const router = createRouter({ history: createWebHistory(), routes: [
   { path: '/login', component: LoginView, meta: { authTransition: true } },
   { path: '/register', component: RegisterView, meta: { authTransition: true } },
@@ -29,4 +31,25 @@ const router = createRouter({ history: createWebHistory(), routes: [
   { path: '/profile', component: ProfileView },
   { path: '/:pathMatch(.*)*', redirect: '/login' },
 ] });
-createApp(App).use(createPinia()).use(router).mount('#app');
+
+const publicPaths = new Set(['/login', '/register']);
+const coachOnlyPaths = new Set(['/coach', '/members']);
+const memberOnlyPaths = new Set(['/member']);
+
+function roleHome(session: ReturnType<typeof useSessionStore>): string {
+  if (session.hasRole('coach')) return '/coach';
+  if (session.hasRole('member')) return '/member';
+  return '/profile';
+}
+
+router.beforeEach(async (to) => {
+  if (publicPaths.has(to.path)) return true;
+  const session = useSessionStore(pinia);
+  await session.restore();
+  if (!session.identity) return '/login';
+  if (coachOnlyPaths.has(to.path) && !session.hasRole('coach')) return roleHome(session);
+  if (memberOnlyPaths.has(to.path) && !session.hasRole('member')) return roleHome(session);
+  return true;
+});
+
+createApp(App).use(pinia).use(router).mount('#app');
