@@ -43,7 +43,11 @@ const resolvedItems = computed(() =>
 </script>
 
 <template>
-  <nav class="bottom-nav" aria-label="移动端主导航">
+  <nav
+    class="bottom-nav"
+    aria-label="移动端主导航"
+    :style="{ '--nav-count': resolvedItems.length }"
+  >
     <button
       v-for="item in resolvedItems"
       :key="item.key"

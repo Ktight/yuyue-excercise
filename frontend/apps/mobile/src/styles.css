@@ -74,3 +74,4 @@ html,body,#app{margin:0;min-height:100%;background:#eef0f3}.mobile-frame{width:m
 .legacy-mobile .screen{position:absolute;inset:0;height:auto;padding-bottom:0;overflow:hidden;background:var(--paper)}
 .legacy-mobile .app-scroll{height:100%}
 .legacy-mobile .home-screen{padding-bottom:86px;background:var(--home-welcome-bg)}
+.legacy-mobile .bottom-nav{right:0;left:0;width:auto;max-width:none;grid-template-columns:repeat(var(--nav-count),minmax(0,1fr));transform:none}
