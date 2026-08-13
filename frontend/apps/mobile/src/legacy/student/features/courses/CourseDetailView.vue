@@ -1,17 +1,18 @@
 <script setup lang="ts">
-import { PhCalendarBlank, PhClock, PhImages, PhMapPin, PhUser } from '@phosphor-icons/vue';
+import { PhCalendarBlank, PhClock, PhImages, PhMapPin, PhUser, PhUsersThree } from '@phosphor-icons/vue';
 import { computed } from 'vue';
 import MediaCarousel, { type CarouselItem } from '@mobile-ui/MediaCarousel.vue';
 import MobileTopBar from '@mobile-ui/MobileTopBar.vue';
 import { findOrFirst } from '@mobile-ui/collection';
 import type { StudentCourse } from '../../model';
 
-const props = defineProps<{ courseId: number; courses: StudentCourse[] }>();
-const emit = defineEmits<{ back: [] }>();
+const props = defineProps<{ courseId: number; booked: boolean; courses: StudentCourse[] }>();
+const emit = defineEmits<{ back: []; book: [id: number]; cancel: [id: number] }>();
 
 const course = computed(() =>
   findOrFirst(props.courses, (item) => item.id === props.courseId, 'COURSE'),
 );
+const canManageBooking = computed(() => course.value.scheduleState === 'upcoming');
 const media = computed<CarouselItem[]>(() =>
   course.value.mediaItems.map((item) => ({
     src: item.src,
@@ -61,12 +62,36 @@ const media = computed<CarouselItem[]>(() =>
           >授课教练<strong>{{ course.coach }}</strong></span
         >
       </div>
+      <div>
+        <PhUsersThree :size="20" /><span
+          >剩余名额<strong>{{ course.remaining }} / {{ course.capacity }} 人</strong></span
+        >
+      </div>
     </section>
     <section class="course-intro">
       <h2>课程介绍</h2>
       <p>{{ course.description }}</p>
       <h2>练习提醒</h2>
-      <p>请提前 10 分钟到店，穿着舒适运动服并自备饮水。</p>
+      <p>请提前 10 分钟到店，穿着舒适运动服并自备饮水。开课前 2 小时内取消将按门店规则处理。</p>
     </section>
+  </div>
+  <div class="sticky-action">
+    <div><small>消耗课时</small><strong>1 课时</strong></div>
+    <button
+      type="button"
+      :disabled="!canManageBooking"
+      :class="booked ? 'booked-button' : 'primary-cta'"
+      @click="booked ? emit('cancel', course.id) : emit('book', course.id)"
+    >
+      {{
+        course.scheduleState === 'completed'
+          ? '课程已完成'
+          : course.scheduleState === 'cancelled'
+            ? '课程已取消'
+            : booked
+              ? '取消预约'
+              : '立即预约'
+      }}
+    </button>
   </div>
 </template>

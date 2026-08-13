@@ -10,7 +10,6 @@ export interface StudentCourse {
   scheduleState: 'upcoming' | 'completed' | 'cancelled';
   day: string;
   weekday: string;
-  dateKey: string;
   date: string;
   name: string;
   category: string;

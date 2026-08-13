@@ -14,6 +14,7 @@ const props = defineProps<{
 const emit = defineEmits<{
   back: [];
   open: [id: number];
+  browse: [];
   checkIn: [attendanceId: number];
 }>();
 type ScheduleFilter = StudentCourse['scheduleState'];
@@ -39,7 +40,7 @@ const countByState = computed(() =>
   ),
 );
 const stateLabel: Record<ScheduleFilter, string> = {
-  upcoming: '待上课',
+  upcoming: '已预约',
   completed: '已完成',
   cancelled: '已取消',
 };
@@ -115,5 +116,8 @@ const attendanceLabel: Record<MobileAttendance['status'], string> = {
       <strong>暂无{{ tabs.find((item) => item.key === activeFilter)?.label }}课程</strong>
       <span>课程状态发生变化后会自动归入对应分类。</span>
     </section>
+    <button class="outline-button schedule-more" type="button" @click="emit('browse')">
+      继续预约课程
+    </button>
   </div>
 </template>

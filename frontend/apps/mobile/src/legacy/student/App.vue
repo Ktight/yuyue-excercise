@@ -1,5 +1,10 @@
 <script setup lang="ts">
-import { PhCalendarBlank, PhCaretRight, PhCheck } from '@phosphor-icons/vue';
+import {
+  PhArrowRight,
+  PhCalendarBlank,
+  PhCaretRight,
+  PhCheck,
+} from '@phosphor-icons/vue';
 import { computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { useSessionStore } from '../../session';
@@ -18,8 +23,8 @@ import {
   type MobileUser,
 } from '@api-adapter';
 import MobileBottomNav, { type MobileNavItem } from '@mobile-ui/MobileBottomNav.vue';
-import studentWelcome from './assets/student-welcome-v2.webp';
-import { CourseDetailView } from './features/courses';
+import studentWelcome from './assets/student-welcome.webp';
+import { CourseDetailView, CourseListView } from './features/courses';
 import { StudentDataView } from './features/data';
 import { StudentProfileView } from './features/profile';
 import { OfficialClassRecordDetailView, TrainingRecordsView } from './features/records';
@@ -28,6 +33,7 @@ import type { StudentCourse, TrainingRecord } from './model';
 
 type StudentScreen =
   | 'home'
+  | 'courses'
   | 'course-detail'
   | 'schedule'
   | 'records'
@@ -48,7 +54,7 @@ const studentGateway = createStudentGateway(gatewayOptions);
 const screen = ref<StudentScreen>('home');
 const isBootstrapping = ref(true);
 const selectedCourseId = ref(1);
-const courseBackTarget = ref<StudentScreen>('schedule');
+const courseBackTarget = ref<StudentScreen>('courses');
 const profileSubpageOpen = ref(false);
 const courses = ref<StudentCourse[]>([]);
 const bookedCourseIds = ref<number[]>([]);
@@ -71,7 +77,6 @@ const profileSaveState = ref<'idle' | 'saving' | 'saved' | 'error'>('idle');
 const passwordSaveState = ref<'idle' | 'saving' | 'saved' | 'error'>('idle');
 const homeScrollOffset = ref(0);
 const currentUser = ref<MobileUser | null>(null);
-const showPracticeCalendarOnHome = true;
 const displayName = computed(
   () =>
     home.value?.studentName?.trim() ||
@@ -79,19 +84,6 @@ const displayName = computed(
     currentUser.value?.name?.trim() ||
     '学员',
 );
-const remainingSessionsLabel = computed(() => {
-  const remainingSessions = profile.value?.membership?.remainingSessions;
-  return remainingSessions === null || remainingSessions === undefined
-    ? '—'
-    : String(remainingSessions);
-});
-const primaryTrainingGoal = computed(
-  () =>
-    profile.value?.trainingGoals.find((goal) => goal.trim())?.trim() ||
-    plans.value[0]?.goalDescription?.trim() ||
-    '待制定',
-);
-
 const dataScopeLabel = computed(() => {
   if (enableMock) return '演示数据';
   const store = profile.value?.storeName?.trim();
@@ -113,25 +105,17 @@ const studentRecords = computed<TrainingRecord[]>(() =>
 );
 const navItems: MobileNavItem[] = [
   { key: 'home', label: '首页' },
+  { key: 'courses', label: '课程' },
   { key: 'schedule', label: '日程' },
   { key: 'records', label: '记录' },
   { key: 'data', label: '数据' },
   { key: 'profile', label: '我的' },
 ];
-const upcomingCourseDates = computed(
-  () =>
-    new Set(
-      courses.value
-        .filter((course) => course.scheduleState === 'upcoming')
-        .map((course) => course.dateKey),
-    ),
-);
 const practiceDays = computed<
   Array<{
     week: string;
     date: number;
     practiced: boolean;
-    upcoming: boolean;
     today: boolean;
   }>
 >(() => {
@@ -153,14 +137,15 @@ const practiceDays = computed<
       week: ['一', '二', '三', '四', '五', '六', '日'][index] ?? '',
       date: date.getDate(),
       practiced: practicedDates.has(key),
-      upcoming: !practicedDates.has(key) && upcomingCourseDates.value.has(key),
       today: date.toDateString() === now.toDateString(),
     };
   });
 });
+const practicedThisWeek = computed(() => practiceDays.value.filter((day) => day.practiced).length);
+
 const isTopLevel = computed(
   () =>
-    ['home', 'schedule', 'records', 'data', 'profile'].includes(screen.value) &&
+    ['home', 'courses', 'schedule', 'records', 'data', 'profile'].includes(screen.value) &&
     !(screen.value === 'profile' && profileSubpageOpen.value),
 );
 
@@ -180,7 +165,6 @@ function toStudentCourse(
           : 'upcoming',
     day: String(date.getDate()).padStart(2, '0'),
     weekday: new Intl.DateTimeFormat('zh-CN', { weekday: 'short' }).format(date),
-    dateKey: schedule.date,
     date: new Intl.DateTimeFormat('zh-CN', { month: 'long', day: 'numeric' }).format(date),
     name: schedule.name,
     category: '正式排课',
@@ -319,6 +303,34 @@ function openCourse(id: number, from: StudentScreen) {
   navigate('course-detail');
 }
 
+async function bookCourse(id: number) {
+  if (bookedCourseIds.value.includes(id)) return;
+  try {
+    const booking = await studentGateway.bookSchedule(id);
+    bookingIds.value.set(id, booking.id);
+    bookedCourseIds.value = [...bookingIds.value.keys()];
+    dataNotice.value = '预约成功';
+  } catch (error) {
+    dataNotice.value = error instanceof MobileApiError ? error.message : '预约失败';
+  }
+}
+
+async function cancelCourse(id: number) {
+  const bookingId = bookingIds.value.get(id);
+  if (bookingId === undefined) {
+    dataNotice.value = '未找到可取消的预约';
+    return;
+  }
+  try {
+    await studentGateway.cancelBooking(bookingId);
+    bookingIds.value.delete(id);
+    bookedCourseIds.value = [...bookingIds.value.keys()];
+    dataNotice.value = '预约已取消';
+  } catch (error) {
+    dataNotice.value = error instanceof MobileApiError ? error.message : '取消预约失败';
+  }
+}
+
 async function updateAccountProfile(input: { name: string; avatarUrl: string | null }) {
   profileSaveState.value = 'saving';
   try {
@@ -440,7 +452,9 @@ onMounted(async () => {
 <template>
   <main class="prototype-stage legacy-mobile">
     <section class="mobile-prototype" aria-label="瑜悦练学员移动端">
-      <div v-if="isBootstrapping" class="screen" aria-label="正在加载" />
+      <div v-if="isBootstrapping" class="screen loading-screen" aria-label="正在加载">
+        <div class="loading-mark" />
+      </div>
       <div v-else class="screen">
         <template v-if="screen === 'home'">
           <div
@@ -448,17 +462,32 @@ onMounted(async () => {
             :style="{ '--home-scroll-offset': `${homeScrollOffset}px` }"
             @scroll.passive="updateHomeParallax"
           >
+            <header class="simple-title">我的瑜悦练</header>
+            <p class="pending-inline-note">{{ headerNotice }}</p>
             <section class="welcome-panel">
+              <p>上午好，{{ displayName }}</p>
+              <span>坚持练习，遇见更好的自己</span>
               <img :src="studentWelcome" alt="正在侧伸展练习的瑜伽学员线稿" />
             </section>
-            <section v-if="!showPracticeCalendarOnHome" class="today-card">
-              <strong>{{ home?.nextClass?.name ?? '暂无已预约课程' }}</strong>
+            <section class="today-card">
+              <div>
+                <span>下一节课</span>
+                <strong>{{ home?.nextClass?.name ?? '暂无已预约课程' }}</strong>
+                <small v-if="home?.nextClass">
+                  {{ home.nextClass.date }} {{ home.nextClass.startTime }} ·
+                  {{ home.nextClass.trainerName }}
+                </small>
+                <small v-else>前往课程页查看可预约排课</small>
+              </div>
+              <button type="button" @click="navigate('schedule')">
+                查看日程 <PhArrowRight :size="18" />
+              </button>
             </section>
-            <section v-if="showPracticeCalendarOnHome" class="practice-calendar">
+            <section class="practice-calendar">
               <button class="practice-calendar-heading" type="button" @click="navigate('records')">
                 <PhCalendarBlank :size="21" />
                 <div>
-                  <span>本周安排</span><strong>日历</strong>
+                  <span>练习日历</span><strong>本周已练习 {{ practicedThisWeek }} 天</strong>
                 </div>
                 <PhCaretRight :size="18" />
               </button>
@@ -470,32 +499,49 @@ onMounted(async () => {
                 >
                   <span>{{ day.week }}</span
                   ><strong>{{ day.date }}</strong>
-                  <i :class="{ 'is-practiced': day.practiced, 'is-upcoming': day.upcoming }">
+                  <i :class="{ 'is-practiced': day.practiced }">
                     <PhCheck v-if="day.practiced" :size="10" weight="bold" />
-                    <b v-else-if="day.upcoming">!</b>
                   </i>
                 </div>
               </div>
-              <p>✓ 已完成　·　! 待上课</p>
+              <p>
+                连续练习 {{ home?.currentStreakDays ?? 0 }} 天；完成课程后，本周记录会自动更新。
+              </p>
             </section>
             <div class="metric-grid">
               <article>
-                <span>剩余课时</span>
-                <strong>
-                  {{ remainingSessionsLabel }}<small v-if="remainingSessionsLabel !== '—'"> 节</small>
-                </strong>
+                <span>累计课时</span><strong>{{ home?.completedSessions ?? 0 }}</strong>
               </article>
-              <article class="home-goal-metric">
-                <span>目标</span><strong>{{ primaryTrainingGoal }}</strong>
+              <article>
+                <span>出勤率</span><strong>{{ home?.attendanceRate ?? 0 }}%</strong>
+              </article>
+              <article>
+                <span>连续练习</span><strong>{{ home?.currentStreakDays ?? 0 }} 天</strong>
+              </article>
+              <article>
+                <span>当前计划</span><strong>{{ home?.activePlanCount ?? 0 }} 个</strong>
               </article>
             </div>
+            <button class="home-course-entry" type="button" @click="navigate('courses')">
+              <div><span>发现课程</span><strong>选择适合你的下一次练习</strong></div>
+              <PhArrowRight :size="20" />
+            </button>
           </div>
         </template>
+        <CourseListView
+          v-else-if="screen === 'courses'"
+          :courses="courses"
+          @back="navigate('home')"
+          @open="openCourse($event, 'courses')"
+        />
         <CourseDetailView
           v-else-if="screen === 'course-detail'"
           :course-id="selectedCourseId"
+          :booked="bookedCourseIds.includes(selectedCourseId)"
           :courses="courses"
           @back="navigate(courseBackTarget)"
+          @book="bookCourse"
+          @cancel="cancelCourse"
         />
         <ScheduleView
           v-else-if="screen === 'schedule'"
@@ -505,6 +551,7 @@ onMounted(async () => {
           :attendance-action-id="attendanceActionId"
           @back="navigate('home')"
           @open="openCourse($event, 'schedule')"
+          @browse="navigate('courses')"
           @check-in="checkIn"
         />
         <TrainingRecordsView
@@ -550,7 +597,5 @@ onMounted(async () => {
         <MobileBottomNav v-if="isTopLevel" :items="navItems" :active="screen" @select="selectNav" />
       </div>
     </section>
-    <Transition name="notice-fade">
-    </Transition>
   </main>
 </template>

@@ -74,20 +74,3 @@ html,body,#app{margin:0;min-height:100%;background:#eef0f3}.mobile-frame{width:m
 .legacy-mobile .screen{position:absolute;inset:0;height:auto;padding-bottom:0;overflow:hidden;background:var(--paper)}
 .legacy-mobile .app-scroll{height:100%}
 .legacy-mobile .home-screen{padding-bottom:86px;background:var(--home-welcome-bg)}
-.legacy-mobile .student-home{display:flex;flex-direction:column}
-.legacy-mobile .student-home>.welcome-panel{display:flex;min-height:248px;flex:1;align-items:flex-end;justify-content:center;padding:0 28px}
-.legacy-mobile .student-home>.welcome-panel img{width:280px;height:330px;margin:0 auto -70px;object-position:center bottom;-webkit-box-reflect:below -135px linear-gradient(to bottom,rgb(255 255 255/.2),transparent 48%)}
-.legacy-mobile .student-home>.home-course-entry{margin-top:0}
-.legacy-mobile .student-home>.practice-calendar{z-index:3;margin:0 18px 14px;border-radius:16px}
-.legacy-mobile .student-home>.metric-grid{flex:0 0 auto;grid-template-columns:1fr 1fr;margin-top:0;padding:0 18px 14px}
-.legacy-mobile .student-home>.metric-grid article{min-height:132px}
-.legacy-mobile .student-home>.metric-grid .home-goal-metric strong{display:-webkit-box;overflow:hidden;font-size:15px;line-height:1.45;-webkit-box-orient:vertical;-webkit-line-clamp:2}
-.legacy-mobile .student-home>.metric-grid article strong small{font-size:12px;font-weight:600}
-.legacy-mobile .course-list-scroll>.search-row{height:42px;margin:20px 18px 12px;padding:0 14px;border:0;border-radius:18px;background:#fff;box-shadow:0 3px 10px rgb(54 45 38/.045)}
-.legacy-mobile .course-list-scroll>.search-row:focus-within{animation:course-search-pop .34s cubic-bezier(.2,.8,.2,1)}
-.legacy-mobile .course-list-scroll>.student-course-list{border-top:0}
-.legacy-mobile .bottom-nav{right:0;left:0;max-width:none;grid-template-columns:repeat(5,1fr);transform:none}
-.legacy-mobile .course-detail-scroll{padding-bottom:calc(24px + env(safe-area-inset-bottom))}
-html,body,#app{background:#e8ecef}
-@keyframes course-search-pop{0%,100%{transform:scale(1)}42%{transform:scale(1.018)}72%{transform:scale(.996)}}
-@media (prefers-reduced-motion:reduce){.legacy-mobile .course-list-scroll>.search-row:focus-within{animation:none}}
