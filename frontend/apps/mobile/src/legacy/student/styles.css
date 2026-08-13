@@ -1,0 +1,139 @@
+.form-error {
+  margin: 0 0 10px;
+  color: #b33a2c;
+  font-size: 12px;
+}
+
+.student-agenda > article {
+  border-bottom: 1px solid var(--line);
+}
+
+.student-agenda .agenda-main {
+  width: 100%;
+  min-height: 112px;
+  display: grid;
+  grid-template-columns: 52px 1fr 20px;
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+  text-align: left;
+}
+
+.student-check-in {
+  min-height: 46px;
+  padding: 0 14px 12px 78px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.student-check-in button {
+  min-height: 34px;
+  padding: 0 14px;
+  color: #fff;
+  border-radius: 7px;
+  background: var(--orange);
+  font-size: 11px;
+}
+
+.student-check-in button:disabled {
+  opacity: 0.56;
+}
+
+.official-feedback-panel {
+  margin: 0 14px 18px;
+  padding: 18px;
+  display: grid;
+  gap: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+}
+
+.official-feedback-panel > small {
+  color: var(--green);
+  font-weight: 600;
+}
+
+.official-feedback-panel > p,
+.official-feedback-panel > span {
+  margin: 0;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.7;
+}
+
+.official-feedback-panel form,
+.official-feedback-panel form > label {
+  display: grid;
+  gap: 8px;
+}
+
+.official-feedback-panel fieldset {
+  margin: 0;
+  padding: 0;
+  display: flex;
+  gap: 8px;
+  border: 0;
+}
+
+.official-feedback-panel legend {
+  width: 100%;
+  margin-bottom: 8px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.official-feedback-panel fieldset label {
+  min-height: 38px;
+  padding: 0 12px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font-size: 11px;
+}
+
+.official-feedback-panel textarea {
+  width: 100%;
+  padding: 10px 12px;
+  resize: vertical;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font: inherit;
+}
+
+.feedback-contract-note {
+  margin: 0;
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.student-avatar {
+  display: block;
+  flex: none;
+  border-radius: 50%;
+  object-fit: cover;
+  mix-blend-mode: multiply;
+}
+
+.student-avatar--lg {
+  width: 64px;
+  height: 64px;
+}
+
+@media (max-width: 420px) {
+  .prototype-stage {
+    padding: 0;
+  }
+
+  .mobile-prototype {
+    width: 100vw;
+    height: 100dvh;
+    box-shadow: none;
+  }
+}

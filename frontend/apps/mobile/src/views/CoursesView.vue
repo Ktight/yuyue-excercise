@@ -1,0 +1,5 @@
+<script setup lang="ts">
+import { onMounted, ref } from 'vue'; import { courseApi, type Course } from '@newyoga/api-client'; import { MobileTopBar } from '@newyoga/ui'; import { useRouter } from 'vue-router';
+const router=useRouter(); const items=ref<Course[]>([]); const loading=ref(true); onMounted(async()=>{try{items.value=(await courseApi.list()).data}finally{loading.value=false}}); const format=(v:string)=>new Intl.DateTimeFormat('zh-CN',{month:'numeric',day:'numeric',weekday:'short',hour:'2-digit',minute:'2-digit'}).format(new Date(v));
+</script>
+<template><section class="screen"><MobileTopBar title="我的课程" @back="router.back()"/><div class="app-scroll list-page"><p v-if="loading" class="empty-state">正在读取课程…</p><article v-for="item in items" :key="item.id" class="list-card"><div><time>{{ format(item.starts_at) }}</time><h2>私教课程</h2><p>场馆编号 {{ item.venue_id }}</p></div><span class="status-pill">{{ item.display_status }}</span></article><p v-if="!loading&&!items.length" class="empty-state">还没有课程</p></div></section></template>

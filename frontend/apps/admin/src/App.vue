@@ -1,0 +1,2 @@
+<script setup lang="ts">import { onMounted } from 'vue';import { useRoute,useRouter } from 'vue-router';import { useSessionStore } from './session';const session=useSessionStore(),route=useRoute(),router=useRouter();onMounted(async()=>{await session.restore();if(!session.identity&&route.path!='/login')router.replace('/login');else if(session.identity&&!session.identity.roles.includes('owner'))router.replace('/login')});</script>
+<template><RouterView/></template>

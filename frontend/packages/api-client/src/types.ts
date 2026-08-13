@@ -1,0 +1,100 @@
+export type Role = 'owner' | 'coach' | 'member';
+export type EntityStatus = 'active' | 'disabled';
+
+export interface Identity {
+  account: { id: string; login: string };
+  roles: Role[];
+  coach_profile_id: string | null;
+  member_profile_id: string | null;
+}
+
+export interface Course {
+  id: string;
+  coach_id: string;
+  member_id: string;
+  venue_id: string;
+  starts_at: string;
+  ends_at: string;
+  schedule_status: 'normal' | 'cancelled';
+  display_status: 'upcoming' | 'in_progress' | 'completed' | 'cancelled';
+  cancellation_reason: string;
+}
+
+export interface Member {
+  id: string;
+  account_id: string | null;
+  current_coach_id: string | null;
+  name: string;
+  avatar: string;
+  contact: string;
+  training_goal: string;
+  current_condition: string;
+  precautions: string;
+  status: EntityStatus;
+}
+
+export interface Coach {
+  id: string;
+  account_id: string | null;
+  name: string;
+  avatar: string;
+  contact: string;
+  bio: string;
+  status: EntityStatus;
+}
+
+export interface TrainingPlan {
+  id: string;
+  member_id: string;
+  content: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface TrainingMedia {
+  id: string;
+  media_type: 'image' | 'video';
+  access_url: string;
+  expires_at: string;
+  original_filename: string;
+  file_size: number;
+  uploaded_by_id: string;
+  uploaded_at: string;
+  updated_at: string;
+  sort_order: number;
+}
+
+export interface TrainingRecord {
+  id: string;
+  course_id: string;
+  coach_id: string;
+  member_id: string;
+  venue_id: string;
+  starts_at: string;
+  ends_at: string;
+  schedule_status: 'normal' | 'cancelled';
+  display_status: 'upcoming' | 'in_progress' | 'completed' | 'cancelled';
+  action_teaching: string;
+  exercise_rationale: string;
+  diet_guidance: string;
+  completion_notes: string;
+  follow_up_advice: string;
+  media: TrainingMedia[];
+}
+
+export interface Venue {
+  id: string;
+  name: string;
+  address: string;
+  location_info: string;
+  contact: string;
+  status: EntityStatus;
+}
+
+export interface ListEnvelope<T> {
+  data: T[];
+  meta: { page_size: number };
+  links: { next: string | null };
+}
+
+export interface DataEnvelope<T> { data: T }

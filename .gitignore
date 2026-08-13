@@ -23,3 +23,7 @@ db.sqlite3-journal
 .env.*
 !.env.example
 
+# Frontend dependencies and generated bundles
+node_modules/
+dist/
+*.tsbuildinfo
