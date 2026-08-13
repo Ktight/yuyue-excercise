@@ -102,7 +102,9 @@ def training_records_for_scope(
     member_is_active: bool,
     now: datetime,
 ) -> QuerySet[TrainingRecord]:
-    records = TrainingRecord.objects.all()
+    records = TrainingRecord.objects.select_related(
+        "course", "course__coach", "course__member", "course__venue",
+    )
     if not account_is_active:
         return records.none()
     visible_courses = courses_for_scope(

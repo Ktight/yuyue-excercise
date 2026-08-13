@@ -29,8 +29,8 @@ onMounted(async () => {
   if (planResult.status === 'fulfilled') plan.value = planResult.value.data;
 });
 
-const nextCourse = computed(() => courses.value.find((course) => ['upcoming', 'in_progress'].includes(course.display_status)));
-const completedSessions = computed(() => courses.value.filter((course) => course.display_status === 'completed').length);
+const nextCourse = computed(() => courses.value.find((course) => ['scheduled', 'in_progress'].includes(course.display_status)));
+const completedSessions = computed(() => courses.value.filter((course) => course.display_status === 'finished').length);
 const practiceDays = computed(() => {
   const today = new Date();
   const monday = new Date(today);

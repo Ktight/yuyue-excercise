@@ -27,3 +27,7 @@ db.sqlite3-journal
 node_modules/
 dist/
 *.tsbuildinfo
+
+# Local development process logs
+.scratch/**/runserver.*.log
+frontend/.*-preview.*.log

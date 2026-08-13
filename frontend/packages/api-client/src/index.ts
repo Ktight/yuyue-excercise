@@ -29,8 +29,16 @@ export const courseApi = {
 export const peopleApi = {
   members: (url = '/api/v1/members?page_size=50') => apiRequest<ListEnvelope<Member>>(url),
   member: (id: string) => apiRequest<DataEnvelope<Member>>(`/api/v1/members/${id}`),
+  updateMember: (id: string, body: Pick<Member, 'name'> & Partial<Pick<Member, 'avatar' | 'contact'>>) =>
+    apiRequest<DataEnvelope<Member>>(`/api/v1/members/${id}`, {
+      method: 'PATCH', body: JSON.stringify(body),
+    }),
   coaches: (url = '/api/v1/coaches?page_size=50') => apiRequest<ListEnvelope<Coach>>(url),
   coach: (id: string) => apiRequest<DataEnvelope<Coach>>(`/api/v1/coaches/${id}`),
+  updateCoach: (id: string, body: Pick<Coach, 'name'> & Partial<Pick<Coach, 'avatar' | 'contact' | 'bio'>>) =>
+    apiRequest<DataEnvelope<Coach>>(`/api/v1/coaches/${id}`, {
+      method: 'PATCH', body: JSON.stringify(body),
+    }),
   plan: (memberId: string) => apiRequest<DataEnvelope<TrainingPlan>>(`/api/v1/members/${memberId}/training-plan`),
   savePlan: (memberId: string, content: string) => apiRequest<DataEnvelope<TrainingPlan>>(`/api/v1/members/${memberId}/training-plan`, {
     method: 'PUT', body: JSON.stringify({ content }),
@@ -46,6 +54,16 @@ export const recordApi = {
   }),
   update: (id: string, body: Partial<TrainingRecord>) => apiRequest<DataEnvelope<TrainingRecord>>(`/api/v1/training-records/${id}`, {
     method: 'PATCH', body: JSON.stringify(body),
+  }),
+  uploadMedia: (recordId: string, file: File) => {
+    const body = new FormData();
+    body.append('file', file);
+    return apiRequest<DataEnvelope<TrainingRecord['media'][number]>>(`/api/v1/training-records/${recordId}/media`, {
+      method: 'POST', body,
+    });
+  },
+  deleteMedia: (recordId: string, mediaId: string) => apiRequest<void>(`/api/v1/training-records/${recordId}/media/${mediaId}`, {
+    method: 'DELETE',
   }),
 };
 

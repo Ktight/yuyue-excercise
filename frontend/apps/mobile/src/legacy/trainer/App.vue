@@ -185,6 +185,8 @@ function toTrainerRecord(record: TrainerClassRecord): TrainerRecord {
     tone: record.status === 'completed' ? 'done' : 'pending',
     completion: record.completionRating === null ? undefined : `${record.completionRating} / 5`,
     performance: record.trainerNotes,
+    homework: record.homework,
+    dietGuidance: record.dietGuidance,
     suggestion: record.nextFocus || record.homework,
   };
 }
@@ -365,15 +367,6 @@ async function openCourseRecord() {
   }
 
   try {
-    await trainerGateway.autoCreateAttendances(selectedCourseId.value);
-    const roster = await trainerGateway.fetchAttendances(selectedCourseId.value);
-    attendances.value = roster;
-    if (!roster.some((item) => item.status === 'present' || item.status === 'late')) {
-      dataNotice.value = '请先完成点名，系统只为已到课学员创建课后记录';
-      navigate('attendance');
-      return;
-    }
-
     const created = await trainerGateway.createClassRecordsForSchedule(
       selectedCourseId.value,
       course.name,
@@ -406,6 +399,7 @@ async function saveRecord(record: TrainerRecord, media: MediaFileItem[]) {
       theme: record.theme ?? source.theme,
       trainerNotes: record.performance ?? '',
       homework: record.homework ?? '',
+      dietGuidance: record.dietGuidance ?? '',
       completionRating: record.completionRating ?? null,
       improvementTags: record.improvementTags ?? [],
       nextFocus: record.nextFocus ?? record.suggestion ?? '',
@@ -429,9 +423,7 @@ async function saveRecord(record: TrainerRecord, media: MediaFileItem[]) {
         sortOrder: index,
       });
     }
-    if (updated.status !== 'completed') {
-      updated = await trainerGateway.completeClassRecord(record.id);
-    }
+    updated = await trainerGateway.completeClassRecord(record.id);
     trainerRecordSources.value.set(updated.id, updated);
     const mapped = toTrainerRecord(updated);
     trainerRecords.value = trainerRecords.value.map((item) =>
@@ -625,7 +617,7 @@ onMounted(async () => {
           :records="trainerRecords"
           :saved-record="savedRecord"
           :media="savedRecordMedia"
-          :editable="trainerRecordSources.get(selectedRecordId)?.status === 'draft'"
+          :editable="trainerRecordSources.has(selectedRecordId)"
           @back="navigate(recordBackTarget)"
           @edit="navigate('record-form')"
         />

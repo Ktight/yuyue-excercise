@@ -69,6 +69,7 @@ export interface TrainerRecord {
   suggestion?: string;
   theme?: string;
   homework?: string;
+  dietGuidance?: string;
   completionRating?: number | null;
   improvementTags?: string[];
   nextFocus?: string;

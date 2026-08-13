@@ -74,10 +74,11 @@ class TrainingMediaSerializer(serializers.Serializer):
 
 class TrainingRecordSerializer(serializers.Serializer):
     id = serializers.CharField(); course_id = serializers.CharField(); coach_id = serializers.CharField()
-    member_id = serializers.CharField(); venue_id = serializers.CharField()
+    coach_name = serializers.CharField(); member_id = serializers.CharField(); member_name = serializers.CharField()
+    venue_id = serializers.CharField(); venue_name = serializers.CharField()
     starts_at = UtcDateTimeField(); ends_at = UtcDateTimeField()
     schedule_status = serializers.ChoiceField(choices=("scheduled", "cancelled"))
-    display_status = serializers.ChoiceField(choices=("upcoming", "in_progress", "finished", "cancelled"))
+    display_status = serializers.ChoiceField(choices=("scheduled", "in_progress", "finished", "cancelled"))
     action_teaching = serializers.CharField(); exercise_rationale = serializers.CharField()
     diet_guidance = serializers.CharField(); completion_notes = serializers.CharField()
     follow_up_advice = serializers.CharField(); created_at = UtcDateTimeField(); updated_at = UtcDateTimeField()
@@ -155,8 +156,11 @@ def serialize_training_record(record) -> dict:
         "id": str(record.id),
         "course_id": str(record.course_id),
         "coach_id": str(record.coach_id),
+        "coach_name": record.coach_name,
         "member_id": str(record.member_id),
+        "member_name": record.member_name,
         "venue_id": str(record.venue_id),
+        "venue_name": record.venue_name,
         "starts_at": _DATETIME_FIELD.to_representation(record.starts_at),
         "ends_at": _DATETIME_FIELD.to_representation(record.ends_at),
         "schedule_status": record.schedule_status,

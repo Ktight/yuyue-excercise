@@ -144,6 +144,7 @@ export interface TrainerClassRecord {
   theme: string;
   trainerNotes: string;
   homework: string;
+  dietGuidance: string;
   completionRating: number | null;
   improvementTags: string[];
   nextFocus: string;
@@ -161,6 +162,7 @@ export interface TrainerClassRecordUpdate {
   theme: string;
   trainerNotes: string;
   homework: string;
+  dietGuidance: string;
   completionRating: number | null;
   improvementTags: string[];
   nextFocus: string;

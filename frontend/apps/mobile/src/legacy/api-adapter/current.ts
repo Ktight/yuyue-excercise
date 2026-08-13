@@ -1,4 +1,5 @@
 import {
+  ApiError,
   authApi,
   courseApi,
   peopleApi,
@@ -23,6 +24,15 @@ import type { AuthSession, MobileAppRole, MobileAuthGateway, MobileUser } from '
 
 const uuidByNumericId = new Map<number, string>();
 const numericIdByUuid = new Map<string, number>();
+
+async function mobileRequest<T>(request: () => Promise<T>): Promise<T> {
+  try {
+    return await request();
+  } catch (error) {
+    if (error instanceof ApiError) throw new MobileApiError(error.message, error.status);
+    throw error;
+  }
+}
 
 function numericId(uuid: string): number {
   const existing = numericIdByUuid.get(uuid);
@@ -57,7 +67,7 @@ function sessionFor(user: MobileUser): AuthSession {
   return { accessToken: '', refreshToken: '', expiresIn: 0, refreshExpiresIn: 0, user };
 }
 
-export function createCurrentAuthGateway(): MobileAuthGateway {
+export function createCurrentAuthGateway(role: MobileAppRole): MobileAuthGateway {
   return {
     async login(phone, password, expectedRole) {
       await authApi.login(phone, password);
@@ -67,7 +77,15 @@ export function createCurrentAuthGateway(): MobileAuthGateway {
       try { return sessionFor(await currentMobileUser(expectedRole)); } catch { return null; }
     },
     async getCurrentUser(expectedRole) { return currentMobileUser(expectedRole); },
-    async updateProfile() { throw new MobileApiError('功能暂未开放', 501); },
+    async updateProfile(input) {
+      const identity = (await authApi.session()).data;
+      const profileId = role === 'student' ? identity.member_profile_id : identity.coach_profile_id;
+      if (!profileId) throw new MobileApiError('当前账号没有对应档案', 403);
+      if (role === 'student') await mobileRequest(() => peopleApi.updateMember(profileId, { name: input.name }));
+      else await mobileRequest(() => peopleApi.updateCoach(profileId, { name: input.name }));
+      const user = await currentMobileUser(role);
+      return { ...user, avatarUrl: input.avatarUrl ?? user.avatarUrl };
+    },
     async changePassword(currentPassword, newPassword) { await authApi.changePassword(currentPassword, newPassword); },
     async logout() { await authApi.logout(); },
   };
@@ -85,19 +103,23 @@ function timePart(value: string): string {
   }).format(new Date(value));
 }
 
-function scheduleFromCourse(course: Course): MobileSchedule {
+function scheduleFromCourse(
+  course: Course,
+  coachName = course.coach_name,
+  roomName = course.venue_name,
+): MobileSchedule {
   return {
     id: numericId(course.id),
     date: datePart(course.starts_at),
     startTime: timePart(course.starts_at),
     endTime: timePart(course.ends_at),
     name: '私教课程',
-    trainerName: '课程教练',
-    roomName: '已安排场馆',
+    trainerName: coachName,
+    roomName,
     capacity: 1,
     bookingsCount: course.schedule_status === 'cancelled' ? 0 : 1,
     remainingCapacity: 0,
-    status: course.schedule_status === 'cancelled' ? 'cancelled' : course.display_status === 'completed' ? 'completed' : 'published',
+    status: course.schedule_status === 'cancelled' ? 'cancelled' : course.display_status === 'finished' ? 'completed' : 'published',
   };
 }
 
@@ -106,7 +128,7 @@ function studentRecord(record: TrainingRecord, index = 0): StudentClassRecordDet
     id: numericId(record.id),
     classDate: datePart(record.starts_at),
     theme: record.action_teaching || '本节训练记录',
-    trainerName: '课程教练',
+    trainerName: record.coach_name,
     sessionNumber: index + 1,
     completionRating: null,
     improvementTags: [],
@@ -123,19 +145,24 @@ function studentRecord(record: TrainingRecord, index = 0): StudentClassRecordDet
 }
 
 function trainerRecord(record: TrainingRecord): TrainerClassRecord {
+  const hasDetails = Boolean(
+    record.exercise_rationale || record.diet_guidance || record.completion_notes
+    || record.follow_up_advice || record.media.length,
+  );
   return {
     id: numericId(record.id),
     scheduleId: numericId(record.course_id),
     studentId: numericId(record.member_id),
-    studentName: '会员',
+    studentName: record.member_name,
     classDate: datePart(record.starts_at),
     theme: record.action_teaching || '本节训练记录',
-    trainerNotes: [record.exercise_rationale, record.completion_notes, record.diet_guidance].filter(Boolean).join('\n'),
-    homework: record.follow_up_advice,
+    trainerNotes: record.completion_notes,
+    homework: record.exercise_rationale,
+    dietGuidance: record.diet_guidance,
     completionRating: null,
     improvementTags: [],
     nextFocus: record.follow_up_advice,
-    status: 'completed',
+    status: hasDetails ? 'completed' : 'draft',
     media: record.media.map((item) => ({
       id: numericId(item.id), type: item.media_type, url: item.access_url,
       thumbnailUrl: item.access_url, caption: item.original_filename,
@@ -150,10 +177,11 @@ async function studentContext() {
     peopleApi.member(identity.member_profile_id), courseApi.list(), recordApi.list(), peopleApi.plan(identity.member_profile_id),
   ]);
   if (memberResult.status !== 'fulfilled') throw new MobileApiError('会员档案读取失败', 500);
+  const courses = coursesResult.status === 'fulfilled' ? coursesResult.value.data : [];
   return {
     identity,
     member: memberResult.value.data,
-    courses: coursesResult.status === 'fulfilled' ? coursesResult.value.data : [],
+    courses,
     records: recordsResult.status === 'fulfilled' ? recordsResult.value.data : [],
     plan: planResult.status === 'fulfilled' ? planResult.value.data : null,
   };
@@ -190,11 +218,11 @@ export function createCurrentStudentGateway(): StudentMobileGateway {
   return {
     async fetchHome() {
       const data = await loadContext();
-      const schedules = data.courses.map(scheduleFromCourse);
-      const completed = data.courses.filter((item) => item.display_status === 'completed').length;
+      const schedules = data.courses.map((course) => scheduleFromCourse(course));
+      const completed = data.courses.filter((item) => item.display_status === 'finished').length;
       return {
         generatedAt: new Date().toISOString(), studentName: data.member.name,
-        nextClass: schedules.find((_, index) => ['upcoming', 'in_progress'].includes(data.courses[index]?.display_status ?? '')) ?? null,
+        nextClass: schedules.find((_, index) => ['scheduled', 'in_progress'].includes(data.courses[index]?.display_status ?? '')) ?? null,
         completedSessions: completed,
         attendanceRate: data.courses.length ? Math.round((completed / data.courses.length) * 100) : 0,
         currentStreakDays: 0, activePlanCount: data.plan ? 1 : 0,
@@ -208,9 +236,13 @@ export function createCurrentStudentGateway(): StudentMobileGateway {
         joinedAt: '', trainingGoals: data.member.training_goal ? [data.member.training_goal] : [], membership: null,
       };
     },
-    async fetchSchedules() { return (await loadContext()).courses.map(scheduleFromCourse); },
+    async fetchSchedules() {
+      const data = await loadContext();
+      return data.courses.map((course) => scheduleFromCourse(course));
+    },
     async fetchBookings() {
-      return (await loadContext()).courses.filter((item) => item.schedule_status !== 'cancelled').map((course) => {
+      const data = await loadContext();
+      return data.courses.filter((item) => item.schedule_status !== 'cancelled').map((course) => {
         const schedule = scheduleFromCourse(course);
         return { id: schedule.id, scheduleId: schedule.id, status: 'booked' as const, schedule };
       });
@@ -252,28 +284,59 @@ function memberFromCurrent(member: Member): TrainerMobileStudent {
 
 export function createCurrentTrainerGateway(): TrainerMobileGateway {
   const loadContext = singleFlight(trainerContext);
+  const pendingUploads = new Map<string, File>();
+  let nextPendingUpload = 1;
 
   return {
-    async fetchSchedules() { return (await loadContext()).courses.map(scheduleFromCourse); },
+    async fetchSchedules() {
+      const data = await loadContext();
+      return data.courses.map((course) => scheduleFromCourse(course));
+    },
     async fetchStudents() { return (await loadContext()).members.map(memberFromCurrent); },
     async fetchClassRecords() { return (await loadContext()).records.map(trainerRecord); },
     async createClassRecordsForSchedule(scheduleId, theme) {
       const courseId = uuidFor(scheduleId);
-      try { return [trainerRecord((await recordApi.forCourse(courseId)).data)]; } catch {
-        return [trainerRecord((await recordApi.create(courseId, { action_teaching: theme })).data)];
+      try {
+        return [trainerRecord((await recordApi.forCourse(courseId)).data)];
+      } catch (error) {
+        if (!(error instanceof ApiError) || error.status !== 404) {
+          if (error instanceof ApiError) throw new MobileApiError(error.message, error.status);
+          throw error;
+        }
+        const created = await mobileRequest(() => recordApi.create(courseId, { action_teaching: theme }));
+        return [trainerRecord(created.data)];
       }
     },
     async updateClassRecord(recordId, input: TrainerClassRecordUpdate) {
-      const updated = await recordApi.update(uuidFor(recordId), {
+      const updated = await mobileRequest(() => recordApi.update(uuidFor(recordId), {
         action_teaching: input.theme, completion_notes: input.trainerNotes,
-        follow_up_advice: input.nextFocus || input.homework,
-      });
+        exercise_rationale: input.homework, diet_guidance: input.dietGuidance,
+        follow_up_advice: input.nextFocus,
+      }));
       return trainerRecord(updated.data);
     },
     async completeClassRecord(recordId) { return trainerRecord((await recordApi.get(uuidFor(recordId))).data); },
-    async uploadClassMediaFile() { throw new MobileApiError('功能暂未开放', 501); },
-    async createClassMedia() { throw new MobileApiError('功能暂未开放', 501); },
-    async deleteClassMedia() { throw new MobileApiError('功能暂未开放', 501); },
+    async uploadClassMediaFile(file) {
+      const token = `pending-upload:${nextPendingUpload++}`;
+      pendingUploads.set(token, file);
+      return { fileUrl: token, thumbnailUrl: token };
+    },
+    async createClassMedia(recordId, input) {
+      const file = pendingUploads.get(input.fileUrl);
+      if (!file) throw new MobileApiError('待上传文件不存在', 400);
+      try {
+        const item = (await mobileRequest(() => recordApi.uploadMedia(uuidFor(recordId), file))).data;
+        return {
+          id: numericId(item.id), type: item.media_type, url: item.access_url,
+          thumbnailUrl: item.access_url, caption: item.original_filename,
+        };
+      } finally {
+        pendingUploads.delete(input.fileUrl);
+      }
+    },
+    async deleteClassMedia(recordId, mediaId) {
+      await mobileRequest(() => recordApi.deleteMedia(uuidFor(recordId), uuidFor(mediaId)));
+    },
     async autoCreateAttendances() { throw new MobileApiError('功能暂未开放', 501); },
     async fetchAttendances() { return []; },
     async checkInAttendance() { throw new MobileApiError('功能暂未开放', 501); },

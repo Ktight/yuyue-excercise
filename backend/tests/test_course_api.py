@@ -57,6 +57,9 @@ def test_anonymous_401_and_role_scopes_use_string_ids_utc_and_explicit_status() 
         assert response.status_code == 200
         data = response.json()["data"]
         assert data["id"] == str(course.id)
+        assert data["coach_name"] == course.coach.name
+        assert data["member_name"] == course.member.name
+        assert data["venue_name"] == course.venue.name
         assert data["display_status"] == "scheduled"
         assert data["starts_at"].endswith("Z") and data["ends_at"].endswith("Z")
 

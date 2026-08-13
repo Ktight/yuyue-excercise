@@ -133,7 +133,7 @@ def test_ids_times_pagination_and_production_media_contract_is_exact():
                 assert item["type"] == "string" and item["format"] == "date-time"
                 assert item["pattern"].endswith("Z$")
     assert resolve(value, components["TrainingRecord"]["properties"]["schedule_status"])["enum"] == ["scheduled", "cancelled"]
-    assert resolve(value, components["TrainingRecord"]["properties"]["display_status"])["enum"] == ["upcoming", "in_progress", "finished", "cancelled"]
+    assert resolve(value, components["TrainingRecord"]["properties"]["display_status"])["enum"] == ["scheduled", "in_progress", "finished", "cancelled"]
     for path in ("/api/v1/courses", "/api/v1/training-plans", "/api/v1/training-records", "/api/v1/training-records/{record_id}/media"):
         params = {item["name"]: item for item in value["paths"][path]["get"]["parameters"]}
         assert params["page_size"]["schema"]["minimum"] == 1

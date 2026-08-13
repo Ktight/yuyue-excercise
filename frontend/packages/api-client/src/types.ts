@@ -11,12 +11,15 @@ export interface Identity {
 export interface Course {
   id: string;
   coach_id: string;
+  coach_name: string;
   member_id: string;
+  member_name: string;
   venue_id: string;
+  venue_name: string;
   starts_at: string;
   ends_at: string;
-  schedule_status: 'normal' | 'cancelled';
-  display_status: 'upcoming' | 'in_progress' | 'completed' | 'cancelled';
+  schedule_status: 'scheduled' | 'cancelled';
+  display_status: 'scheduled' | 'in_progress' | 'finished' | 'cancelled';
   cancellation_reason: string;
 }
 
@@ -68,12 +71,15 @@ export interface TrainingRecord {
   id: string;
   course_id: string;
   coach_id: string;
+  coach_name: string;
   member_id: string;
+  member_name: string;
   venue_id: string;
+  venue_name: string;
   starts_at: string;
   ends_at: string;
-  schedule_status: 'normal' | 'cancelled';
-  display_status: 'upcoming' | 'in_progress' | 'completed' | 'cancelled';
+  schedule_status: 'scheduled' | 'cancelled';
+  display_status: 'scheduled' | 'in_progress' | 'finished' | 'cancelled';
   action_teaching: string;
   exercise_rationale: string;
   diet_guidance: string;

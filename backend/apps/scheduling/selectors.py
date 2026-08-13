@@ -111,7 +111,7 @@ def courses_for_scope(
     member_is_active: bool,
     now: datetime,
 ) -> QuerySet[Course]:
-    courses = Course.objects.all()
+    courses = Course.objects.select_related("coach", "member", "venue")
     if "owner" in role_codes:
         return courses.order_by("-starts_at", "-id")
 
@@ -153,4 +153,6 @@ def course_for_scope(
 
 
 def courses_for_venue(*, venue_id: int) -> QuerySet[Course]:
-    return Course.objects.filter(venue_id=venue_id).order_by("-starts_at", "-id")
+    return Course.objects.select_related("coach", "member", "venue").filter(
+        venue_id=venue_id,
+    ).order_by("-starts_at", "-id")

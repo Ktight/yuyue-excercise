@@ -64,12 +64,15 @@ class AvailabilityQuerySerializer(serializers.Serializer):
 class CourseSerializer(serializers.Serializer):
     id = serializers.CharField()
     coach_id = serializers.CharField()
+    coach_name = serializers.CharField()
     member_id = serializers.CharField()
+    member_name = serializers.CharField()
     venue_id = serializers.CharField()
+    venue_name = serializers.CharField()
     starts_at = UtcDateTimeField()
     ends_at = UtcDateTimeField()
     schedule_status = serializers.ChoiceField(choices=("scheduled", "cancelled"))
-    display_status = serializers.ChoiceField(choices=("upcoming", "in_progress", "finished", "cancelled"))
+    display_status = serializers.ChoiceField(choices=("scheduled", "in_progress", "finished", "cancelled"))
     cancelled_at = UtcDateTimeField(allow_null=True)
     cancelled_by_id = serializers.CharField(allow_null=True)
     cancellation_reason = serializers.CharField()
@@ -105,8 +108,11 @@ def serialize_course(course) -> dict:
     return {
         "id": str(course.id),
         "coach_id": str(course.coach_id),
+        "coach_name": course.coach_name,
         "member_id": str(course.member_id),
+        "member_name": course.member_name,
         "venue_id": str(course.venue_id),
+        "venue_name": course.venue_name,
         "starts_at": _DATETIME.to_representation(course.starts_at),
         "ends_at": _DATETIME.to_representation(course.ends_at),
         "schedule_status": course.schedule_status,

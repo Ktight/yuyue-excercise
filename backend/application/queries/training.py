@@ -49,8 +49,11 @@ class TrainingRecordView:
     id: int
     course_id: int
     coach_id: int
+    coach_name: str
     member_id: int
+    member_name: str
     venue_id: int
+    venue_name: str
     starts_at: datetime
     ends_at: datetime
     schedule_status: str
@@ -188,8 +191,11 @@ def _record_view(
         id=record.id,
         course_id=course.id,
         coach_id=course.coach_id,
+        coach_name=course.coach.name,
         member_id=course.member_id,
+        member_name=course.member.name,
         venue_id=course.venue_id,
+        venue_name=course.venue.name,
         starts_at=course.starts_at,
         ends_at=course.ends_at,
         schedule_status=course.schedule_status,

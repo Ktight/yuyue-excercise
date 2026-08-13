@@ -5025,10 +5025,19 @@
                     "coach_id": {
                         "type": "string"
                     },
+                    "coach_name": {
+                        "type": "string"
+                    },
                     "member_id": {
                         "type": "string"
                     },
+                    "member_name": {
+                        "type": "string"
+                    },
                     "venue_id": {
+                        "type": "string"
+                    },
+                    "venue_name": {
                         "type": "string"
                     },
                     "starts_at": {
@@ -5081,15 +5090,18 @@
                     "cancelled_at",
                     "cancelled_by_id",
                     "coach_id",
+                    "coach_name",
                     "created_at",
                     "display_status",
                     "ends_at",
                     "id",
                     "member_id",
+                    "member_name",
                     "schedule_status",
                     "starts_at",
                     "updated_at",
-                    "venue_id"
+                    "venue_id",
+                    "venue_name"
                 ],
                 "additionalProperties": false
             },
@@ -5230,13 +5242,13 @@
             },
             "DisplayStatusEnum": {
                 "enum": [
-                    "upcoming",
+                    "scheduled",
                     "in_progress",
                     "finished",
                     "cancelled"
                 ],
                 "type": "string",
-                "description": "* `upcoming` - upcoming\n* `in_progress` - in_progress\n* `finished` - finished\n* `cancelled` - cancelled"
+                "description": "* `scheduled` - scheduled\n* `in_progress` - in_progress\n* `finished` - finished\n* `cancelled` - cancelled"
             },
             "ErrorBody": {
                 "type": "object",
@@ -5879,10 +5891,19 @@
                     "coach_id": {
                         "type": "string"
                     },
+                    "coach_name": {
+                        "type": "string"
+                    },
                     "member_id": {
                         "type": "string"
                     },
+                    "member_name": {
+                        "type": "string"
+                    },
                     "venue_id": {
+                        "type": "string"
+                    },
+                    "venue_name": {
                         "type": "string"
                     },
                     "starts_at": {
@@ -5940,6 +5961,7 @@
                 "required": [
                     "action_teaching",
                     "coach_id",
+                    "coach_name",
                     "completion_notes",
                     "course_id",
                     "created_at",
@@ -5951,10 +5973,12 @@
                     "id",
                     "media",
                     "member_id",
+                    "member_name",
                     "schedule_status",
                     "starts_at",
                     "updated_at",
-                    "venue_id"
+                    "venue_id",
+                    "venue_name"
                 ],
                 "additionalProperties": false
             },

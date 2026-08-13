@@ -70,6 +70,9 @@ def test_real_root_routes_auth_scope_and_stable_dto():
         assert response.status_code == 200
         data = response.json()["data"]
         assert data["id"] == str(item.id) and data["course_id"] == str(course.id)
+        assert data["coach_name"] == course.coach.name
+        assert data["member_name"] == course.member.name
+        assert data["venue_name"] == course.venue.name
         assert data["starts_at"].endswith("Z") and data["media"] == []
     outsider, _, _ = context(2)
     assert client(outsider).get(f"/api/v1/training-records/{item.id}").status_code == 404

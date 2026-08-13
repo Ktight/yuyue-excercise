@@ -33,7 +33,7 @@ import { createCurrentAuthGateway, createCurrentStudentGateway, createCurrentTra
 import type { AuthGatewayOptions } from './auth.types';
 
 export function createAuthGateway(_options: AuthGatewayOptions) {
-  return createCurrentAuthGateway();
+  return createCurrentAuthGateway(_options.appRole);
 }
 
 export function createStudentGateway(_options: AuthGatewayOptions) {

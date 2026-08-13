@@ -24,6 +24,7 @@ const completionRating = ref<number | null>(4);
 const performance = ref('学员整体状态良好，课程目标基本完成。');
 const suggestion = ref('建议学员保持日常练习，下节课继续观察动作控制。');
 const homework = ref('');
+const dietGuidance = ref('');
 const improvementTags = ref('');
 
 watch(
@@ -35,6 +36,7 @@ watch(
     suggestion.value =
       value.nextFocus ?? value.suggestion ?? '建议学员保持日常练习，下节课继续观察动作控制。';
     homework.value = value.homework ?? '';
+    dietGuidance.value = value.dietGuidance ?? '';
     improvementTags.value = (value.improvementTags ?? []).join('、');
   },
   { immediate: true },
@@ -49,6 +51,7 @@ function save() {
     suggestion: suggestion.value,
     nextFocus: suggestion.value,
     homework: homework.value,
+    dietGuidance: dietGuidance.value,
     improvementTags: improvementTags.value
       .split(/[、,，]/)
       .map((item) => item.trim())
@@ -84,6 +87,7 @@ function save() {
     <label class="mobile-field"><span>课堂表现</span><textarea v-model="performance" /></label>
     <label class="mobile-field"><span>后续建议</span><textarea v-model="suggestion" /></label>
     <label class="mobile-field"><span>课后练习</span><textarea v-model="homework" /></label>
+    <label class="mobile-field"><span>饮食建议</span><textarea v-model="dietGuidance" /></label>
     <label class="mobile-field">
       <span>改进标签</span>
       <input v-model="improvementTags" placeholder="多个标签使用顿号分隔" />

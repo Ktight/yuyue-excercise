@@ -26,8 +26,8 @@ onMounted(async () => {
   if (recordResult.status === 'fulfilled') records.value = recordResult.value.data;
 });
 
-const currentCourse = computed(() => courses.value.find((course) => ['in_progress', 'upcoming'].includes(course.display_status)));
-const pendingRecordCount = computed(() => courses.value.filter((course) => course.display_status === 'completed' && !records.value.some((record) => record.course_id === course.id)).length);
+const currentCourse = computed(() => courses.value.find((course) => ['in_progress', 'scheduled'].includes(course.display_status)));
+const pendingRecordCount = computed(() => courses.value.filter((course) => course.display_status === 'finished' && !records.value.some((record) => record.course_id === course.id)).length);
 const courseTime = computed(() => currentCourse.value ? new Intl.DateTimeFormat('zh-CN', { hour: '2-digit', minute: '2-digit' }).format(new Date(currentCourse.value.starts_at)) : '—');
 const courseDuration = computed(() => currentCourse.value ? Math.max(0, Math.round((new Date(currentCourse.value.ends_at).getTime() - new Date(currentCourse.value.starts_at).getTime()) / 60000)) : 0);
 function showUnavailable() {
