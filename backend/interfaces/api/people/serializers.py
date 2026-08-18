@@ -3,6 +3,8 @@ from rest_framework import serializers
 
 class CoachCreateSerializer(serializers.Serializer):
     name = serializers.CharField(max_length=100)
+    mobile = serializers.CharField(max_length=32)
+    password = serializers.CharField(max_length=128, write_only=True, trim_whitespace=False)
     avatar = serializers.CharField(max_length=1024, required=False, allow_blank=True)
     contact = serializers.CharField(max_length=100, required=False, allow_blank=True)
     bio = serializers.CharField(required=False, allow_blank=True)
@@ -15,6 +17,10 @@ class CoachPatchSerializer(serializers.Serializer):
     bio = serializers.CharField(required=False, allow_blank=True)
     status = serializers.ChoiceField(choices=("active", "disabled"), required=False)
     account_id = serializers.IntegerField(min_value=1, required=False, allow_null=True)
+
+
+class CoachCredentialsSerializer(serializers.Serializer):
+    password = serializers.CharField(max_length=128, write_only=True, trim_whitespace=False)
 
 
 class MemberCreateSerializer(serializers.Serializer):
@@ -42,6 +48,12 @@ class TrainingProfilePatchSerializer(serializers.Serializer):
 
 class CoachAssignmentSerializer(serializers.Serializer):
     coach_id = serializers.IntegerField(min_value=1)
+
+
+class MemberRegistrationApplicationCreateSerializer(serializers.Serializer):
+    name = serializers.CharField(max_length=100)
+    mobile = serializers.CharField(max_length=32)
+    password = serializers.CharField(max_length=128, write_only=True, trim_whitespace=False)
 
 
 def serialize_coach(coach) -> dict:
@@ -74,3 +86,18 @@ def serialize_member(member) -> dict:
         "status": member.status,
     }
 
+
+def serialize_member_registration_application(application) -> dict:
+    return {
+        "id": str(application.id),
+        "name": application.name,
+        "mobile": application.mobile,
+        "status": application.status,
+        "created_at": application.created_at,
+        "reviewed_at": application.reviewed_at,
+        "created_member_id": (
+            str(application.created_member_id)
+            if application.created_member_id is not None
+            else None
+        ),
+    }

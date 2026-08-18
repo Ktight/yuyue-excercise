@@ -7,7 +7,7 @@ from rest_framework.test import APIClient
 
 from apps.accounts.models import AccountRole, Role, UserAccount
 from apps.people.models import Coach, Member
-from apps.scheduling.models import Course
+from apps.scheduling.models import Course, CourseParticipant
 from apps.training.models import TrainingRecord, TrainingRecordMedia
 from apps.venues.models import Venue
 
@@ -38,13 +38,19 @@ def test_training_include_is_single_and_real_session_csrf_role_flow_is_reachable
     owner = account("13643000001", "owner")
     coach_account = account("13643000002", "coach")
     member_account = account("13643000003", "member")
+    second_member_account = account("13643000005", "member")
     owner_coach = account("13643000004", "owner", "coach")
     coach = Coach.objects.create(account=coach_account, name="coach")
     member = Member.objects.create(account=member_account, name="member", current_coach=coach)
+    second_member = Member.objects.create(account=second_member_account, name="member-2", current_coach=coach)
     venue = Venue.objects.create(name="venue", address="address", status="active")
     start = timezone.now() - timedelta(minutes=5)
     course = Course.objects.create(coach=coach, member=member, venue=venue,
                                    starts_at=start, ends_at=start + timedelta(hours=1))
+    CourseParticipant.objects.bulk_create([
+        CourseParticipant(course=course, member=member),
+        CourseParticipant(course=course, member=second_member),
+    ])
     coach_client = client(coach_account)
     payload = {"action_teaching": "work", "exercise_rationale": "", "diet_guidance": "",
                "completion_notes": "", "follow_up_advice": ""}
@@ -56,6 +62,25 @@ def test_training_include_is_single_and_real_session_csrf_role_flow_is_reachable
     record_id = created.json()["data"]["id"]
     for actor in (owner, coach_account, member_account):
         assert client(actor).get(f"/api/v1/training-records/{record_id}").status_code == 200
+    assert client(second_member_account).get(
+        f"/api/v1/training-records/{record_id}"
+    ).status_code == 404
+
+    second_created = coach_client.post(
+        f"/api/v1/courses/{course.id}/members/{second_member.id}/training-record",
+        payload,
+        format="json",
+        HTTP_X_CSRFTOKEN=coach_client.cookies["csrftoken"].value,
+    )
+    assert second_created.status_code == 201
+    second_record_id = second_created.json()["data"]["id"]
+    for actor in (owner, coach_account, second_member_account):
+        assert client(actor).get(
+            f"/api/v1/training-records/{second_record_id}"
+        ).status_code == 200
+    assert client(member_account).get(
+        f"/api/v1/training-records/{second_record_id}"
+    ).status_code == 404
     owner_coach_client = client(owner_coach)
     assert owner_coach_client.patch(
         f"/api/v1/training-records/{record_id}",

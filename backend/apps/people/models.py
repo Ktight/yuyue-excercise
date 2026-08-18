@@ -90,3 +90,58 @@ class Member(models.Model):
 
     def __str__(self) -> str:
         return self.name
+
+
+class MemberRegistrationApplication(models.Model):
+    class Status(models.TextChoices):
+        PENDING = "pending", "待审核"
+        APPROVED = "approved", "已通过"
+        REJECTED = "rejected", "已拒绝"
+
+    name = models.CharField(max_length=100)
+    mobile = models.CharField(max_length=32)
+    password_hash = models.CharField(max_length=256)
+    status = models.CharField(
+        max_length=16,
+        choices=Status.choices,
+        default=Status.PENDING,
+    )
+    reviewed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="reviewed_member_registration_applications",
+    )
+    reviewed_at = models.DateTimeField(null=True, blank=True)
+    created_member = models.OneToOneField(
+        Member,
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="registration_application",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(status__in=["pending", "approved", "rejected"]),
+                name="people_registration_status_valid",
+            ),
+            models.UniqueConstraint(
+                fields=["mobile"],
+                condition=models.Q(status="pending"),
+                name="people_pending_registration_mobile_uniq",
+            ),
+        ]
+        indexes = [
+            models.Index(
+                fields=["status", "-created_at"],
+                name="people_registration_queue_idx",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.mobile}:{self.status}"

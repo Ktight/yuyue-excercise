@@ -15,6 +15,7 @@ from apps.training.models import TrainingPlan, TrainingRecord, TrainingRecordMed
 from apps.training.selectors import (
     media_for_record_scope,
     media_item_for_record_scope,
+    training_record_for_course_member_scope,
     training_record_for_course_scope,
     training_record_for_scope,
     training_records_for_scope,
@@ -192,8 +193,8 @@ def _record_view(
         course_id=course.id,
         coach_id=course.coach_id,
         coach_name=course.coach.name,
-        member_id=course.member_id,
-        member_name=course.member.name,
+        member_id=record.member_id,
+        member_name=record.member.name,
         venue_id=course.venue_id,
         venue_name=course.venue.name,
         starts_at=course.starts_at,
@@ -234,7 +235,7 @@ def list_training_records(
         coach_is_active=bool(coach and coach.status == Coach.Status.ACTIVE),
         member_is_active=bool(member and member.status == Member.Status.ACTIVE),
         now=now,
-    ).select_related("course")
+    ).select_related("course", "member")
     ttl = _media_ttl(url_ttl_seconds)
     return tuple(
         _record_view(record, now, storage=storage, url_ttl_seconds=ttl)
@@ -287,6 +288,35 @@ def get_training_record_for_course(
         raise NotFoundError(
             details={"resource": "training_record", "course_id": course_id}
         )
+    return _record_view(
+        record, now, storage=storage, url_ttl_seconds=_media_ttl(url_ttl_seconds)
+    )
+
+
+def get_training_record_for_course_member(
+    *, actor_account_id: int, course_id: int, target_member_id: int, now: datetime,
+    storage: FileStoragePort | None = None,
+    url_ttl_seconds: int | None = None,
+) -> TrainingRecordView:
+    account, roles, coach, member = _record_identity(actor_account_id)
+    now = _record_now(now)
+    record = training_record_for_course_member_scope(
+        course_id=course_id,
+        target_member_id=target_member_id,
+        role_codes=roles,
+        account_is_active=account.is_active,
+        coach_id=coach.id if coach else None,
+        member_id=member.id if member else None,
+        coach_is_active=bool(coach and coach.status == Coach.Status.ACTIVE),
+        member_is_active=bool(member and member.status == Member.Status.ACTIVE),
+        now=now,
+    )
+    if record is None:
+        raise NotFoundError(details={
+            "resource": "training_record",
+            "course_id": course_id,
+            "member_id": target_member_id,
+        })
     return _record_view(
         record, now, storage=storage, url_ttl_seconds=_media_ttl(url_ttl_seconds)
     )

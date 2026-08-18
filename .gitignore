@@ -29,5 +29,9 @@ dist/
 *.tsbuildinfo
 
 # Local development process logs
+.scratch/**/*.log
+.scratch/preview-runtime/
+.scratch/preview/
+.scratch/runtime/
 .scratch/**/runserver.*.log
 frontend/.*-preview.*.log

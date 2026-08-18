@@ -7,6 +7,7 @@ class Venue(models.Model):
         DISABLED = "disabled", "停用"
 
     name = models.CharField(max_length=200)
+    image = models.CharField(max_length=1024, blank=True, default="")
     address = models.CharField(max_length=500)
     location_info = models.CharField(max_length=500, blank=True, default="")
     contact = models.CharField(max_length=100, blank=True, default="")

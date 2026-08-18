@@ -13,7 +13,7 @@ from application.ports import StorageUnavailableError, TemporaryAccess
 from config.media_storage import MediaStorageConfig
 
 
-_KEY = compile_re(r"^training-records/[1-9][0-9]*/[0-9a-f]{32}$")
+_KEY = compile_re(r"^(?:training-records|courses)/[1-9][0-9]*/[0-9a-f]{32}$")
 
 
 class S3FileStorage:
@@ -51,7 +51,7 @@ class S3FileStorage:
     @staticmethod
     def _validate_key(storage_key: str) -> None:
         if not isinstance(storage_key, str) or not _KEY.fullmatch(storage_key):
-            raise ValueError("Invalid training media storage key.")
+            raise ValueError("Invalid media storage key.")
 
     def put(
         self, *, storage_key: str, stream: BinaryIO, size: int, content_type: str

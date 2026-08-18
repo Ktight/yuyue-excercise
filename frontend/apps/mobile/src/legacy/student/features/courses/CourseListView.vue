@@ -2,7 +2,6 @@
 import {
   PhCaretRight,
   PhClock,
-  PhFunnel,
   PhMagnifyingGlass,
   PhUsersThree,
 } from '@phosphor-icons/vue';
@@ -17,27 +16,12 @@ const emit = defineEmits<{
 }>();
 
 const query = ref('');
-const activeFilter = ref('全部');
-const filters = ['全部', '瑜伽', '理疗', '初级', '本周可约'];
 const visibleCourses = computed(() => {
   const normalized = query.value.trim();
-  return props.courses.filter((course) => {
-    const matchesQuery =
-      !normalized || `${course.name}${course.coach}${course.category}`.includes(normalized);
-    const matchesFilter =
-      activeFilter.value === '全部' ||
-      (activeFilter.value === '本周可约' && course.remaining > 0) ||
-      course.name.includes(activeFilter.value) ||
-      course.category.includes(activeFilter.value) ||
-      course.level.includes(activeFilter.value);
-    return matchesQuery && matchesFilter;
-  });
+  return props.courses.filter(
+    (course) => !normalized || `${course.name}${course.coach}${course.category}`.includes(normalized),
+  );
 });
-
-function resetFilters() {
-  query.value = '';
-  activeFilter.value = '全部';
-}
 </script>
 
 <template>
@@ -46,18 +30,6 @@ function resetFilters() {
     <div class="search-row">
       <PhMagnifyingGlass :size="19" />
       <input v-model="query" aria-label="搜索课程" placeholder="搜索课程或教练" />
-      <button type="button" @click="resetFilters"><PhFunnel :size="19" />重置</button>
-    </div>
-    <div class="chips">
-      <button
-        v-for="filter in filters"
-        :key="filter"
-        type="button"
-        :class="{ 'is-active': activeFilter === filter }"
-        @click="activeFilter = filter"
-      >
-        {{ filter }}
-      </button>
     </div>
     <section class="course-section-title">
       <div><small>为你推荐</small><strong>本周可预约课程</strong></div>

@@ -15,6 +15,7 @@ from apps.venues.models import Venue
 class VenueView:
     id: int
     name: str
+    image: str
     address: str
     location_info: str
     contact: str
@@ -25,6 +26,7 @@ def _view(venue: Venue) -> VenueView:
     return VenueView(
         id=venue.id,
         name=venue.name,
+        image=venue.image,
         address=venue.address,
         location_info=venue.location_info,
         contact=venue.contact,

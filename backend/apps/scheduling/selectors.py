@@ -6,7 +6,7 @@ from django.db.models import Q, QuerySet
 from apps.people.models import Coach, Member
 from apps.venues.models import Venue
 
-from .models import Course
+from .models import Course, CourseMedia
 
 
 def locked_courses(*, course_ids: Collection[int]) -> tuple[Course, ...]:
@@ -38,7 +38,8 @@ def locked_venues(*, venue_ids: Collection[int]) -> tuple[Venue, ...]:
 
 
 def _resource_filter(
-    *, coach_id: int | None, member_id: int | None, venue_id: int | None
+    *, coach_id: int | None, member_id: int | None, member_ids: Collection[int] | None,
+    venue_id: int | None
 ) -> Q:
     query = Q()
     supplied = False
@@ -46,7 +47,11 @@ def _resource_filter(
         query |= Q(coach_id=coach_id)
         supplied = True
     if member_id is not None:
-        query |= Q(member_id=member_id)
+        query |= Q(member_id=member_id) | Q(participants__id=member_id)
+        supplied = True
+    if member_ids:
+        ids = sorted(set(member_ids))
+        query |= Q(member_id__in=ids) | Q(participants__id__in=ids)
         supplied = True
     if venue_id is not None:
         query |= Q(venue_id=venue_id)
@@ -62,12 +67,13 @@ def has_scheduled_overlap(
     ends_at: datetime,
     coach_id: int | None = None,
     member_id: int | None = None,
+    member_ids: Collection[int] | None = None,
     venue_id: int | None = None,
     exclude_course_id: int | None = None,
 ) -> bool:
     courses = Course.objects.filter(
         _resource_filter(
-            coach_id=coach_id, member_id=member_id, venue_id=venue_id
+            coach_id=coach_id, member_id=member_id, member_ids=member_ids, venue_id=venue_id
         ),
         schedule_status=Course.ScheduleStatus.SCHEDULED,
         starts_at__lt=ends_at,
@@ -75,7 +81,7 @@ def has_scheduled_overlap(
     )
     if exclude_course_id is not None:
         courses = courses.exclude(id=exclude_course_id)
-    return courses.exists()
+    return courses.distinct().exists()
 
 
 def has_unfinished_course(
@@ -87,7 +93,7 @@ def has_unfinished_course(
 ) -> bool:
     return Course.objects.filter(
         _resource_filter(
-            coach_id=coach_id, member_id=member_id, venue_id=venue_id
+            coach_id=coach_id, member_id=member_id, member_ids=None, venue_id=venue_id
         ),
         schedule_status=Course.ScheduleStatus.SCHEDULED,
         ends_at__gt=now,
@@ -111,7 +117,7 @@ def courses_for_scope(
     member_is_active: bool,
     now: datetime,
 ) -> QuerySet[Course]:
-    courses = Course.objects.select_related("coach", "member", "venue")
+    courses = Course.objects.select_related("coach", "member", "venue").prefetch_related("participants")
     if "owner" in role_codes:
         return courses.order_by("-starts_at", "-id")
 
@@ -125,11 +131,11 @@ def courses_for_scope(
             coach_scope &= historical
         scope |= coach_scope
     if "member" in role_codes and member_id is not None:
-        member_scope = Q(member_id=member_id)
+        member_scope = Q(member_id=member_id) | Q(participants__id=member_id)
         if not member_is_active:
             member_scope &= historical
         scope |= member_scope
-    return courses.filter(scope).order_by("-starts_at", "-id")
+    return courses.filter(scope).distinct().order_by("-starts_at", "-id")
 
 
 def course_for_scope(
@@ -153,6 +159,19 @@ def course_for_scope(
 
 
 def courses_for_venue(*, venue_id: int) -> QuerySet[Course]:
-    return Course.objects.select_related("coach", "member", "venue").filter(
+    return Course.objects.select_related("coach", "member", "venue").prefetch_related("participants").filter(
         venue_id=venue_id,
     ).order_by("-starts_at", "-id")
+
+
+def course_media(*, course_id: int) -> QuerySet[CourseMedia]:
+    return CourseMedia.objects.filter(course_id=course_id).order_by(
+        "sort_order", "created_at", "id"
+    )
+
+
+def locked_course_media(*, media_ids: Collection[int]) -> tuple[CourseMedia, ...]:
+    ids = sorted(set(media_ids))
+    return tuple(
+        CourseMedia.objects.select_for_update().filter(id__in=ids).order_by("id")
+    )

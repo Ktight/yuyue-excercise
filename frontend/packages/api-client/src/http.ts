@@ -12,6 +12,7 @@ export class ApiError extends Error {
 }
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
+export const AUTHENTICATION_REQUIRED_EVENT = 'newyoga:authentication-required';
 
 function cookie(name: string): string | undefined {
   return document.cookie
@@ -34,6 +35,9 @@ export async function apiRequest<T>(path: string, init: RequestInit = {}): Promi
   if (response.status === 204) return undefined as T;
   const payload = await response.json().catch(() => undefined);
   if (!response.ok) {
+    if (response.status === 401 && path !== '/api/v1/auth/session' && typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent(AUTHENTICATION_REQUIRED_EVENT));
+    }
     const fallback: ApiErrorBody = {
       code: 'request_failed',
       message: '请求失败，请稍后重试',

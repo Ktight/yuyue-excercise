@@ -32,6 +32,7 @@ from application.queries.training import (
     get_training_plan,
     get_training_record,
     get_training_record_for_course,
+    get_training_record_for_course_member,
     get_training_record_media,
     list_training_plans,
     list_training_record_media,
@@ -565,6 +566,57 @@ class CourseTrainingRecordView(TrainingJSONAPIView):
         record = create_training_record(actor_account_id=request.user.id, course_id=course_id, **data)
         view = get_training_record(actor_account_id=request.user.id, record_id=record.id, now=timezone_now(), **_media_query_args())
         return Response({"data": serialize_training_record(view)}, status=status.HTTP_201_CREATED)
+
+
+@extend_schema_view(
+    get=extend_schema(operation_id="course_member_training_record_retrieve", parameters=[id_parameter("course_id"), id_parameter("member_id")], responses={200: TrainingRecordEnvelopeSerializer, 503: MediaKnownFailureEnvelopeSerializer, **error_responses(400, 401, 404, 500)}, extensions=_RECORD_DETAIL),
+    post=extend_schema(operation_id="course_member_training_record_create", parameters=[id_parameter("course_id"), id_parameter("member_id")], request=TrainingRecordCreateSerializer, responses={201: TrainingRecordEnvelopeSerializer, 503: MediaKnownFailureEnvelopeSerializer, **error_responses(400, 401, 403, 404, 409, 415, 500)}, extensions=_RECORD_WRITE),
+)
+class CourseMemberTrainingRecordView(TrainingJSONAPIView):
+    def get(self, request, course_id: int, member_id: int):
+        course_id = int(course_id)
+        member_id = int(member_id)
+        get_course(
+            actor_account_id=request.user.id,
+            course_id=course_id,
+            now=timezone_now(),
+        )
+        record = get_training_record_for_course_member(
+            actor_account_id=request.user.id,
+            course_id=course_id,
+            target_member_id=member_id,
+            now=timezone_now(),
+            **_media_query_args(),
+        )
+        _reject_query_params(request)
+        return Response({"data": serialize_training_record(record)})
+
+    def post(self, request, course_id: int, member_id: int):
+        course_id = int(course_id)
+        member_id = int(member_id)
+        get_course(
+            actor_account_id=request.user.id,
+            course_id=course_id,
+            now=timezone_now(),
+        )
+        _reject_query_params(request)
+        data = self.validate(TrainingRecordCreateSerializer(data=request.data))
+        record = create_training_record(
+            actor_account_id=request.user.id,
+            course_id=course_id,
+            member_id=member_id,
+            **data,
+        )
+        view = get_training_record(
+            actor_account_id=request.user.id,
+            record_id=record.id,
+            now=timezone_now(),
+            **_media_query_args(),
+        )
+        return Response(
+            {"data": serialize_training_record(view)},
+            status=status.HTTP_201_CREATED,
+        )
 
 
 @extend_schema_view(

@@ -41,11 +41,17 @@ def people_fixture():
 
 def test_owner_creates_profiles_and_authorized_users_update_them() -> None:
     owner, coach_account, member_account, coach, member = people_fixture()
-    created_coach = create_coach(actor_account_id=owner.id, name=" 教练乙 ")
+    created_coach = create_coach(
+        actor_account_id=owner.id,
+        name=" 教练乙 ",
+        mobile="13800001903",
+        password="Created-coach-password-42",
+    )
     created_member = create_member(actor_account_id=owner.id, name=" 会员乙 ")
     update_coach(actor_account_id=coach_account.id, coach_id=coach.id, bio="简介")
     update_member_personal(actor_account_id=member_account.id, member_id=member.id, contact="本人联系方式")
     assert created_coach.name == "教练乙"
+    assert created_coach.account.mobile == "13800001903"
     assert created_member.name == "会员乙"
     coach.refresh_from_db()
     member.refresh_from_db()

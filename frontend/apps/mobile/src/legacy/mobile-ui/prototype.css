@@ -1187,7 +1187,8 @@ button:disabled .feature-pending-badge {
   margin-left: 8px;
 }
 .trainer-course-detail-scroll {
-  padding-bottom: 86px;
+  padding-bottom: 24px;
+  scroll-padding-bottom: 24px;
 }
 .trainer-course-hero {
   padding: 24px 20px 21px;
@@ -1227,7 +1228,7 @@ button:disabled .feature-pending-badge {
   line-height: 1.7;
 }
 .roster-section {
-  margin: 0 14px 16px;
+  margin: 0 14px 28px;
   overflow: hidden;
   border: 1px solid var(--line);
   border-radius: 9px;
@@ -2451,6 +2452,10 @@ button:disabled .feature-pending-badge {
   border-radius: 7px;
   background: #eaf6ee;
   font-size: 10px;
+}
+.save-success.is-error {
+  color: #b53a32;
+  background: #fff0ee;
 }
 .record-media {
   padding: 16px 14px;

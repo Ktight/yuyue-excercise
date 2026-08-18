@@ -1278,6 +1278,212 @@
                         "description": ""
                     }
                 }
+            },
+            "delete": {
+                "operationId": "coaches_destroy",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "coach_id",
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^[1-9][0-9]*$"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "coaches"
+                ],
+                "security": [
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No response body"
+                    },
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorEnvelope"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "401": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorEnvelope"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "403": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorEnvelope"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorEnvelope"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "409": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorEnvelope"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "500": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorEnvelope"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/api/v1/coaches/{coach_id}/credentials": {
+            "patch": {
+                "operationId": "coach_credentials_update",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "coach_id",
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^[1-9][0-9]*$"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "coaches"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CoachCredentialsRequest"
+                            }
+                        },
+                        "application/x-www-form-urlencoded": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CoachCredentialsRequest"
+                            }
+                        },
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CoachCredentialsRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "security": [
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No response body"
+                    },
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorEnvelope"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "401": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorEnvelope"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "403": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorEnvelope"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorEnvelope"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "409": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorEnvelope"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "415": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorEnvelope"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "500": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorEnvelope"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
             }
         },
         "/api/v1/courses": {
@@ -1851,6 +2057,629 @@
                 }
             }
         },
+        "/api/v1/courses/{course_id}/media": {
+            "get": {
+                "operationId": "course_media_list",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "course_id",
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^[1-9][0-9]*$"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "courses"
+                ],
+                "security": [
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CourseMediaListEnvelope"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "503": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "additionalProperties": {}
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorEnvelope"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "401": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorEnvelope"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorEnvelope"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "500": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorEnvelope"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                },
+                "x-authorization": {
+                    "roles": [
+                        "owner",
+                        "coach",
+                        "member"
+                    ],
+                    "scope": "owner_all;coach_assigned_courses;member_own_courses",
+                    "decision_order": [
+                        "401_authentication_required",
+                        "404_parent_or_resource_out_of_scope"
+                    ],
+                    "out_of_scope": "404_not_found_before_action_permission"
+                }
+            },
+            "post": {
+                "operationId": "course_media_create",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "course_id",
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^[1-9][0-9]*$"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "courses"
+                ],
+                "requestBody": {
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CourseMediaUploadRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "security": [
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CourseMediaEnvelope"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "413": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "additionalProperties": {}
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "503": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "additionalProperties": {}
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorEnvelope"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "401": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorEnvelope"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "403": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorEnvelope"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorEnvelope"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "409": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorEnvelope"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "415": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorEnvelope"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "500": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorEnvelope"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                },
+                "x-authorization": {
+                    "roles": [
+                        "owner",
+                        "coach",
+                        "member"
+                    ],
+                    "scope": "owner_all;coach_assigned_courses;member_own_courses",
+                    "decision_order": [
+                        "401_authentication_required",
+                        "404_parent_or_resource_out_of_scope",
+                        "403_action_not_permitted",
+                        "409_business_state_conflict"
+                    ],
+                    "out_of_scope": "404_not_found_before_action_permission",
+                    "action": "owner_only"
+                }
+            }
+        },
+        "/api/v1/courses/{course_id}/media/{media_id}": {
+            "delete": {
+                "operationId": "course_media_destroy",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "course_id",
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^[1-9][0-9]*$"
+                        },
+                        "required": true
+                    },
+                    {
+                        "in": "path",
+                        "name": "media_id",
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^[1-9][0-9]*$"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "courses"
+                ],
+                "security": [
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No response body"
+                    },
+                    "503": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "additionalProperties": {}
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorEnvelope"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "401": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorEnvelope"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "403": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorEnvelope"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorEnvelope"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "500": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorEnvelope"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                },
+                "x-authorization": {
+                    "roles": [
+                        "owner",
+                        "coach",
+                        "member"
+                    ],
+                    "scope": "owner_all;coach_assigned_courses;member_own_courses",
+                    "decision_order": [
+                        "401_authentication_required",
+                        "404_parent_or_resource_out_of_scope",
+                        "403_action_not_permitted",
+                        "409_business_state_conflict"
+                    ],
+                    "out_of_scope": "404_not_found_before_action_permission",
+                    "action": "owner_only"
+                }
+            }
+        },
+        "/api/v1/courses/{course_id}/members/{member_id}/training-record": {
+            "get": {
+                "operationId": "course_member_training_record_retrieve",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "course_id",
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^[1-9][0-9]*$"
+                        },
+                        "required": true
+                    },
+                    {
+                        "in": "path",
+                        "name": "member_id",
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^[1-9][0-9]*$"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "courses"
+                ],
+                "security": [
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/TrainingRecordEnvelope"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "503": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/MediaKnownFailureEnvelope"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorEnvelope"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "401": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorEnvelope"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorEnvelope"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "500": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorEnvelope"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                },
+                "x-authorization": {
+                    "roles": [
+                        "owner",
+                        "coach",
+                        "member"
+                    ],
+                    "scope": "owner_all;coach_course_scope;member_course_scope",
+                    "decision_order": [
+                        "401_authentication_required",
+                        "404_parent_or_resource_out_of_scope"
+                    ],
+                    "out_of_scope": "404_not_found_before_action_permission"
+                }
+            },
+            "post": {
+                "operationId": "course_member_training_record_create",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "course_id",
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^[1-9][0-9]*$"
+                        },
+                        "required": true
+                    },
+                    {
+                        "in": "path",
+                        "name": "member_id",
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^[1-9][0-9]*$"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "courses"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/TrainingRecordCreateRequest"
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/TrainingRecordEnvelope"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "503": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/MediaKnownFailureEnvelope"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorEnvelope"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "401": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorEnvelope"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "403": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorEnvelope"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorEnvelope"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "409": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorEnvelope"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "415": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorEnvelope"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "500": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorEnvelope"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                },
+                "x-authorization": {
+                    "roles": [
+                        "owner",
+                        "coach",
+                        "member"
+                    ],
+                    "scope": "owner_all;coach_course_scope;member_course_scope",
+                    "decision_order": [
+                        "401_authentication_required",
+                        "404_parent_or_resource_out_of_scope",
+                        "403_action_not_permitted",
+                        "409_business_state_conflict"
+                    ],
+                    "out_of_scope": "404_not_found_before_action_permission",
+                    "action": "course_coach_only;owner_plus_coach_only_when_course_coach"
+                }
+            }
+        },
         "/api/v1/courses/{course_id}/training-record": {
             "get": {
                 "operationId": "course_training_record_retrieve",
@@ -2086,6 +2915,97 @@
                     ],
                     "out_of_scope": "404_not_found_before_action_permission",
                     "action": "course_coach_only;owner_plus_coach_only_when_course_coach"
+                }
+            }
+        },
+        "/api/v1/member-registration-applications": {
+            "get": {
+                "operationId": "member_registration_applications_retrieve",
+                "tags": [
+                    "member-registration-applications"
+                ],
+                "security": [
+                    {
+                        "csrfCookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "No response body"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "member_registration_applications_create",
+                "tags": [
+                    "member-registration-applications"
+                ],
+                "security": [
+                    {
+                        "csrfCookieAuth": []
+                    },
+                    {}
+                ],
+                "responses": {
+                    "200": {
+                        "description": "No response body"
+                    }
+                }
+            }
+        },
+        "/api/v1/member-registration-applications/{application_id}/approval": {
+            "post": {
+                "operationId": "member_registration_applications_approval_create",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "application_id",
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "member-registration-applications"
+                ],
+                "security": [
+                    {
+                        "csrfCookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "No response body"
+                    }
+                }
+            }
+        },
+        "/api/v1/member-registration-applications/{application_id}/rejection": {
+            "post": {
+                "operationId": "member_registration_applications_rejection_create",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "application_id",
+                        "schema": {
+                            "type": "integer"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "member-registration-applications"
+                ],
+                "security": [
+                    {
+                        "csrfCookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "No response body"
+                    }
                 }
             }
         },
@@ -2465,6 +3385,93 @@
                         "description": ""
                     },
                     "415": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorEnvelope"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "500": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorEnvelope"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "members_destroy",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "member_id",
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^[1-9][0-9]*$"
+                        },
+                        "required": true
+                    }
+                ],
+                "tags": [
+                    "members"
+                ],
+                "security": [
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No response body"
+                    },
+                    "400": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorEnvelope"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "401": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorEnvelope"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "403": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorEnvelope"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "404": {
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ErrorEnvelope"
+                                }
+                            }
+                        },
+                        "description": ""
+                    },
+                    "409": {
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -4934,6 +5941,17 @@
                         "minLength": 1,
                         "maxLength": 100
                     },
+                    "mobile": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 32
+                    },
+                    "password": {
+                        "type": "string",
+                        "writeOnly": true,
+                        "minLength": 1,
+                        "maxLength": 128
+                    },
                     "avatar": {
                         "type": "string",
                         "maxLength": 1024
@@ -4947,7 +5965,24 @@
                     }
                 },
                 "required": [
-                    "name"
+                    "mobile",
+                    "name",
+                    "password"
+                ],
+                "additionalProperties": false
+            },
+            "CoachCredentialsRequest": {
+                "type": "object",
+                "properties": {
+                    "password": {
+                        "type": "string",
+                        "writeOnly": true,
+                        "minLength": 1,
+                        "maxLength": 128
+                    }
+                },
+                "required": [
+                    "password"
                 ],
                 "additionalProperties": false
             },
@@ -5034,10 +6069,31 @@
                     "member_name": {
                         "type": "string"
                     },
+                    "member_ids": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "member_names": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
                     "venue_id": {
                         "type": "string"
                     },
                     "venue_name": {
+                        "type": "string"
+                    },
+                    "title": {
+                        "type": "string"
+                    },
+                    "description": {
+                        "type": "string"
+                    },
+                    "practice_reminder": {
                         "type": "string"
                     },
                     "starts_at": {
@@ -5092,13 +6148,18 @@
                     "coach_id",
                     "coach_name",
                     "created_at",
+                    "description",
                     "display_status",
                     "ends_at",
                     "id",
                     "member_id",
+                    "member_ids",
                     "member_name",
+                    "member_names",
+                    "practice_reminder",
                     "schedule_status",
                     "starts_at",
+                    "title",
                     "updated_at",
                     "venue_id",
                     "venue_name"
@@ -5118,11 +6179,34 @@
             "CourseCreateRequest": {
                 "type": "object",
                 "properties": {
+                    "title": {
+                        "type": "string",
+                        "minLength": 1,
+                        "default": "私教课程",
+                        "maxLength": 120
+                    },
+                    "description": {
+                        "type": "string",
+                        "default": "",
+                        "maxLength": 4000
+                    },
+                    "practice_reminder": {
+                        "type": "string",
+                        "default": "",
+                        "maxLength": 4000
+                    },
                     "coach_id": {
                         "type": "integer"
                     },
                     "member_id": {
                         "type": "integer"
+                    },
+                    "member_ids": {
+                        "type": "array",
+                        "items": {
+                            "type": "integer"
+                        },
+                        "maxItems": 50
                     },
                     "venue_id": {
                         "type": "integer"
@@ -5180,14 +6264,136 @@
                 ],
                 "additionalProperties": false
             },
+            "CourseMedia": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "course_id": {
+                        "type": "string"
+                    },
+                    "media_type": {
+                        "$ref": "#/components/schemas/MediaTypeEnum"
+                    },
+                    "access_url": {
+                        "type": "string",
+                        "format": "uri"
+                    },
+                    "expires_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?Z$",
+                        "description": "UTC RFC3339 timestamp using the canonical Z suffix."
+                    },
+                    "original_filename": {
+                        "type": "string"
+                    },
+                    "file_size": {
+                        "type": "integer"
+                    },
+                    "uploaded_by_id": {
+                        "type": "string"
+                    },
+                    "sort_order": {
+                        "type": "integer"
+                    },
+                    "created_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?Z$",
+                        "description": "UTC RFC3339 timestamp using the canonical Z suffix."
+                    },
+                    "updated_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?Z$",
+                        "description": "UTC RFC3339 timestamp using the canonical Z suffix."
+                    }
+                },
+                "required": [
+                    "access_url",
+                    "course_id",
+                    "created_at",
+                    "expires_at",
+                    "file_size",
+                    "id",
+                    "media_type",
+                    "original_filename",
+                    "sort_order",
+                    "updated_at",
+                    "uploaded_by_id"
+                ],
+                "additionalProperties": false
+            },
+            "CourseMediaEnvelope": {
+                "type": "object",
+                "properties": {
+                    "data": {
+                        "$ref": "#/components/schemas/CourseMedia"
+                    }
+                },
+                "required": [
+                    "data"
+                ],
+                "additionalProperties": false
+            },
+            "CourseMediaListEnvelope": {
+                "type": "object",
+                "properties": {
+                    "data": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/CourseMedia"
+                        }
+                    }
+                },
+                "required": [
+                    "data"
+                ],
+                "additionalProperties": false
+            },
+            "CourseMediaUploadRequest": {
+                "type": "object",
+                "properties": {
+                    "file": {
+                        "type": "string",
+                        "format": "binary"
+                    }
+                },
+                "required": [
+                    "file"
+                ],
+                "additionalProperties": false
+            },
             "CoursePatchRequest": {
                 "type": "object",
                 "properties": {
+                    "title": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 120
+                    },
+                    "description": {
+                        "type": "string",
+                        "maxLength": 4000
+                    },
+                    "practice_reminder": {
+                        "type": "string",
+                        "maxLength": 4000
+                    },
                     "coach_id": {
                         "type": "integer"
                     },
                     "member_id": {
                         "type": "integer"
+                    },
+                    "member_ids": {
+                        "type": "array",
+                        "items": {
+                            "type": "integer"
+                        },
+                        "maxItems": 50
                     },
                     "venue_id": {
                         "type": "integer"
@@ -6085,6 +7291,9 @@
                     "name": {
                         "type": "string"
                     },
+                    "image": {
+                        "type": "string"
+                    },
                     "address": {
                         "type": "string"
                     },
@@ -6102,6 +7311,7 @@
                     "address",
                     "contact",
                     "id",
+                    "image",
                     "location_info",
                     "name",
                     "status"
@@ -6115,6 +7325,10 @@
                         "type": "string",
                         "minLength": 1,
                         "maxLength": 200
+                    },
+                    "image": {
+                        "type": "string",
+                        "maxLength": 1024
                     },
                     "address": {
                         "type": "string",
@@ -6178,6 +7392,10 @@
                         "type": "string",
                         "minLength": 1,
                         "maxLength": 200
+                    },
+                    "image": {
+                        "type": "string",
+                        "maxLength": 1024
                     },
                     "address": {
                         "type": "string",

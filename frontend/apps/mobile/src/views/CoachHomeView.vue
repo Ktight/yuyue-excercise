@@ -53,7 +53,7 @@ function showUnavailable() {
         <article class="trainer-current-course">
           <div class="task-time"><strong>{{ courseTime }}</strong><span>课程时间</span></div>
           <div class="task-course-copy">
-            <strong>{{ currentCourse ? '私教课程' : '暂无待上课程' }}</strong>
+            <strong>{{ currentCourse ? currentCourse.title : '暂无待上课程' }}</strong>
             <small><PhClock :size="13" />{{ courseDuration }} 分钟</small>
             <small><PhUsersThree :size="13" />{{ currentCourse ? '1 位会员' : `${members.length} 位负责会员` }}</small>
           </div>

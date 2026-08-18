@@ -83,7 +83,7 @@ def test_owner_creates_profiles_and_non_owner_is_403() -> None:
     owner, coach_account, _, _, _ = people_fixture()
     created = client_for(owner).post(
         "/api/v1/coaches",
-        {"name": "新教练", "bio": "介绍"},
+        {"name": "新教练", "bio": "介绍", "mobile": "13800002997", "password": "12345678"},
         format="json",
     )
     assert created.status_code == 201
@@ -96,6 +96,140 @@ def test_owner_creates_profiles_and_non_owner_is_403() -> None:
     )
     assert denied.status_code == 403
     assert denied.json()["error"]["code"] == "permission_denied"
+
+
+@pytest.mark.urls(__name__)
+def test_owner_creates_coach_with_login_credentials_in_one_request() -> None:
+    owner, _, _, _, _ = people_fixture()
+
+    response = client_for(owner).post(
+        "/api/v1/coaches",
+        {
+            "name": "New coach",
+            "mobile": "13800002999",
+            "password": "12345678",
+        },
+        format="json",
+    )
+
+    assert response.status_code == 201
+    coach = Coach.objects.get(id=int(response.json()["data"]["id"]))
+    assert coach.account_id is not None
+    assert coach.account.mobile == "13800002999"
+    assert coach.contact == "13800002999"
+    assert coach.account.check_password("12345678")
+    assert set(coach.account.roles.values_list("code", flat=True)) == {Role.Code.COACH}
+
+
+@pytest.mark.urls(__name__)
+def test_duplicate_coach_login_mobile_rolls_back_profile_creation() -> None:
+    owner, _, _, _, _ = people_fixture()
+    make_account("13800002998", "coach")
+    before = Coach.objects.count()
+
+    response = client_for(owner).post(
+        "/api/v1/coaches",
+        {
+            "name": "Duplicate coach",
+            "mobile": "13800002998",
+            "password": "12345678",
+        },
+        format="json",
+    )
+
+    assert response.status_code == 409
+    assert response.json()["error"]["code"] == "account_mobile_conflict"
+    assert Coach.objects.count() == before
+
+
+@pytest.mark.urls(__name__)
+def test_owner_can_reset_bound_coach_password() -> None:
+    owner, coach_account, _, coach, _ = people_fixture()
+
+    response = client_for(owner).patch(
+        f"/api/v1/coaches/{coach.id}/credentials",
+        {"password": "87654321"},
+        format="json",
+    )
+
+    assert response.status_code == 204
+    coach_account.refresh_from_db()
+    assert coach_account.check_password("87654321")
+    assert not coach_account.check_password("Strong-test-password-42")
+
+
+@pytest.mark.urls(__name__)
+def test_owner_deletes_only_an_unreferenced_coach_and_its_login_account() -> None:
+    owner, _, _, _, _ = people_fixture()
+    created = client_for(owner).post(
+        "/api/v1/coaches",
+        {"name": "Mistake", "mobile": "13800002996", "password": "12345678"},
+        format="json",
+    )
+    coach_id = int(created.json()["data"]["id"])
+    account_id = Coach.objects.get(id=coach_id).account_id
+
+    response = client_for(owner).delete(f"/api/v1/coaches/{coach_id}")
+
+    assert response.status_code == 204
+    assert not Coach.objects.filter(id=coach_id).exists()
+    assert not UserAccount.objects.filter(id=account_id).exists()
+
+
+@pytest.mark.urls(__name__)
+def test_coach_with_business_history_cannot_be_deleted() -> None:
+    owner, _, _, coach, member = people_fixture()
+    venue = Venue.objects.create(name="History venue", address="Address", status=Venue.Status.ACTIVE)
+    Course.objects.create(
+        coach=coach,
+        member=member,
+        venue=venue,
+        starts_at=timezone.now() + timedelta(days=1),
+        ends_at=timezone.now() + timedelta(days=1, hours=1),
+    )
+
+    response = client_for(owner).delete(f"/api/v1/coaches/{coach.id}")
+
+    assert response.status_code == 409
+    assert response.json()["error"]["code"] == "profile_delete_blocked"
+    assert Coach.objects.filter(id=coach.id).exists()
+    assert UserAccount.objects.filter(id=coach.account_id).exists()
+
+
+@pytest.mark.urls(__name__)
+def test_owner_deletes_only_an_unreferenced_member() -> None:
+    owner, _, _, _, _ = people_fixture()
+    created = client_for(owner).post(
+        "/api/v1/members",
+        {"name": "Mistaken member"},
+        format="json",
+    )
+    member_id = int(created.json()["data"]["id"])
+
+    response = client_for(owner).delete(f"/api/v1/members/{member_id}")
+
+    assert response.status_code == 204
+    assert not Member.objects.filter(id=member_id).exists()
+
+
+@pytest.mark.urls(__name__)
+def test_member_with_business_history_cannot_be_deleted() -> None:
+    owner, _, _, coach, member = people_fixture()
+    venue = Venue.objects.create(name="Member history venue", address="Address", status=Venue.Status.ACTIVE)
+    Course.objects.create(
+        coach=coach,
+        member=member,
+        venue=venue,
+        starts_at=timezone.now() + timedelta(days=1),
+        ends_at=timezone.now() + timedelta(days=1, hours=1),
+    )
+
+    response = client_for(owner).delete(f"/api/v1/members/{member.id}")
+
+    assert response.status_code == 409
+    assert response.json()["error"]["code"] == "profile_delete_blocked"
+    assert Member.objects.filter(id=member.id).exists()
+    assert UserAccount.objects.filter(id=member.account_id).exists()
 
 
 @pytest.mark.urls(__name__)

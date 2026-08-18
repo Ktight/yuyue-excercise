@@ -31,8 +31,10 @@ def test_retry_command_rejects_invalid_batch_before_building_storage():
 
 
 def test_retry_command_fails_closed_when_storage_is_not_configured():
-    with pytest.raises(CommandError, match="Media storage is not configured"):
-        call_command("retry_media_storage", batch_size=1, stdout=StringIO())
+    disabled_storage = replace(settings.MEDIA_STORAGE, enabled=False)
+    with override_settings(MEDIA_STORAGE=disabled_storage):
+        with pytest.raises(CommandError, match="Media storage is not configured"):
+            call_command("retry_media_storage", batch_size=1, stdout=StringIO())
 
 
 def test_retry_command_runs_real_workflow_with_storage_only_faked_at_port(monkeypatch):

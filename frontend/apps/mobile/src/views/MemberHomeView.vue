@@ -68,7 +68,7 @@ function showUnavailable() {
       <section class="today-card">
         <div>
           <span>下一节课</span>
-          <strong>{{ nextCourse ? '私教课程' : '暂无待上课程' }}</strong>
+          <strong>{{ nextCourse ? nextCourse.title : '暂无待上课程' }}</strong>
           <small>{{ nextCourse ? formatCourseTime(nextCourse) : '等待教练安排课程' }}</small>
         </div>
         <button type="button" @click="router.push('/courses')">查看课程 <PhArrowRight :size="18" /></button>

@@ -26,6 +26,7 @@ const emit = defineEmits<{
 const feeling = ref<StudentFeedbackFeeling>('moderate');
 const improvementNote = ref('');
 const comment = ref('');
+const feedbackOpen = ref(false);
 
 const normalized = computed<ClassRecordDetailPresentation | null>(() => {
   if (!props.record) return null;
@@ -73,14 +74,24 @@ function submitFeedback() {
     <template v-else-if="normalized">
       <ClassRecordDetailContent :record="normalized" />
       <section class="official-feedback-panel">
-        <small>我的课后反馈</small>
         <template v-if="feedback">
+          <small>我的课后反馈</small>
           <strong>{{ feelingLabel[feedback.feeling] }}</strong>
           <p v-if="feedback.improvementNote">{{ feedback.improvementNote }}</p>
           <p>{{ feedback.comment || '未填写补充说明。' }}</p>
           <span>反馈已提交，依据当前正式契约不可修改。</span>
         </template>
+        <div v-else-if="!feedbackOpen" class="feedback-entry">
+          <div>
+            <strong>训练反馈</strong>
+            <span>选填，记录本节课的感受</span>
+          </div>
+          <button type="button" :disabled="feedbackLoading" @click="feedbackOpen = true">
+            {{ feedbackLoading ? '读取中' : '进入' }}
+          </button>
+        </div>
         <form v-else @submit.prevent="submitFeedback">
+          <small>我的课后反馈</small>
           <fieldset>
             <legend>本节课体感</legend>
             <label v-for="(label, value) in feelingLabel" :key="value">
@@ -108,9 +119,14 @@ function submitFeedback() {
           </label>
           <p v-if="feedbackError" class="form-error" role="alert">{{ feedbackError }}</p>
           <p class="feedback-contract-note">当前后端仅支持文字反馈，图片和视频接口尚未交付。</p>
-          <button class="primary-button" type="submit" :disabled="feedbackLoading">
-            {{ feedbackLoading ? '提交中…' : '提交课后反馈' }}
-          </button>
+          <div class="feedback-actions">
+            <button type="button" class="feedback-cancel-button" @click="feedbackOpen = false">
+              暂不填写
+            </button>
+            <button class="primary-button" type="submit" :disabled="feedbackLoading">
+              {{ feedbackLoading ? '提交中…' : '提交课后反馈' }}
+            </button>
+          </div>
         </form>
       </section>
     </template>

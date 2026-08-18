@@ -106,6 +106,45 @@ def test_create_patch_are_strict_scope_first_and_use_commands_once(monkeypatch):
     assert calls["update"] == 1
 
 
+def test_course_member_records_are_independent_and_member_scoped():
+    coach, primary_account, course = context(5)
+    secondary_account = account("13742100006", Role.Code.MEMBER)
+    secondary = Member.objects.create(
+        account=secondary_account,
+        name="member-secondary",
+        current_coach=course.coach,
+    )
+    course.participants.add(course.member, secondary)
+
+    primary = client(coach).post(
+        f"/api/v1/courses/{course.id}/members/{course.member_id}/training-record",
+        {"action_teaching": "primary"},
+        format="json",
+    )
+    secondary_response = client(coach).post(
+        f"/api/v1/courses/{course.id}/members/{secondary.id}/training-record",
+        {"action_teaching": "secondary"},
+        format="json",
+    )
+
+    assert primary.status_code == secondary_response.status_code == 201
+    assert primary.json()["data"]["member_id"] == str(course.member_id)
+    assert secondary_response.json()["data"]["member_id"] == str(secondary.id)
+    assert TrainingRecord.objects.filter(course=course).count() == 2
+
+    primary_list = client(primary_account).get("/api/v1/training-records")
+    secondary_list = client(secondary_account).get("/api/v1/training-records")
+    assert [item["member_id"] for item in primary_list.json()["data"]] == [
+        str(course.member_id)
+    ]
+    assert [item["member_id"] for item in secondary_list.json()["data"]] == [
+        str(secondary.id)
+    ]
+    assert client(primary_account).get(
+        f"/api/v1/training-records/{secondary_response.json()['data']['id']}"
+    ).status_code == 404
+
+
 @pytest.mark.parametrize("payload", [None, [], 3, True, {"action_teaching": None}, {"action_teaching": 3}])
 def test_record_json_shape_and_types_are_strict(payload):
     coach, _, course = context(10)

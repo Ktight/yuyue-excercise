@@ -1,10 +1,13 @@
 from collections.abc import Iterable
 
-from django.db import transaction
+from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError as DjangoValidationError
+from django.db import IntegrityError, transaction
+from django.db.models.deletion import ProtectedError
 
 from application.errors import ConflictError, NotFoundError, PermissionDenied, ValidationError
 from application.pre_course_guard import require_unfinished_course_selector
-from apps.accounts.models import Role, UserAccount
+from apps.accounts.models import AccountRole, Role, UserAccount
 from apps.accounts.policies import account_is_active
 from apps.accounts.selectors import locked_accounts, locked_roles
 from apps.people.models import Coach, Member
@@ -62,14 +65,148 @@ def _validate_status(model, status: str) -> None:
         raise ValidationError(details={"field": "status", "code": "invalid_choice"})
 
 
+def _is_mobile_unique_conflict(exc: IntegrityError) -> bool:
+    cause = exc.__cause__
+    constraint_name = getattr(getattr(cause, "diag", None), "constraint_name", None)
+    if constraint_name == "accounts_useraccount_mobile_key":
+        return True
+    return str(exc) == "UNIQUE constraint failed: accounts_useraccount.mobile"
+
+
+def _validate_account_password(account: UserAccount, password: str) -> None:
+    try:
+        validate_password(password, user=account)
+    except DjangoValidationError as exc:
+        raise ValidationError(
+            details={
+                "fields": {
+                    "password": [
+                        {"code": "invalid_password", "message": message}
+                        for message in exc.messages
+                    ]
+                }
+            }
+        ) from None
+
+
 @transaction.atomic
-def create_coach(*, actor_account_id: int, name: str, avatar: str = "", contact: str = "", bio: str = "") -> Coach:
+def create_coach(
+    *,
+    actor_account_id: int,
+    name: str,
+    mobile: str,
+    password: str,
+    avatar: str = "",
+    contact: str = "",
+    bio: str = "",
+) -> Coach:
     accounts = _locked_accounts(actor_account_id)
-    _locked_roles(Role.Code.OWNER)
+    roles = locked_roles(codes=[Role.Code.OWNER, Role.Code.COACH])
     _owner(accounts, actor_account_id)
     if not name.strip():
         raise ValidationError(details={"field": "name", "code": "required"})
-    return Coach.objects.create(name=name.strip(), avatar=avatar, contact=contact, bio=bio)
+    normalized_mobile = mobile.strip()
+    if not normalized_mobile:
+        raise ValidationError(details={"field": "mobile", "code": "required"})
+    coach_role = next((role for role in roles if role.code == Role.Code.COACH), None)
+    if coach_role is None:
+        raise NotFoundError(details={"resource": "role", "code": Role.Code.COACH})
+
+    account = UserAccount(mobile=normalized_mobile, status=UserAccount.Status.ACTIVE)
+    _validate_account_password(account, password)
+    account.set_password(password)
+    try:
+        with transaction.atomic():
+            account.save()
+    except IntegrityError as exc:
+        if not _is_mobile_unique_conflict(exc):
+            raise
+        raise ConflictError(code="account_mobile_conflict", message="手机号已被使用。") from None
+    AccountRole.objects.create(account=account, role=coach_role)
+    return Coach.objects.create(
+        account=account,
+        name=name.strip(),
+        avatar=avatar,
+        contact=contact.strip() or normalized_mobile,
+        bio=bio,
+    )
+
+
+@transaction.atomic
+def reset_coach_password(*, actor_account_id: int, coach_id: int, password: str) -> None:
+    account_id = Coach.objects.filter(id=coach_id).values_list("account_id", flat=True).first()
+    accounts = _locked_accounts(actor_account_id, account_id)
+    _locked_roles(Role.Code.OWNER)
+    _owner(accounts, actor_account_id)
+    coach = _profile(Coach, coach_id)
+    if coach.account_id != account_id:
+        raise ConflictError(code="profile_binding_changed", message="档案绑定关系已变化。")
+    if account_id is None:
+        raise ConflictError(code="profile_account_required", message="教练尚未绑定登录账号。")
+    account = accounts.get(account_id)
+    if account is None:
+        raise ConflictError(code="profile_account_required", message="教练尚未绑定登录账号。")
+    _validate_account_password(account, password)
+    account.set_password(password)
+    account.save(update_fields=["password", "updated_at"])
+
+
+@transaction.atomic
+def delete_coach(*, actor_account_id: int, coach_id: int) -> None:
+    account_id = Coach.objects.filter(id=coach_id).values_list("account_id", flat=True).first()
+    accounts = _locked_accounts(actor_account_id, account_id)
+    _locked_roles(Role.Code.OWNER, Role.Code.COACH)
+    _owner(accounts, actor_account_id)
+    coach = _profile(Coach, coach_id)
+    if coach.account_id != account_id:
+        raise ConflictError(code="profile_binding_changed", message="档案绑定关系已变化。")
+
+    account = accounts.get(account_id) if account_id is not None else None
+    if account is not None and _role_codes(account) != {Role.Code.COACH}:
+        raise ConflictError(
+            code="profile_delete_blocked",
+            message="该登录账号还承担其他角色，不能删除教练档案。",
+        )
+    try:
+        with transaction.atomic():
+            coach.delete()
+            if account is not None:
+                AccountRole.objects.filter(account=account).delete()
+                account.delete()
+    except ProtectedError:
+        raise ConflictError(
+            code="profile_delete_blocked",
+            message="该教练已有会员、课程或历史记录，只能停用，不能删除。",
+        ) from None
+
+
+@transaction.atomic
+def delete_member(*, actor_account_id: int, member_id: int) -> None:
+    account_id = Member.objects.filter(id=member_id).values_list("account_id", flat=True).first()
+    accounts = _locked_accounts(actor_account_id, account_id)
+    _locked_roles(Role.Code.OWNER, Role.Code.MEMBER)
+    _owner(accounts, actor_account_id)
+    member = _profile(Member, member_id)
+    if member.account_id != account_id:
+        raise ConflictError(code="profile_binding_changed", message="档案绑定关系已变化。")
+
+    account = accounts.get(account_id) if account_id is not None else None
+    if account is not None and _role_codes(account) != {Role.Code.MEMBER}:
+        raise ConflictError(
+            code="profile_delete_blocked",
+            message="该登录账号还承担其他角色，不能删除会员档案。",
+        )
+    try:
+        with transaction.atomic():
+            member.delete()
+            if account is not None:
+                AccountRole.objects.filter(account=account).delete()
+                account.delete()
+    except ProtectedError:
+        raise ConflictError(
+            code="profile_delete_blocked",
+            message="该会员已有课程、训练计划或历史记录，只能停用，不能删除。",
+        ) from None
 
 
 @transaction.atomic

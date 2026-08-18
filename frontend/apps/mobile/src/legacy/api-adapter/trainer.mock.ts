@@ -116,15 +116,17 @@ export function createMockTrainerGateway(): TrainerMobileGateway {
     async fetchClassRecords() {
       return clone(records);
     },
-    async createClassRecordsForSchedule(scheduleId, theme) {
-      const roster = attendances.filter(
-        (item) => item.scheduleId === scheduleId && ['present', 'late'].includes(item.status),
+    async createClassRecordForMember(scheduleId, memberId, theme) {
+      const existing = records.find(
+        (item) => item.scheduleId === scheduleId && item.studentId === memberId,
       );
-      const created = roster.map((attendance) => ({
+      if (existing) return clone(existing);
+      const student = students.find((item) => item.id === memberId);
+      const created = {
         id: nextRecordId++,
         scheduleId,
-        studentId: attendance.studentUserId,
-        studentName: attendance.studentName,
+        studentId: memberId,
+        studentName: student?.name ?? `会员 #${memberId}`,
         classDate: isoDate(0),
         theme,
         trainerNotes: '',
@@ -135,8 +137,8 @@ export function createMockTrainerGateway(): TrainerMobileGateway {
         nextFocus: '',
         status: 'draft' as const,
         media: [],
-      }));
-      records = [...created, ...records];
+      };
+      records = [created, ...records];
       return clone(created);
     },
     async updateClassRecord(recordId, input) {

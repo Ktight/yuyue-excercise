@@ -63,7 +63,11 @@ def test_root_routes_real_session_csrf_and_owner_resource_flow() -> None:
 
     created_coach = client.post(
         "/api/v1/coaches",
-        {"name": "Integration coach"},
+        {
+            "name": "Integration coach",
+            "mobile": "13800002305",
+            "password": "Integration-coach-password-42",
+        },
         format="json",
         HTTP_X_CSRFTOKEN=csrf(client),
     )

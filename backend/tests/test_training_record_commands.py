@@ -86,6 +86,38 @@ def test_course_coach_can_create_record_at_exact_start_with_trimmed_content():
     assert record.follow_up_advice == "后续建议"
 
 
+def test_course_coach_can_create_one_record_for_each_course_participant():
+    actor, coach, primary, _, course = course_parts(101)
+    secondary = Member.objects.create(name="会员-102", current_coach=coach)
+    course.participants.add(primary, secondary)
+
+    primary_record = create_training_record(
+        actor_account_id=actor.id,
+        course_id=course.id,
+        member_id=primary.id,
+        **content(action_teaching="主会员动作"),
+    )
+    secondary_record = create_training_record(
+        actor_account_id=actor.id,
+        course_id=course.id,
+        member_id=secondary.id,
+        **content(action_teaching="第二会员动作"),
+    )
+
+    assert primary_record.member_id == primary.id
+    assert secondary_record.member_id == secondary.id
+    assert TrainingRecord.objects.filter(course=course).count() == 2
+
+    with pytest.raises(ConflictError) as duplicate:
+        create_training_record(
+            actor_account_id=actor.id,
+            course_id=course.id,
+            member_id=primary.id,
+            **content(),
+        )
+    assert duplicate.value.code == "training_record_already_exists"
+
+
 def test_future_course_is_rejected_at_the_exact_boundary_without_a_write():
     starts_at = timezone.now() + timedelta(hours=1)
     actor, _, _, _, course = course_parts(2, starts_at=starts_at)
@@ -277,12 +309,12 @@ def test_other_unique_constraint_is_not_misclassified(monkeypatch):
     assert not TrainingRecord.objects.filter(course=course).exists()
 
 
-def test_create_locks_account_course_coach_then_samples_clock(monkeypatch):
+def test_create_locks_account_course_coach_member_then_samples_clock(monkeypatch):
     now = timezone.now()
     actor, _, _, _, course = course_parts(42, starts_at=now)
     calls = []
 
-    for name in ("locked_accounts", "locked_courses", "locked_coaches"):
+    for name in ("locked_accounts", "locked_courses", "locked_coaches", "locked_members"):
         original = getattr(training_commands, name)
         def observed(*, _name=name, _original=original, **kwargs):
             calls.append(_name)
@@ -295,7 +327,13 @@ def test_create_locks_account_course_coach_then_samples_clock(monkeypatch):
         clock=lambda: (calls.append("clock"), now)[1],
         **content(),
     )
-    assert calls == ["locked_accounts", "locked_courses", "locked_coaches", "clock"]
+    assert calls == [
+        "locked_accounts",
+        "locked_courses",
+        "locked_coaches",
+        "locked_members",
+        "clock",
+    ]
 
 
 def test_update_locks_account_course_coach_record_in_fixed_order(monkeypatch):

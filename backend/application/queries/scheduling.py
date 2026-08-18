@@ -19,8 +19,13 @@ class CourseView:
     coach_name: str
     member_id: int
     member_name: str
+    member_ids: tuple[int, ...]
+    member_names: tuple[str, ...]
     venue_id: int
     venue_name: str
+    title: str
+    description: str
+    practice_reminder: str
     starts_at: datetime
     ends_at: datetime
     schedule_status: str
@@ -54,10 +59,17 @@ def _identity(account_id: int):
 
 
 def _view(course: Course, now: datetime) -> CourseView:
+    participants = tuple(course.participants.all())
+    if not participants:
+        participants = (course.member,)
     return CourseView(
         id=course.id, coach_id=course.coach_id, coach_name=course.coach.name,
         member_id=course.member_id, member_name=course.member.name,
+        member_ids=tuple(member.id for member in participants),
+        member_names=tuple(member.name for member in participants),
         venue_id=course.venue_id, venue_name=course.venue.name,
+        title=course.title, description=course.description,
+        practice_reminder=course.practice_reminder,
         starts_at=course.starts_at, ends_at=course.ends_at,
         schedule_status=course.schedule_status,
         display_status=course_display_status(schedule_status=course.schedule_status,

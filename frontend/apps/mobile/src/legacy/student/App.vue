@@ -5,9 +5,10 @@ import {
   PhCaretRight,
   PhCheck,
 } from '@phosphor-icons/vue';
-import { computed, onMounted, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { useSessionStore } from '../../session';
+import { courseApi, type CourseMedia } from '@newyoga/api-client';
 import {
   createAuthGateway,
   createStudentGateway,
@@ -157,6 +158,7 @@ function toStudentCourse(
   const end = new Date(`2000-01-01T${schedule.endTime}`);
   return {
     id: schedule.id,
+    sourceId: schedule.sourceId,
     scheduleState:
       schedule.status === 'completed'
         ? 'completed'
@@ -176,12 +178,14 @@ function toStudentCourse(
     remaining: schedule.remainingCapacity,
     capacity: schedule.capacity,
     summary: '课程信息来自门店正式排课。',
-    description: '课程内容与练习要求请以授课教练和门店发布的信息为准。',
+    description: schedule.description || '课程内容与练习要求请以授课教练和门店发布的信息为准。',
+    practiceReminder: schedule.practiceReminder || '请提前 10 分钟到店，穿着舒适运动服并自备饮水。',
     mediaItems: [],
   };
 }
 
 async function loadStudentData() {
+  if (isLoadingData.value) return;
   isLoadingData.value = true;
   dataNotice.value = '正在同步';
   const activeUser = currentUser.value;
@@ -244,6 +248,9 @@ async function loadStudentData() {
     officialRecords.value = recordResult.value;
     succeeded += 1;
   }
+  if (!enableMock && courses.value.length) {
+    courses.value = await Promise.all(courses.value.map(withFreshCourseMedia));
+  }
   if (attendanceResult?.status === 'fulfilled') {
     attendances.value = attendanceResult.value;
     succeeded += 1;
@@ -297,10 +304,38 @@ function selectNav(key: string) {
   navigate(key as StudentScreen);
 }
 
+function mediaItemsFor(course: StudentCourse, media: CourseMedia[]) {
+  return media.map((item) => ({
+    src: item.access_url,
+    alt: item.original_filename || `${course.name}课程媒体`,
+    caption: item.original_filename,
+    kind: item.media_type,
+  }));
+}
+
+async function withFreshCourseMedia(course: StudentCourse): Promise<StudentCourse> {
+  if (enableMock || !course.sourceId) return course;
+  try {
+    const response = await courseApi.media(course.sourceId);
+    return { ...course, mediaItems: mediaItemsFor(course, response.data) };
+  } catch {
+    return course;
+  }
+}
+
+async function refreshCourseMedia(id: number) {
+  const index = courses.value.findIndex((course) => course.id === id);
+  const course = courses.value[index];
+  if (!course) return;
+  const refreshed = await withFreshCourseMedia(course);
+  if (refreshed !== course) courses.value.splice(index, 1, refreshed);
+}
+
 function openCourse(id: number, from: StudentScreen) {
   selectedCourseId.value = id;
   courseBackTarget.value = from;
   navigate('course-detail');
+  void refreshCourseMedia(id);
 }
 
 async function bookCourse(id: number) {
@@ -431,6 +466,12 @@ const headerNotice = computed(() => {
   return dataNotice.value;
 });
 
+let liveSyncTimer = 0;
+const liveSync = () => {
+  if (document.visibilityState !== 'visible') return;
+  void loadStudentData();
+};
+
 onMounted(async () => {
   try {
     const session = await authGateway.restore('student');
@@ -441,11 +482,19 @@ onMounted(async () => {
     currentUser.value = session.user;
     screen.value = 'home';
     await loadStudentData();
+    window.addEventListener('focus', liveSync);
+    document.addEventListener('visibilitychange', liveSync);
+    liveSyncTimer = window.setInterval(liveSync, 15_000);
     isBootstrapping.value = false;
   } catch {
     resetStudentSessionState();
     await hostRouter.replace('/login');
   }
+});
+onBeforeUnmount(() => {
+  window.removeEventListener('focus', liveSync);
+  document.removeEventListener('visibilitychange', liveSync);
+  window.clearInterval(liveSyncTimer);
 });
 </script>
 

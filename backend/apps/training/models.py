@@ -14,10 +14,15 @@ class TrainingPlan(models.Model):
 
 
 class TrainingRecord(models.Model):
-    course = models.OneToOneField(
+    course = models.ForeignKey(
         "scheduling.Course",
         on_delete=models.PROTECT,
-        related_name="training_record",
+        related_name="training_records",
+    )
+    member = models.ForeignKey(
+        "people.Member",
+        on_delete=models.PROTECT,
+        related_name="training_records",
     )
     action_teaching = models.TextField(blank=True, default="")
     exercise_rationale = models.TextField(blank=True, default="")
@@ -29,6 +34,10 @@ class TrainingRecord(models.Model):
 
     class Meta:
         constraints = [
+            models.UniqueConstraint(
+                fields=["course", "member"],
+                name="training_record_course_member_uniq",
+            ),
             models.CheckConstraint(
                 condition=(
                     ~models.Q(action_teaching="")
@@ -38,6 +47,13 @@ class TrainingRecord(models.Model):
                 name="training_record_content_present",
             ),
         ]
+
+    def save(self, *args, **kwargs):
+        # Backwards-compatible construction for internal callers while the
+        # public command always supplies the target participant explicitly.
+        if self.member_id is None and self.course_id is not None:
+            self.member_id = self.course.member_id
+        return super().save(*args, **kwargs)
 
 
 class TrainingRecordMedia(models.Model):

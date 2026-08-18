@@ -21,6 +21,7 @@ import type {
   TrainerMobileStudent,
 } from './mobile.types';
 import type { AuthSession, MobileAppRole, MobileAuthGateway, MobileUser } from './auth.types';
+import { courseParticipants } from './courseDetailState';
 
 const uuidByNumericId = new Map<number, string>();
 const numericIdByUuid = new Map<string, number>();
@@ -108,24 +109,34 @@ function scheduleFromCourse(
   coachName = course.coach_name,
   roomName = course.venue_name,
 ): MobileSchedule {
+  const participants = courseParticipants(course, numericId);
   return {
     id: numericId(course.id),
+    sourceId: course.id,
     date: datePart(course.starts_at),
     startTime: timePart(course.starts_at),
     endTime: timePart(course.ends_at),
-    name: '私教课程',
+    name: course.title,
+    description: course.description,
+    practiceReminder: course.practice_reminder,
     trainerName: coachName,
     roomName,
-    capacity: 1,
-    bookingsCount: course.schedule_status === 'cancelled' ? 0 : 1,
+    capacity: participants.capacity,
+    bookingsCount: participants.booked,
     remainingCapacity: 0,
+    participantIds: participants.ids,
+    participantNames: participants.names,
     status: course.schedule_status === 'cancelled' ? 'cancelled' : course.display_status === 'finished' ? 'completed' : 'published',
+    recordEligible:
+      course.schedule_status !== 'cancelled' &&
+      ['in_progress', 'finished'].includes(course.display_status),
   };
 }
 
 function studentRecord(record: TrainingRecord, index = 0): StudentClassRecordDetail {
   return {
     id: numericId(record.id),
+    courseId: numericId(record.course_id),
     classDate: datePart(record.starts_at),
     theme: record.action_teaching || '本节训练记录',
     trainerName: record.coach_name,
@@ -174,15 +185,15 @@ async function studentContext() {
   const identity = (await authApi.session()).data;
   if (!identity.member_profile_id) throw new MobileApiError('会员档案不存在', 403);
   const [memberResult, coursesResult, recordsResult, planResult] = await Promise.allSettled([
-    peopleApi.member(identity.member_profile_id), courseApi.list(), recordApi.list(), peopleApi.plan(identity.member_profile_id),
+    peopleApi.member(identity.member_profile_id), courseApi.all(), recordApi.all(), peopleApi.plan(identity.member_profile_id),
   ]);
   if (memberResult.status !== 'fulfilled') throw new MobileApiError('会员档案读取失败', 500);
-  const courses = coursesResult.status === 'fulfilled' ? coursesResult.value.data : [];
+  const courses = coursesResult.status === 'fulfilled' ? coursesResult.value : [];
   return {
     identity,
     member: memberResult.value.data,
     courses,
-    records: recordsResult.status === 'fulfilled' ? recordsResult.value.data : [],
+    records: recordsResult.status === 'fulfilled' ? recordsResult.value : [],
     plan: planResult.status === 'fulfilled' ? planResult.value.data : null,
   };
 }
@@ -268,8 +279,8 @@ export function createCurrentStudentGateway(): StudentMobileGateway {
 }
 
 async function trainerContext() {
-  const [coursesResult, membersResult, recordsResult] = await Promise.all([courseApi.list(), peopleApi.members(), recordApi.list()]);
-  return { courses: coursesResult.data, members: membersResult.data, records: recordsResult.data };
+  const [coursesResult, membersResult, recordsResult] = await Promise.all([courseApi.all(), peopleApi.allMembers(), recordApi.all()]);
+  return { courses: coursesResult, members: membersResult, records: recordsResult };
 }
 
 function memberFromCurrent(member: Member): TrainerMobileStudent {
@@ -294,17 +305,23 @@ export function createCurrentTrainerGateway(): TrainerMobileGateway {
     },
     async fetchStudents() { return (await loadContext()).members.map(memberFromCurrent); },
     async fetchClassRecords() { return (await loadContext()).records.map(trainerRecord); },
-    async createClassRecordsForSchedule(scheduleId, theme) {
+    async createClassRecordForMember(scheduleId, memberId, theme) {
       const courseId = uuidFor(scheduleId);
       try {
-        return [trainerRecord((await recordApi.forCourse(courseId)).data)];
+        return trainerRecord(
+          (await recordApi.forCourseMember(courseId, uuidFor(memberId))).data,
+        );
       } catch (error) {
         if (!(error instanceof ApiError) || error.status !== 404) {
           if (error instanceof ApiError) throw new MobileApiError(error.message, error.status);
           throw error;
         }
-        const created = await mobileRequest(() => recordApi.create(courseId, { action_teaching: theme }));
-        return [trainerRecord(created.data)];
+        const created = await mobileRequest(() =>
+          recordApi.createForMember(courseId, uuidFor(memberId), {
+            action_teaching: theme,
+          }),
+        );
+        return trainerRecord(created.data);
       }
     },
     async updateClassRecord(recordId, input: TrainerClassRecordUpdate) {

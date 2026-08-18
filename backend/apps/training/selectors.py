@@ -4,6 +4,7 @@ from datetime import datetime
 from django.db import connection
 from django.db.models import F, Q, QuerySet
 
+from apps.accounts.models import Role
 from apps.scheduling.selectors import courses_for_scope
 from apps.training.models import (
     MediaStorageOperation,
@@ -27,7 +28,19 @@ def lock_training_plans_by_ids(*, plan_ids: Iterable[int]) -> list[TrainingPlan]
 
 
 def training_record_for_course(*, course_id: int) -> TrainingRecord | None:
-    return TrainingRecord.objects.filter(course_id=course_id).first()
+    return TrainingRecord.objects.filter(
+        course_id=course_id,
+        member_id=F("course__member_id"),
+    ).first()
+
+
+def training_record_for_course_member(
+    *, course_id: int, member_id: int
+) -> TrainingRecord | None:
+    return TrainingRecord.objects.filter(
+        course_id=course_id,
+        member_id=member_id,
+    ).first()
 
 
 def has_training_record(*, course_id: int) -> bool:
@@ -103,7 +116,7 @@ def training_records_for_scope(
     now: datetime,
 ) -> QuerySet[TrainingRecord]:
     records = TrainingRecord.objects.select_related(
-        "course", "course__coach", "course__member", "course__venue",
+        "member", "course", "course__coach", "course__member", "course__venue",
     )
     if not account_is_active:
         return records.none()
@@ -115,7 +128,14 @@ def training_records_for_scope(
         member_is_active=member_is_active,
         now=now,
     )
-    return records.filter(course_id__in=visible_courses.values("id")).order_by(
+    records = records.filter(course_id__in=visible_courses.values("id"))
+    if (
+        Role.Code.MEMBER in role_codes
+        and Role.Code.OWNER not in role_codes
+        and Role.Code.COACH not in role_codes
+    ):
+        records = records.filter(member_id=member_id)
+    return records.order_by(
         "-course__starts_at", "-id"
     )
 
@@ -161,7 +181,33 @@ def training_record_for_course_scope(
         coach_is_active=coach_is_active,
         member_is_active=member_is_active,
         now=now,
-    ).filter(course_id=course_id).first()
+    ).filter(
+        course_id=course_id,
+        member_id=F("course__member_id"),
+    ).first()
+
+
+def training_record_for_course_member_scope(
+    *,
+    course_id: int,
+    target_member_id: int,
+    role_codes: Collection[str],
+    account_is_active: bool,
+    coach_id: int | None,
+    member_id: int | None,
+    coach_is_active: bool,
+    member_is_active: bool,
+    now: datetime,
+) -> TrainingRecord | None:
+    return training_records_for_scope(
+        role_codes=role_codes,
+        account_is_active=account_is_active,
+        coach_id=coach_id,
+        member_id=member_id,
+        coach_is_active=coach_is_active,
+        member_is_active=member_is_active,
+        now=now,
+    ).filter(course_id=course_id, member_id=target_member_id).first()
 
 
 def media_for_record_scope(

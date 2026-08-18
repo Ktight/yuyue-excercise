@@ -8,7 +8,7 @@ from django.utils import timezone
 
 from apps.accounts.models import UserAccount
 from apps.people.models import Coach, Member
-from apps.scheduling.models import Course
+from apps.scheduling.models import Course, CourseParticipant
 from apps.training.models import TrainingRecord, TrainingRecordMedia
 from apps.venues.models import Venue
 
@@ -109,6 +109,7 @@ def test_training_record_and_media_store_only_baseline_facts():
     assert {field.name for field in TrainingRecord._meta.fields} == {
         "id",
         "course",
+        "member",
         "action_teaching",
         "exercise_rationale",
         "diet_guidance",
@@ -144,18 +145,34 @@ def test_each_teaching_content_field_independently_satisfies_record_constraint(f
     assert getattr(record, field) == "已填写"
 
 
-def test_one_course_cannot_have_two_training_records_and_identifies_course_column():
+def test_one_course_has_at_most_one_training_record_per_member():
     course = make_course("unique")
-    TrainingRecord.objects.create(course=course, action_teaching="第一份")
+    primary = TrainingRecord.objects.create(course=course, action_teaching="第一份")
+    secondary = Member.objects.create(name="第二位会员")
+    CourseParticipant.objects.create(course=course, member=secondary)
+    second = TrainingRecord.objects.create(
+        course=course,
+        member=secondary,
+        action_teaching="第二份",
+    )
+
+    assert primary.member_id == course.member_id
+    assert second.member_id == secondary.id
 
     with pytest.raises(IntegrityError) as caught:
         with transaction.atomic():
-            TrainingRecord.objects.create(course=course, action_teaching="第二份")
+            TrainingRecord.objects.create(course=course, action_teaching="重复")
 
     assert_integrity_identity(
         caught.value,
-        postgres_constraint="training_trainingrecord_course_id_key",
-        sqlite_identity=("unique", ("training_trainingrecord.course_id",)),
+        postgres_constraint="training_record_course_member_uniq",
+        sqlite_identity=(
+            "unique",
+            (
+                "training_trainingrecord.course_id",
+                "training_trainingrecord.member_id",
+            ),
+        ),
     )
     with connection.cursor() as cursor:
         constraints = connection.introspection.get_constraints(
@@ -164,7 +181,7 @@ def test_one_course_cannot_have_two_training_records_and_identifies_course_colum
     matching_unique = [
         name
         for name, details in constraints.items()
-        if details["unique"] and details["columns"] == ["course_id"]
+        if details["unique"] and details["columns"] == ["course_id", "member_id"]
     ]
     assert len(matching_unique) == 1
 

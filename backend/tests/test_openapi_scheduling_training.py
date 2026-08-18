@@ -54,8 +54,8 @@ STATUS_CODES = {
 
 
 REQUESTS = {
-    ("/api/v1/courses", "post"): ({"coach_id", "member_id", "venue_id", "starts_at", "ends_at"}, {"coach_id", "member_id", "venue_id", "starts_at", "ends_at"}),
-    ("/api/v1/courses/{course_id}", "patch"): ({"coach_id", "member_id", "venue_id", "starts_at", "ends_at"}, set()),
+    ("/api/v1/courses", "post"): ({"title", "description", "practice_reminder", "coach_id", "member_id", "member_ids", "venue_id", "starts_at", "ends_at"}, {"coach_id", "member_id", "venue_id", "starts_at", "ends_at"}),
+    ("/api/v1/courses/{course_id}", "patch"): ({"title", "description", "practice_reminder", "coach_id", "member_id", "member_ids", "venue_id", "starts_at", "ends_at"}, set()),
     ("/api/v1/courses/{course_id}/cancellation", "post"): ({"cancellation_reason"}, set()),
     ("/api/v1/members/{member_id}/training-plan", "put"): ({"content"}, {"content"}),
     ("/api/v1/training-records/{record_id}", "patch"): ({"action_teaching", "exercise_rationale", "diet_guidance", "completion_notes", "follow_up_advice"}, set()),

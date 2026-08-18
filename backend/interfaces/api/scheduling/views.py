@@ -9,12 +9,28 @@ from django.core import signing
 from django.utils import timezone as django_timezone
 from rest_framework import status
 from rest_framework.permissions import IsAuthenticated
+from rest_framework.parsers import MultiPartParser
 from rest_framework.response import Response
 from drf_spectacular.utils import extend_schema
 from interfaces.api.schema import authorization_contract, error_responses, id_parameter, pagination_parameters
 
 from application.commands.scheduling import cancel_course, create_course, update_course
+from application.course_media import (
+    CourseMediaStorageUnavailable,
+    delete_course_media,
+    list_course_media,
+    upload_course_media,
+    validate_course_media_write,
+)
 from application.errors import ValidationError
+from infrastructure.storage.s3 import S3FileStorage
+from interfaces.api.errors import error_response
+from interfaces.api.training.media_upload import (
+    LimitedMediaUploadHandler,
+    MediaFileTooLarge,
+    clean_display_filename,
+    detect_media_content,
+)
 from application.queries.scheduling import (
     get_course,
     get_venue_availability,
@@ -25,12 +41,15 @@ from interfaces.api.auth.views import ApplicationAPIView
 
 from .serializers import (
     AvailabilityQuerySerializer,
+    CourseMediaUploadSerializer,
     CourseCancellationSerializer,
     CourseCreateSerializer,
     CoursePatchSerializer,
     serialize_availability,
     serialize_course,
     CourseEnvelopeSerializer, CourseListEnvelopeSerializer, AvailabilityEnvelopeSerializer,
+    CourseMediaEnvelopeSerializer, CourseMediaListEnvelopeSerializer,
+    serialize_course_media,
 )
 
 
@@ -138,6 +157,52 @@ def _course_list_response(request, courses):
 class SchedulingAPIView(ApplicationAPIView):
     permission_classes = [IsAuthenticated]
 
+    def handle_exception(self, exc):
+        if isinstance(exc, MediaFileTooLarge):
+            return error_response(
+                request=self.request, code=exc.code, message=exc.message,
+                details=exc.details, status_code=413,
+            )
+        if isinstance(exc, CourseMediaStorageUnavailable):
+            return error_response(
+                request=self.request, code=exc.code, message=exc.message,
+                details=exc.details, status_code=503,
+            )
+        return super().handle_exception(exc)
+
+
+def _media_storage():
+    try:
+        return S3FileStorage(settings.MEDIA_STORAGE)
+    except ValueError:
+        raise CourseMediaStorageUnavailable() from None
+
+
+class _LazyCourseMediaStorage:
+    def put(self, **kwargs):
+        return _media_storage().put(**kwargs)
+
+    def delete(self, **kwargs):
+        return _media_storage().delete(**kwargs)
+
+    def temporary_get_url(self, **kwargs):
+        return _media_storage().temporary_get_url(**kwargs)
+
+
+def _reject_duplicate_media_form(request) -> None:
+    allowed = {"file"}
+    unknown = set(request.data) - allowed
+    if unknown:
+        raise ValidationError(code="invalid_request", details={"fields": {
+            field: [{"code": "unknown_field", "message": "未知字段。"}]
+            for field in sorted(unknown)
+        }})
+    for field in allowed:
+        if len(request.data.getlist(field)) > 1:
+            raise ValidationError(code="invalid_request", details={"fields": {
+                field: [{"code": "multiple_values", "message": "字段只能提供一次。"}]
+            }})
+
 
 class CourseListView(SchedulingAPIView):
     @extend_schema(operation_id="courses_list", parameters=pagination_parameters(default_page_size=50), responses={200: CourseListEnvelopeSerializer, **error_responses(400, 401, 500)}, extensions=_COURSE_READ)
@@ -184,6 +249,94 @@ class CourseCancellationView(SchedulingAPIView):
         cancel_course(actor_account_id=request.user.id, course_id=course_id, **data)
         course = get_course(actor_account_id=request.user.id, course_id=course_id, now=django_timezone.now())
         return Response({"data": serialize_course(course)})
+
+
+class CourseMediaListView(SchedulingAPIView):
+    parser_classes = [MultiPartParser]
+
+    def initialize_request(self, request, *args, **kwargs):
+        request.upload_handlers.insert(0, LimitedMediaUploadHandler(
+            request, max_bytes=settings.MEDIA_STORAGE.max_file_bytes,
+        ))
+        return super().initialize_request(request, *args, **kwargs)
+
+    @extend_schema(
+        operation_id="course_media_list",
+        parameters=[id_parameter("course_id")],
+        responses={200: CourseMediaListEnvelopeSerializer, 503: dict, **error_responses(400, 401, 404, 500)},
+        extensions=_COURSE_DETAIL,
+    )
+    def get(self, request, course_id: int):
+        _reject_query(request)
+        items = list_course_media(
+            actor_account_id=request.user.id,
+            course_id=int(course_id),
+            storage=_LazyCourseMediaStorage(),
+            ttl_seconds=settings.MEDIA_STORAGE.get_url_ttl_seconds,
+        )
+        return Response({"data": [serialize_course_media(item) for item in items]})
+
+    @extend_schema(
+        operation_id="course_media_create",
+        parameters=[id_parameter("course_id")],
+        request={"multipart/form-data": CourseMediaUploadSerializer},
+        responses={201: CourseMediaEnvelopeSerializer, 413: dict, 503: dict, **error_responses(400, 401, 403, 404, 409, 415, 500)},
+        extensions=_COURSE_OWNER_WRITE,
+    )
+    def post(self, request, course_id: int):
+        _reject_query(request)
+        validate_course_media_write(
+            actor_account_id=request.user.id,
+            course_id=int(course_id),
+        )
+        _reject_duplicate_media_form(request)
+        data = self.validate(CourseMediaUploadSerializer(data=request.data))
+        upload = data["file"]
+        media_type, content_type = detect_media_content(
+            upload, allowed_mime_types=settings.MEDIA_STORAGE.allowed_mime_types,
+        )
+        storage = _LazyCourseMediaStorage()
+        item_id = upload_course_media(
+            actor_account_id=request.user.id,
+            course_id=int(course_id),
+            media_type=media_type,
+            original_filename=clean_display_filename(upload.name),
+            file_size=upload.size,
+            content_type=content_type,
+            stream=upload,
+            storage=storage,
+        )
+        items = list_course_media(
+            actor_account_id=request.user.id,
+            course_id=int(course_id),
+            storage=storage,
+            ttl_seconds=settings.MEDIA_STORAGE.get_url_ttl_seconds,
+        )
+        item = next(value for value in items if value.id == item_id)
+        return Response({"data": serialize_course_media(item)}, status=201)
+
+
+class CourseMediaDetailView(SchedulingAPIView):
+    @extend_schema(
+        operation_id="course_media_destroy",
+        parameters=[id_parameter("course_id"), id_parameter("media_id")],
+        request=None,
+        responses={204: None, 503: dict, **error_responses(400, 401, 403, 404, 500)},
+        extensions=_COURSE_OWNER_WRITE,
+    )
+    def delete(self, request, course_id: int, media_id: int):
+        _reject_query(request)
+        validate_course_media_write(
+            actor_account_id=request.user.id,
+            course_id=int(course_id),
+        )
+        delete_course_media(
+            actor_account_id=request.user.id,
+            course_id=int(course_id),
+            media_id=int(media_id),
+            storage=_LazyCourseMediaStorage(),
+        )
+        return Response(status=204)
 
 
 class VenueAvailabilityView(SchedulingAPIView):

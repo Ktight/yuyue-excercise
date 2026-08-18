@@ -1,6 +1,7 @@
 from django.urls import path, re_path
 
 from .views import (
+    CourseMemberTrainingRecordView,
     CourseTrainingRecordView,
     MemberTrainingPlanView,
     TrainingPlanListView,
@@ -29,6 +30,11 @@ urlpatterns = [
         r"^courses/(?P<course_id>[1-9][0-9]*)/training-record$",
         CourseTrainingRecordView.as_view(),
         name="course-training-record",
+    ),
+    re_path(
+        r"^courses/(?P<course_id>[1-9][0-9]*)/members/(?P<member_id>[1-9][0-9]*)/training-record$",
+        CourseMemberTrainingRecordView.as_view(),
+        name="course-member-training-record",
     ),
     re_path(
         r"^training-records/(?P<record_id>[1-9][0-9]*)/media$",

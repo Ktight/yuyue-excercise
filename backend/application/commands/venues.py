@@ -44,6 +44,7 @@ def create_venue(
     actor_account_id: int,
     name: str,
     address: str,
+    image: str = "",
     location_info: str = "",
     contact: str = "",
 ) -> Venue:
@@ -52,6 +53,7 @@ def create_venue(
     _require_owner(actor)
     return Venue.objects.create(
         name=_required_text(field="name", value=name),
+        image=image,
         address=_required_text(field="address", value=address),
         location_info=location_info,
         contact=contact,
@@ -65,6 +67,7 @@ def update_venue(
     actor_account_id: int,
     venue_id: int,
     name: str | None = None,
+    image: str | None = None,
     address: str | None = None,
     location_info: str | None = None,
     contact: str | None = None,
@@ -75,6 +78,7 @@ def update_venue(
     venue = _locked_venue(venue_id)
     values = {
         "name": name,
+        "image": image,
         "address": address,
         "location_info": location_info,
         "contact": contact,

@@ -444,3 +444,84 @@ def test_is_backfill_is_independently_rejected_as_unknown_without_write() -> Non
     assert response.json()["error"]["code"] == "invalid_request"
     assert response.json()["error"]["details"]["fields"]["is_backfill"][0]["code"] == "unknown_field"
     assert Course.objects.count() == before
+
+
+@pytest.mark.urls(__name__)
+def test_course_content_round_trips_and_finished_course_allows_content_only_edit() -> None:
+    owner, _, _, coach, member, venue, _, now = fixture()
+    starts = now + timedelta(hours=8)
+    created = client_for(owner).post("/api/v1/courses", {
+        "title": "肩颈舒缓私教",
+        "description": "以呼吸和肩颈活动为主。",
+        "practice_reminder": "请提前十分钟到场。",
+        "coach_id": coach.id,
+        "member_id": member.id,
+        "venue_id": venue.id,
+        "starts_at": starts.isoformat(),
+        "ends_at": (starts + timedelta(hours=1)).isoformat(),
+    }, format="json")
+    assert created.status_code == 201
+    assert {key: created.json()["data"][key] for key in (
+        "title", "description", "practice_reminder",
+    )} == {
+        "title": "肩颈舒缓私教",
+        "description": "以呼吸和肩颈活动为主。",
+        "practice_reminder": "请提前十分钟到场。",
+    }
+
+    finished = Course.objects.create(
+        coach=coach, member=member, venue=venue, title="旧课程名称",
+        starts_at=now - timedelta(hours=2), ends_at=now - timedelta(hours=1),
+    )
+    patched = client_for(owner).patch(f"/api/v1/courses/{finished.id}", {
+        "title": "已完成课程回顾",
+        "description": "保留给移动端展示的课程内容。",
+        "practice_reminder": "课后注意补水。",
+    }, format="json")
+    assert patched.status_code == 200
+    assert patched.json()["data"]["title"] == "已完成课程回顾"
+    finished.refresh_from_db()
+    assert (finished.title, finished.description, finished.practice_reminder) == (
+        "已完成课程回顾", "保留给移动端展示的课程内容。", "课后注意补水。",
+    )
+
+    rejected = client_for(owner).patch(f"/api/v1/courses/{finished.id}", {
+        "title": "不应连同排课变更保存",
+        "starts_at": (now + timedelta(days=1)).isoformat(),
+    }, format="json")
+    assert rejected.status_code == 409
+    finished.refresh_from_db()
+    assert finished.title == "已完成课程回顾"
+
+
+@pytest.mark.urls(__name__)
+def test_course_members_are_a_real_multi_member_scope_and_conflict_resource() -> None:
+    owner, _, _, coach, member, venue, _, now = fixture()
+    second_account = account("13800003409", "member")
+    second = Member.objects.create(name="第二会员", account=second_account, current_coach=coach)
+    starts = now + timedelta(hours=10)
+    created = client_for(owner).post("/api/v1/courses", {
+        "title": "双人私教课程",
+        "coach_id": coach.id,
+        "member_id": member.id,
+        "member_ids": [member.id, second.id],
+        "venue_id": venue.id,
+        "starts_at": starts.isoformat(),
+        "ends_at": (starts + timedelta(hours=1)).isoformat(),
+    }, format="json")
+    assert created.status_code == 201
+    data = created.json()["data"]
+    assert data["member_ids"] == [str(member.id), str(second.id)]
+    assert data["member_names"] == [member.name, second.name]
+    assert client_for(second_account).get(f"/api/v1/courses/{data['id']}").status_code == 200
+
+    overlapping = client_for(owner).post("/api/v1/courses", {
+        "coach_id": coach.id,
+        "member_id": second.id,
+        "member_ids": [second.id],
+        "venue_id": Venue.objects.create(name="另一个场馆", address="地址", status=Venue.Status.ACTIVE).id,
+        "starts_at": starts.isoformat(),
+        "ends_at": (starts + timedelta(hours=1)).isoformat(),
+    }, format="json")
+    assert overlapping.status_code == 409
+    assert overlapping.json()["error"]["code"] == "course_time_conflict"

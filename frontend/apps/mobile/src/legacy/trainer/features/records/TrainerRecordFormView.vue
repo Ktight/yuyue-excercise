@@ -4,6 +4,7 @@ import MobileTopBar from '@mobile-ui/MobileTopBar.vue';
 import MediaFilePicker, { type MediaFileItem } from '@mobile-ui/MediaFilePicker.vue';
 import { findOrFirst } from '@mobile-ui/collection';
 import type { TrainerRecord } from '../../model';
+import { buildTrainingRecordPayload } from '../../recordWorkflow';
 
 const props = defineProps<{
   recordId: number;
@@ -19,43 +20,49 @@ const emit = defineEmits<{
 const record = computed(() =>
   findOrFirst(props.records, (item) => item.id === props.recordId, 'CLASS_RECORD'),
 );
-const theme = ref('');
-const completionRating = ref<number | null>(4);
-const performance = ref('学员整体状态良好，课程目标基本完成。');
-const suggestion = ref('建议学员保持日常练习，下节课继续观察动作控制。');
-const homework = ref('');
+const actionTeaching = ref('');
+const exerciseRationale = ref('');
 const dietGuidance = ref('');
-const improvementTags = ref('');
+const completionNotes = ref('');
+const followUpAdvice = ref('');
+const validationMessage = ref('');
 
 watch(
   record,
   (value) => {
-    theme.value = value.theme ?? value.name.split(' · ')[0] ?? '';
-    completionRating.value = value.completionRating ?? 4;
-    performance.value = value.performance ?? '学员整体状态良好，课程目标基本完成。';
-    suggestion.value =
-      value.nextFocus ?? value.suggestion ?? '建议学员保持日常练习，下节课继续观察动作控制。';
-    homework.value = value.homework ?? '';
+    actionTeaching.value = value.theme ?? '';
+    exerciseRationale.value = value.homework ?? '';
     dietGuidance.value = value.dietGuidance ?? '';
-    improvementTags.value = (value.improvementTags ?? []).join('、');
+    completionNotes.value = value.performance ?? '';
+    followUpAdvice.value = value.nextFocus ?? value.suggestion ?? '';
+    validationMessage.value = '';
   },
   { immediate: true },
 );
 
 function save() {
+  let payload;
+  try {
+    payload = buildTrainingRecordPayload({
+      actionTeaching: actionTeaching.value,
+      exerciseRationale: exerciseRationale.value,
+      dietGuidance: dietGuidance.value,
+      completionNotes: completionNotes.value,
+      followUpAdvice: followUpAdvice.value,
+    });
+    validationMessage.value = '';
+  } catch (error) {
+    validationMessage.value = error instanceof Error ? error.message : '请检查教学记录内容';
+    return;
+  }
   const next: TrainerRecord = {
     ...record.value,
-    theme: theme.value.trim(),
-    completionRating: completionRating.value,
-    performance: performance.value,
-    suggestion: suggestion.value,
-    nextFocus: suggestion.value,
-    homework: homework.value,
-    dietGuidance: dietGuidance.value,
-    improvementTags: improvementTags.value
-      .split(/[、,，]/)
-      .map((item) => item.trim())
-      .filter(Boolean),
+    theme: payload.action_teaching,
+    homework: payload.exercise_rationale,
+    dietGuidance: payload.diet_guidance,
+    performance: payload.completion_notes,
+    suggestion: payload.follow_up_advice,
+    nextFocus: payload.follow_up_advice,
     status: '已完成',
     tone: 'done',
   };
@@ -72,26 +79,43 @@ function save() {
       ><span>{{ record.students }} 位学员</span>
     </section>
     <label class="mobile-field">
-      <span>课程主题</span>
-      <input v-model="theme" maxlength="200" />
+      <span>动作教学</span>
+      <textarea
+        v-model="actionTeaching"
+        maxlength="2000"
+        placeholder="记录本节课教授的动作、顺序和要点"
+      />
     </label>
-    <label class="mobile-field">
-      <span>完成评分</span>
-      <select v-model="completionRating">
-        <option :value="null">暂不评分</option>
-        <option v-for="score in [1, 2, 3, 4, 5]" :key="score" :value="score">
-          {{ score }} / 5
-        </option>
-      </select>
+    <label class="mobile-field"
+      ><span>练习原理</span
+      ><textarea
+        v-model="exerciseRationale"
+        maxlength="2000"
+        placeholder="说明动作目的、发力方式与练习依据"
+      />
     </label>
-    <label class="mobile-field"><span>课堂表现</span><textarea v-model="performance" /></label>
-    <label class="mobile-field"><span>后续建议</span><textarea v-model="suggestion" /></label>
-    <label class="mobile-field"><span>课后练习</span><textarea v-model="homework" /></label>
-    <label class="mobile-field"><span>饮食建议</span><textarea v-model="dietGuidance" /></label>
-    <label class="mobile-field">
-      <span>改进标签</span>
-      <input v-model="improvementTags" placeholder="多个标签使用顿号分隔" />
+    <label class="mobile-field"
+      ><span>饮食指导</span
+      ><textarea v-model="dietGuidance" maxlength="2000" placeholder="可选填写饮食建议" />
     </label>
+    <label class="mobile-field"
+      ><span>完成情况</span
+      ><textarea
+        v-model="completionNotes"
+        maxlength="2000"
+        placeholder="记录课程完成情况和课堂观察"
+      />
+    </label>
+    <label class="mobile-field"
+      ><span>后续建议</span
+      ><textarea
+        v-model="followUpAdvice"
+        maxlength="2000"
+        placeholder="记录下节课重点和课后注意事项"
+      />
+    </label>
+    <p class="pending-inline-note">动作教学、练习原理、饮食指导至少填写一项。</p>
+    <p v-if="validationMessage" class="save-success is-error">{{ validationMessage }}</p>
     <MediaFilePicker
       :model-value="media"
       description="用于保存课堂状态、动作示范和教学复盘"

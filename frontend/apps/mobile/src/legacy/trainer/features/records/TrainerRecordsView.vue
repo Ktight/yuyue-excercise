@@ -8,10 +8,15 @@ import {
 } from '@phosphor-icons/vue';
 import MobileTopBar from '@mobile-ui/MobileTopBar.vue';
 import { computed, ref } from 'vue';
-import type { TrainerRecord } from '../../model';
+import type { TrainerCourse, TrainerRecord } from '../../model';
+import { missingRecordMemberCount } from '../../recordWorkflow';
 
-const props = defineProps<{ records: TrainerRecord[] }>();
-const emit = defineEmits<{ back: []; open: [record: TrainerRecord] }>();
+const props = defineProps<{ records: TrainerRecord[]; selectableCourses: TrainerCourse[] }>();
+const emit = defineEmits<{
+  back: [];
+  open: [record: TrainerRecord];
+  create: [courseId: number];
+}>();
 const activeFilter = ref<'all' | 'pending' | 'done'>('all');
 const visibleRecords = computed(() =>
   props.records.filter(
@@ -19,11 +24,17 @@ const visibleRecords = computed(() =>
   ),
 );
 const pendingCount = computed(
-  () => props.records.filter((record) => record.tone === 'pending').length,
+  () =>
+    props.selectableCourses.reduce(
+      (total, course) => total + missingRecordMemberCount(course, props.records),
+      0,
+    ) +
+    props.records.filter((record) => record.tone === 'pending').length,
 );
 const doneCount = computed(() => props.records.filter((record) => record.tone === 'done').length);
+const totalCount = computed(() => props.records.length + props.selectableCourses.length);
 const completionRate = computed(() =>
-  props.records.length ? Math.round((doneCount.value / props.records.length) * 100) : 0,
+  totalCount.value ? Math.round((doneCount.value / totalCount.value) * 100) : 0,
 );
 </script>
 
@@ -55,7 +66,7 @@ const completionRate = computed(() =>
         :class="{ 'is-active': activeFilter === 'all' }"
         @click="activeFilter = 'all'"
       >
-        全部 {{ records.length }}
+        全部 {{ totalCount }}
       </button>
       <button
         type="button"
@@ -73,6 +84,25 @@ const completionRate = computed(() =>
       </button>
     </div>
     <div class="trainer-record-list">
+      <button
+        v-for="course in activeFilter === 'all' || activeFilter === 'pending'
+          ? selectableCourses
+          : []"
+        :key="`course-${course.id}`"
+        type="button"
+        @click="emit('create', course.id)"
+      >
+        <PhNotePencil :size="22" />
+        <div>
+          <strong>{{ course.name }}</strong>
+          <small>
+            <PhClock :size="13" />{{ course.date }} {{ course.time }} ·
+            {{ missingRecordMemberCount(course, records) }}位会员待填写
+          </small>
+        </div>
+        <span class="record-state record-state--pending">待填写</span>
+        <PhCaretRight :size="18" />
+      </button>
       <button
         v-for="record in visibleRecords"
         :key="record.id"
@@ -92,7 +122,13 @@ const completionRate = computed(() =>
         <PhCaretRight :size="18" />
       </button>
     </div>
-    <section v-if="!visibleRecords.length" class="mobile-empty-state">
+    <section
+      v-if="
+        !visibleRecords.length &&
+        !((activeFilter === 'all' || activeFilter === 'pending') && selectableCourses.length)
+      "
+      class="mobile-empty-state"
+    >
       <strong>当前状态没有记录</strong><span>切换其他状态可查看全部教学记录。</span>
     </section>
   </div>

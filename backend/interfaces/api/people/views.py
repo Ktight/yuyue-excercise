@@ -17,6 +17,9 @@ from application.commands.people import (
     assign_current_coach,
     create_coach,
     create_member,
+    delete_coach,
+    delete_member,
+    reset_coach_password,
     set_coach_status,
     set_member_status,
     unassign_current_coach,
@@ -36,6 +39,7 @@ from interfaces.api.auth.views import ApplicationAPIView
 from .serializers import (
     CoachAssignmentSerializer,
     CoachCreateSerializer,
+    CoachCredentialsSerializer,
     CoachPatchSerializer,
     MemberCreateSerializer,
     MemberPatchSerializer,
@@ -245,6 +249,35 @@ class CoachDetailView(PeopleAPIView):
             update_coach(actor_account_id=request.user.id, coach_id=coach_id, **data)
         return Response({"data": serialize_coach(get_coach(actor_account_id=request.user.id, coach_id=coach_id))})
 
+    @extend_schema(
+        operation_id="coaches_destroy",
+        parameters=[id_parameter("coach_id")],
+        request=None,
+        responses={204: NO_CONTENT, **error_responses(400, 401, 403, 404, 409, 500)},
+    )
+    def delete(self, request, coach_id: int):
+        _reject_query_params(request)
+        delete_coach(actor_account_id=request.user.id, coach_id=coach_id)
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class CoachCredentialsView(PeopleAPIView):
+    @extend_schema(
+        operation_id="coach_credentials_update",
+        parameters=[id_parameter("coach_id")],
+        request=CoachCredentialsSerializer,
+        responses={204: NO_CONTENT, **error_responses(400, 401, 403, 404, 409, 415, 500)},
+    )
+    def patch(self, request, coach_id: int):
+        _reject_query_params(request)
+        data = self.validate(CoachCredentialsSerializer(data=request.data))
+        reset_coach_password(
+            actor_account_id=request.user.id,
+            coach_id=coach_id,
+            password=data["password"],
+        )
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
 
 class MemberListView(PeopleAPIView):
     @extend_schema(operation_id="members_list", parameters=pagination_parameters(default_page_size=50), responses={200: MemberListEnvelopeSerializer, **error_responses(400, 401, 403, 500)})
@@ -294,6 +327,17 @@ class MemberDetailView(PeopleAPIView):
         else:
             update_member_personal(actor_account_id=request.user.id, member_id=member_id, **data)
         return Response({"data": serialize_member(get_member(actor_account_id=request.user.id, member_id=member_id))})
+
+    @extend_schema(
+        operation_id="members_destroy",
+        parameters=[id_parameter("member_id")],
+        request=None,
+        responses={204: NO_CONTENT, **error_responses(400, 401, 403, 404, 409, 500)},
+    )
+    def delete(self, request, member_id: int):
+        _reject_query_params(request)
+        delete_member(actor_account_id=request.user.id, member_id=member_id)
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
 
 class MemberTrainingProfileView(PeopleAPIView):

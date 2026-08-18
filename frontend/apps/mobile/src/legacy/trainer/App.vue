@@ -7,9 +7,10 @@ import {
   PhUserCheck,
   PhUsersThree,
 } from '@phosphor-icons/vue';
-import { computed, onMounted, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { useSessionStore } from '../../session';
+import { courseApi, type CourseMedia } from '@newyoga/api-client';
 import {
   createAuthGateway,
   createTrainerGateway,
@@ -27,6 +28,7 @@ import trainerWelcome from './assets/trainer-welcome.webp';
 import { TrainerDataView } from './features/data';
 import { TrainerProfileView } from './features/profile';
 import {
+  TrainerCourseRecordsView,
   TrainerRecordDetailView,
   TrainerRecordFormView,
   TrainerRecordsView,
@@ -38,11 +40,14 @@ import {
 } from './features/schedule';
 import { TrainerStudentDetailView, TrainerStudentsView } from './features/students';
 import type { TrainerCourse, TrainerRecord, TrainerStudent } from './model';
+import { selectableRecordCourses } from './recordWorkflow';
+import { selectedCourseAfterSync } from '../api-adapter/courseDetailState';
 
 type TrainerScreen =
   | 'home'
   | 'schedule'
   | 'course-detail'
+  | 'course-records'
   | 'attendance'
   | 'students'
   | 'student-detail'
@@ -66,6 +71,7 @@ const screen = ref<TrainerScreen>('home');
 const isBootstrapping = ref(true);
 const selectedCourseId = ref(1);
 const courseBackTarget = ref<TrainerScreen>('schedule');
+const courseRecordsBackTarget = ref<TrainerScreen>('course-detail');
 const profileSubpageOpen = ref(false);
 const selectedStudentId = ref(1);
 const studentBackTarget = ref<TrainerScreen>('students');
@@ -102,6 +108,9 @@ const isTopLevel = computed(
     ['home', 'schedule', 'students', 'records', 'data', 'profile'].includes(screen.value) &&
     !(screen.value === 'profile' && profileSubpageOpen.value),
 );
+const recordCoursesToFill = computed(() =>
+  selectableRecordCourses(trainerCourses.value, trainerRecords.value),
+);
 
 function durationMinutes(schedule: MobileSchedule): number {
   const start = new Date(`2000-01-01T${schedule.startTime}`);
@@ -112,6 +121,7 @@ function durationMinutes(schedule: MobileSchedule): number {
 function toTrainerCourse(schedule: MobileSchedule): TrainerCourse {
   return {
     id: schedule.id,
+    sourceId: schedule.sourceId,
     date: schedule.date,
     time: schedule.startTime.slice(0, 5),
     endTime: schedule.endTime.slice(0, 5),
@@ -120,12 +130,14 @@ function toTrainerCourse(schedule: MobileSchedule): TrainerCourse {
     duration: durationMinutes(schedule),
     booked: schedule.bookingsCount,
     capacity: schedule.capacity,
+    studentIds: schedule.participantIds ?? [],
+    studentNames: schedule.participantNames ?? [],
     state: schedule.status === 'completed' ? '已结束' : '后台已排课',
     stateTone: schedule.status === 'published' ? 'upcoming' : 'attention',
-    level: '后台排课',
-    focus: '课程内容以门店后台发布信息为准',
-    note: '课程由门店后台统一排课。教练可查看学员名单、签到并在课后填写教学记录。',
+    focus: schedule.description || '课程内容以门店后台发布信息为准',
+    note: schedule.practiceReminder || '课程由门店后台统一排课。教练可查看学员名单、签到并在课后填写教学记录。',
     mediaItems: [],
+    recordEligible: schedule.recordEligible ?? schedule.status === 'completed',
   };
 }
 
@@ -172,11 +184,12 @@ function toTrainerStudent(student: TrainerMobileStudent): TrainerStudent {
 }
 
 function toTrainerRecord(record: TrainerClassRecord): TrainerRecord {
+  const course = trainerCourses.value.find((item) => item.id === record.scheduleId);
   return {
     id: record.id,
     courseId: record.scheduleId ?? 0,
     studentId: record.studentId,
-    name: `${record.theme} · ${record.studentName}`,
+    name: `${course?.name ?? record.theme} · ${record.studentName}`,
     date: record.classDate,
     time: '',
     room: '以对应排课为准',
@@ -192,6 +205,7 @@ function toTrainerRecord(record: TrainerClassRecord): TrainerRecord {
 }
 
 async function loadTrainerData() {
+  if (isLoadingData.value) return;
   isLoadingData.value = true;
   dataNotice.value = '正在同步';
   const activeUser = currentUser.value;
@@ -204,7 +218,13 @@ async function loadTrainerData() {
   const [scheduleResult, studentResult, recordResult] = results;
   if (scheduleResult?.status === 'fulfilled') {
     trainerCourses.value = scheduleResult.value.map(toTrainerCourse);
-    if (trainerCourses.value[0]) selectedCourseId.value = trainerCourses.value[0].id;
+    if (!enableMock) {
+      trainerCourses.value = await Promise.all(trainerCourses.value.map(withFreshCourseMedia));
+    }
+    selectedCourseId.value = selectedCourseAfterSync(
+      selectedCourseId.value,
+      trainerCourses.value.map((item) => item.id),
+    );
     succeeded += 1;
   }
   if (studentResult?.status === 'fulfilled') {
@@ -264,10 +284,38 @@ function selectNav(key: string) {
   navigate(key as TrainerScreen);
 }
 
+function mediaItemsFor(course: TrainerCourse, media: CourseMedia[]) {
+  return media.map((item) => ({
+    src: item.access_url,
+    alt: item.original_filename || `${course.name}课程媒体`,
+    caption: item.original_filename,
+    kind: item.media_type,
+  }));
+}
+
+async function withFreshCourseMedia(course: TrainerCourse): Promise<TrainerCourse> {
+  if (enableMock || !course.sourceId) return course;
+  try {
+    const response = await courseApi.media(course.sourceId);
+    return { ...course, mediaItems: mediaItemsFor(course, response.data) };
+  } catch {
+    return course;
+  }
+}
+
+async function refreshCourseMedia(id: number) {
+  const index = trainerCourses.value.findIndex((course) => course.id === id);
+  const course = trainerCourses.value[index];
+  if (!course) return;
+  const refreshed = await withFreshCourseMedia(course);
+  if (refreshed !== course) trainerCourses.value.splice(index, 1, refreshed);
+}
+
 async function openCourse(id: number, from: TrainerScreen = 'schedule') {
   selectedCourseId.value = id;
   courseBackTarget.value = from;
   navigate('course-detail');
+  void refreshCourseMedia(id);
   try {
     attendances.value = await trainerGateway.fetchAttendances(id);
   } catch {
@@ -354,10 +402,23 @@ function openRecord(record: TrainerRecord, from: TrainerScreen = 'records') {
   navigate(record.tone === 'pending' ? 'record-form' : 'record-detail');
 }
 
-async function openCourseRecord() {
-  const record = trainerRecords.value.find((item) => item.courseId === selectedCourseId.value);
+function openCourseRecords(from: TrainerScreen = 'course-detail') {
+  courseRecordsBackTarget.value = from;
+  navigate('course-records');
+}
+
+function openCourseRecordsFromList(courseId: number) {
+  selectedCourseId.value = courseId;
+  openCourseRecords('records');
+}
+
+async function openCourseMemberRecord(memberId: number) {
+  const record = trainerRecords.value.find(
+    (item) =>
+      item.courseId === selectedCourseId.value && item.studentId === memberId,
+  );
   if (record) {
-    openRecord(record, 'course-detail');
+    openRecord(record, 'course-records');
     return;
   }
   const course = trainerCourses.value.find((item) => item.id === selectedCourseId.value);
@@ -367,15 +428,15 @@ async function openCourseRecord() {
   }
 
   try {
-    const created = await trainerGateway.createClassRecordsForSchedule(
+    const created = await trainerGateway.createClassRecordForMember(
       selectedCourseId.value,
+      memberId,
       course.name,
     );
-    created.forEach((item) => trainerRecordSources.value.set(item.id, item));
-    const createdRecords = created.map(toTrainerRecord);
-    trainerRecords.value = [...createdRecords, ...trainerRecords.value];
-    const firstRecord = createdRecords[0];
-    if (firstRecord) openRecord(firstRecord, 'course-detail');
+    trainerRecordSources.value.set(created.id, created);
+    const createdRecord = toTrainerRecord(created);
+    trainerRecords.value = [createdRecord, ...trainerRecords.value];
+    openRecord(createdRecord, 'course-records');
   } catch (error) {
     dataNotice.value = error instanceof MobileApiError ? error.message : '课后记录创建失败';
   }
@@ -461,6 +522,12 @@ const headerNotice = computed(() => {
   return dataNotice.value;
 });
 
+let liveSyncTimer = 0;
+const liveSync = () => {
+  if (document.visibilityState !== 'visible' || !isTopLevel.value) return;
+  void loadTrainerData();
+};
+
 onMounted(async () => {
   try {
     const session = await authGateway.restore('trainer');
@@ -472,11 +539,19 @@ onMounted(async () => {
     trainerName.value = session.user.name;
     screen.value = 'home';
     await loadTrainerData();
+    window.addEventListener('focus', liveSync);
+    document.addEventListener('visibilitychange', liveSync);
+    liveSyncTimer = window.setInterval(liveSync, 15_000);
     isBootstrapping.value = false;
   } catch {
     resetTrainerSessionState();
     await hostRouter.replace('/login');
   }
+});
+onBeforeUnmount(() => {
+  window.removeEventListener('focus', liveSync);
+  document.removeEventListener('visibilitychange', liveSync);
+  window.clearInterval(liveSyncTimer);
 });
 </script>
 
@@ -527,7 +602,10 @@ onMounted(async () => {
               <div class="home-section-heading">
                 <div><small>课后待办</small><strong>教学记录</strong></div>
                 <span
-                  >{{ trainerRecords.filter((item) => item.tone === 'pending').length }}条待写</span
+                  >{{
+                    trainerRecords.filter((item) => item.tone === 'pending').length +
+                    recordCoursesToFill.length
+                  }}条待写</span
                 >
               </div>
               <article class="record-reminder-row">
@@ -568,8 +646,17 @@ onMounted(async () => {
           :attendances="attendances"
           @back="navigate(courseBackTarget)"
           @attendance="openAttendance"
-          @record="openCourseRecord"
+          @record="openCourseRecords()"
           @student="openStudent($event, 'course-detail')"
+        />
+        <TrainerCourseRecordsView
+          v-else-if="screen === 'course-records'"
+          :course-id="selectedCourseId"
+          :courses="trainerCourses"
+          :records="trainerRecords"
+          @back="navigate(courseRecordsBackTarget)"
+          @open="openRecord($event, 'course-records')"
+          @create="openCourseMemberRecord"
         />
         <TrainerAttendanceView
           v-else-if="screen === 'attendance'"
@@ -598,8 +685,10 @@ onMounted(async () => {
         <TrainerRecordsView
           v-else-if="screen === 'records'"
           :records="trainerRecords"
+          :selectable-courses="recordCoursesToFill"
           @back="navigate('home')"
           @open="openRecord"
+          @create="openCourseRecordsFromList"
         />
         <TrainerRecordFormView
           v-else-if="screen === 'record-form'"

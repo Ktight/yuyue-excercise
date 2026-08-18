@@ -42,6 +42,7 @@ from apps.training.selectors import (
     locked_training_records,
     locked_training_record_media,
     training_record_for_course,
+    training_record_for_course_member,
     training_plan_for_member,
 )
 from application.ports import FileStoragePort, StorageUnavailableError
@@ -88,7 +89,7 @@ def _already_exists() -> ConflictError:
 def _record_already_exists() -> ConflictError:
     return ConflictError(
         code="training_record_already_exists",
-        message="该课程已有训练记录。",
+        message="该课程会员已有训练记录。",
     )
 
 
@@ -101,11 +102,12 @@ def _record_unique_conflict(error: IntegrityError) -> bool:
             and getattr(diagnostics, "table_name", None)
             == "training_trainingrecord"
             and getattr(diagnostics, "constraint_name", None)
-            == "training_trainingrecord_course_id_key"
+            == "training_record_course_member_uniq"
         )
     if connection.vendor == "sqlite":
         return str(cause or error) == (
-            "UNIQUE constraint failed: training_trainingrecord.course_id"
+            "UNIQUE constraint failed: "
+            "training_trainingrecord.course_id, training_trainingrecord.member_id"
         )
     return False
 
@@ -157,6 +159,24 @@ def _locked_course_coach(course: Course) -> Coach:
     return coaches[0]
 
 
+def _locked_course_member(*, course: Course, member_id: int) -> Member:
+    members = locked_members(member_ids=[member_id])
+    member = members[0] if members else None
+    participates = (
+        member is not None
+        and (
+            course.member_id == member.id
+            or course.participant_links.filter(member_id=member.id).exists()
+        )
+    )
+    if not participates:
+        raise ConflictError(
+            code="member_not_in_course",
+            message="该会员不属于本节课程。",
+        )
+    return member
+
+
 def _require_record_writer(
     *, actor: UserAccount, role_codes: set[str], course: Course, coach: Coach
 ) -> None:
@@ -173,6 +193,7 @@ def create_training_record(
     *,
     actor_account_id: int,
     course_id: int,
+    member_id: int | None = None,
     action_teaching: str,
     exercise_rationale: str,
     diet_guidance: str,
@@ -190,10 +211,14 @@ def create_training_record(
     actor, role_codes = _locked_record_actor(actor_account_id)
     course = _locked_course(course_id)
     coach = _locked_course_coach(course)
-    now = _record_now(clock)
     _require_record_writer(
         actor=actor, role_codes=role_codes, course=course, coach=coach
     )
+    member = _locked_course_member(
+        course=course,
+        member_id=member_id if member_id is not None else course.member_id,
+    )
+    now = _record_now(clock)
     if now < course.starts_at:
         raise ConflictError(code="course_not_started", message="课程尚未开始。")
     if not can_create_training_record(
@@ -207,11 +232,18 @@ def create_training_record(
         now=now,
     ):
         raise PermissionDenied()
-    if training_record_for_course(course_id=course.id) is not None:
+    if training_record_for_course_member(
+        course_id=course.id,
+        member_id=member.id,
+    ) is not None:
         raise _record_already_exists()
     try:
         with transaction.atomic():
-            return TrainingRecord.objects.create(course=course, **content.__dict__)
+            return TrainingRecord.objects.create(
+                course=course,
+                member=member,
+                **content.__dict__,
+            )
     except IntegrityError as error:
         if _record_unique_conflict(error):
             raise _record_already_exists() from None

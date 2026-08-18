@@ -34,12 +34,12 @@ const media = computed<CarouselItem[]>(() =>
     <MediaCarousel
       v-if="media.length"
       :items="media"
-      :label="`${course.name}课程图片`"
+      :label="`${course.name}课程训练影像`"
     />
-    <section v-else class="media-empty" aria-label="课程封面空状态">
+    <section v-else class="media-empty" aria-label="课程训练影像空状态">
       <PhImages :size="22" />
-      <strong>暂无课程封面</strong>
-      <span>门店尚未上传该课程的图片或视频。当前展示的信息均来自正式排课数据。</span>
+      <strong>暂无课程影像</strong>
+      <span>门店尚未上传该课程的图片或视频。当前信息来自本人可见的正式排课。</span>
     </section>
     <section class="course-facts">
       <div>
@@ -72,7 +72,7 @@ const media = computed<CarouselItem[]>(() =>
       <h2>课程介绍</h2>
       <p>{{ course.description }}</p>
       <h2>练习提醒</h2>
-      <p>请提前 10 分钟到店，穿着舒适运动服并自备饮水。开课前 2 小时内取消将按门店规则处理。</p>
+      <p>{{ course.practiceReminder }}</p>
     </section>
   </div>
   <div class="sticky-action">
@@ -95,3 +95,28 @@ const media = computed<CarouselItem[]>(() =>
     </button>
   </div>
 </template>
+
+<style scoped>
+.course-detail-hero > * { animation: course-rise .42s cubic-bezier(.22,1,.36,1) both; }
+.course-detail-hero > span { animation-delay: .03s; }
+.course-detail-hero h1 { animation-delay: .08s; }
+.course-detail-hero p { animation-delay: .13s; }
+.media-carousel,.media-empty { animation: course-rise .42s .16s cubic-bezier(.22,1,.36,1) both; }
+.course-facts > div { animation: fact-in .34s cubic-bezier(.22,1,.36,1) both; }
+.course-facts > div:nth-child(1) { animation-delay: .19s; }
+.course-facts > div:nth-child(2) { animation-delay: .23s; }
+.course-facts > div:nth-child(3) { animation-delay: .27s; }
+.course-facts > div:nth-child(4) { animation-delay: .31s; }
+.course-facts > div:nth-child(5) { animation-delay: .35s; }
+.course-intro { animation: course-rise .4s .35s cubic-bezier(.22,1,.36,1) both; }
+.sticky-action { animation: sticky-in .35s .22s cubic-bezier(.22,1,.36,1) both; }
+.sticky-action button { transition: transform .16s ease,box-shadow .16s ease,background .16s ease; }
+.sticky-action button:not(:disabled):active { transform: scale(.97); }
+@keyframes course-rise { from { opacity:0; transform:translateY(12px); } to { opacity:1; transform:none; } }
+@keyframes fact-in { from { opacity:0; transform:translateX(10px); } to { opacity:1; transform:none; } }
+@keyframes sticky-in { from { opacity:0; transform:translateY(100%); } to { opacity:1; transform:none; } }
+@media (prefers-reduced-motion: reduce) {
+  .course-detail-hero > *,.media-carousel,.media-empty,.course-facts > div,.course-intro,.sticky-action { animation:none; }
+  .sticky-action button { transition:none; }
+}
+</style>

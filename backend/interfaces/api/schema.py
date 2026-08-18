@@ -81,6 +81,7 @@ class MemberSerializer(serializers.Serializer):
 class VenueSerializer(serializers.Serializer):
     id = serializers.CharField()
     name = serializers.CharField()
+    image = serializers.CharField()
     address = serializers.CharField()
     location_info = serializers.CharField()
     contact = serializers.CharField()

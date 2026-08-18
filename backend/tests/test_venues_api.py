@@ -206,23 +206,25 @@ def test_owner_coach_union_creates_reads_and_updates() -> None:
     client, token = client_for(actor, enforce_csrf=True)
     created = client.post(
         "/api/v1/venues",
-        {"name": " 联合馆 ", "address": " 地址 ", "contact": "123"},
+        {"name": " 联合馆 ", "image": "data:image/webp;base64,AA==", "address": " 地址 ", "contact": "123"},
         format="json",
         HTTP_X_CSRFTOKEN=token,
     )
     assert created.status_code == 201
     assert created.json()["data"]["id"].isdigit()
     assert created.json()["data"]["name"] == "联合馆"
+    assert created.json()["data"]["image"] == "data:image/webp;base64,AA=="
     venue_id = created.json()["data"]["id"]
 
     updated = client.patch(
         f"/api/v1/venues/{venue_id}",
-        {"contact": "456"},
+        {"image": "data:image/webp;base64,BB==", "contact": "456"},
         format="json",
         HTTP_X_CSRFTOKEN=token,
     )
     assert updated.status_code == 200
     assert updated.json()["data"]["contact"] == "456"
+    assert updated.json()["data"]["image"] == "data:image/webp;base64,BB=="
     assert client.get(f"/api/v1/venues/{venue_id}").status_code == 200
 
 

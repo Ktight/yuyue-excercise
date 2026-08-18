@@ -7,6 +7,7 @@ export interface CourseMediaItem {
 
 export interface StudentCourse {
   id: number;
+  sourceId?: string;
   scheduleState: 'upcoming' | 'completed' | 'cancelled';
   day: string;
   weekday: string;
@@ -22,6 +23,7 @@ export interface StudentCourse {
   capacity: number;
   summary: string;
   description: string;
+  practiceReminder: string;
   mediaItems: CourseMediaItem[];
 }
 

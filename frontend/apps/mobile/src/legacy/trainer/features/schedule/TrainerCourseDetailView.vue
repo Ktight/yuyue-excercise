@@ -8,7 +8,7 @@ import {
   PhTarget,
   PhUsersThree,
 } from '@phosphor-icons/vue';
-import { computed } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
 import type { MobileAttendance } from '@api-adapter';
 import MediaCarousel, { type CarouselItem } from '@mobile-ui/MediaCarousel.vue';
 import MobileTopBar from '@mobile-ui/MobileTopBar.vue';
@@ -27,6 +27,27 @@ const emit = defineEmits<{
   record: [];
   student: [id: number];
 }>();
+const actionBar = ref<HTMLElement | null>(null);
+const actionBarHeight = ref(76);
+let actionBarObserver: ResizeObserver | undefined;
+
+function measureActionBar() {
+  if (actionBar.value) actionBarHeight.value = Math.ceil(actionBar.value.getBoundingClientRect().height);
+}
+
+onMounted(async () => {
+  await nextTick();
+  measureActionBar();
+  if (typeof ResizeObserver !== 'undefined' && actionBar.value) {
+    actionBarObserver = new ResizeObserver(measureActionBar);
+    actionBarObserver.observe(actionBar.value);
+  }
+  window.addEventListener('resize', measureActionBar);
+});
+onBeforeUnmount(() => {
+  actionBarObserver?.disconnect();
+  window.removeEventListener('resize', measureActionBar);
+});
 
 const course = computed(() =>
   findOrFirst(props.courses, (item) => item.id === props.courseId, 'COURSE'),
@@ -66,21 +87,26 @@ const roster = computed(() => {
   const courseAttendances = props.attendances.filter(
     (item) => item.scheduleId === props.courseId,
   );
-  if (courseAttendances.length) {
-    return courseAttendances.map((item) => ({
-      id: item.studentUserId,
-      name: item.studentName,
-      note: attendanceNote(item.status),
-      avatarUrl:
-        props.students.find((student) => student.account.id === String(item.studentUserId))
-          ?.account.avatarUrl ?? '',
-    }));
-  }
+  const exactRoster = course.value.studentIds.map((studentId, index) => {
+    const student = props.students.find((item) => item.id === studentId);
+    const attendance = student
+      ? courseAttendances.find((item) => String(item.studentUserId) === student.account.id)
+      : undefined;
+    return {
+      id: studentId,
+      name: student?.account.name ?? course.value.studentNames[index] ?? `会员 #${studentId}`,
+      note: attendance
+        ? attendanceNote(attendance.status)
+        : '本节课程会员',
+      avatarUrl: student?.account.avatarUrl ?? '',
+    };
+  });
+  if (exactRoster.length) return exactRoster;
 
-  return props.students.slice(0, Math.min(course.value.booked, 3)).map((student) => ({
-    id: Number(student.account.id),
+  return props.students.slice(0, course.value.booked).map((student) => ({
+    id: student.id,
     name: student.account.name,
-    note: '尚未生成考勤名单，进入签到后可查看真实状态',
+    note: '本节课程会员',
     avatarUrl: student.account.avatarUrl,
   }));
 });
@@ -88,9 +114,12 @@ const roster = computed(() => {
 
 <template>
   <MobileTopBar title="课程详情" @back="emit('back')" />
-  <div class="app-scroll trainer-course-detail-scroll">
+  <div
+    class="app-scroll trainer-course-detail-scroll"
+    :style="{ height: `calc(100% - 58px - ${actionBarHeight}px)` }"
+  >
     <section class="trainer-course-hero">
-      <span>{{ course.state }} · {{ course.level }}</span>
+      <span>{{ course.state }}</span>
       <h1>{{ course.name }}</h1>
       <p>{{ course.focus }}</p>
     </section>
@@ -128,7 +157,7 @@ const roster = computed(() => {
       </div>
       <div>
         <PhTarget :size="19" /><span
-          >课程重点<strong>{{ course.level }}</strong></span
+          >课程重点<strong>{{ course.focus }}</strong></span
         >
       </div>
     </section>
@@ -158,12 +187,9 @@ const roster = computed(() => {
           ><span>{{ student.note }}</span>
         </div>
       </button>
-      <p v-if="course.booked > roster.length">
-        另有 {{ course.booked - roster.length }} 位学员，开课前请再次确认名单。
-      </p>
     </section>
   </div>
-  <div class="dual-sticky-action">
+  <div ref="actionBar" class="dual-sticky-action">
     <button class="secondary-action" type="button" @click="emit('attendance')">
       <PhUsersThree :size="18" />课堂签到
     </button>

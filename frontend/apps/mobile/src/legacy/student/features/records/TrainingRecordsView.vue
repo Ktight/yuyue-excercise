@@ -16,11 +16,11 @@ const emit = defineEmits<{
   <MobileTopBar title="我的训练记录" @back="emit('back')" />
   <div class="app-scroll content-with-nav">
     <p class="record-generation-note">
-      教练完成课后记录后会形成正式课堂档案；你可以在详情中提交一次课后反馈。
+      教练完成课后记录后会形成正式课堂档案；课后反馈为自愿填写。
     </p>
     <section class="record-overview">
       <div>
-        <span>待反馈</span>
+        <span>可选反馈</span>
         <strong
           >{{ officialRecords.filter((item) => !item.hasFeedback).length
           }}<small> 次</small></strong
@@ -52,7 +52,7 @@ const emit = defineEmits<{
           <span>{{ record.classDate }} · {{ record.trainerName }}</span>
           <strong>{{ record.theme }}</strong>
           <small>第 {{ record.sessionNumber }} 次课</small>
-          <span class="record-media-tags">{{ record.hasFeedback ? '已反馈' : '待反馈' }}</span>
+          <span class="record-media-tags">{{ record.hasFeedback ? '已反馈' : '可选填写' }}</span>
           <p>{{ record.homework || '本次课程暂无课后练习要求。' }}</p>
         </div>
         <PhCaretRight :size="18" />

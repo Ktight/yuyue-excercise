@@ -32,16 +32,24 @@ class StrictStringField(serializers.CharField):
 
 
 class CourseCreateSerializer(serializers.Serializer):
+    title = StrictStringField(required=False, default="私教课程", max_length=120, allow_blank=False)
+    description = StrictStringField(required=False, default="", allow_blank=True, max_length=4000)
+    practice_reminder = StrictStringField(required=False, default="", allow_blank=True, max_length=4000)
     coach_id = CanonicalIDField()
     member_id = CanonicalIDField()
+    member_ids = serializers.ListField(child=CanonicalIDField(), required=False, allow_empty=False, max_length=50)
     venue_id = CanonicalIDField()
     starts_at = AwareDateTimeField()
     ends_at = AwareDateTimeField()
 
 
 class CoursePatchSerializer(serializers.Serializer):
+    title = StrictStringField(required=False, max_length=120, allow_blank=False)
+    description = StrictStringField(required=False, allow_blank=True, max_length=4000)
+    practice_reminder = StrictStringField(required=False, allow_blank=True, max_length=4000)
     coach_id = CanonicalIDField(required=False)
     member_id = CanonicalIDField(required=False)
+    member_ids = serializers.ListField(child=CanonicalIDField(), required=False, allow_empty=False, max_length=50)
     venue_id = CanonicalIDField(required=False)
     starts_at = AwareDateTimeField(required=False)
     ends_at = AwareDateTimeField(required=False)
@@ -56,6 +64,10 @@ class CourseCancellationSerializer(serializers.Serializer):
     cancellation_reason = StrictStringField(required=False, allow_blank=True, default="")
 
 
+class CourseMediaUploadSerializer(serializers.Serializer):
+    file = serializers.FileField(allow_empty_file=False)
+
+
 class AvailabilityQuerySerializer(serializers.Serializer):
     start_at = AwareDateTimeField()
     end_at = AwareDateTimeField()
@@ -67,8 +79,13 @@ class CourseSerializer(serializers.Serializer):
     coach_name = serializers.CharField()
     member_id = serializers.CharField()
     member_name = serializers.CharField()
+    member_ids = serializers.ListField(child=serializers.CharField())
+    member_names = serializers.ListField(child=serializers.CharField())
     venue_id = serializers.CharField()
     venue_name = serializers.CharField()
+    title = serializers.CharField()
+    description = serializers.CharField()
+    practice_reminder = serializers.CharField()
     starts_at = UtcDateTimeField()
     ends_at = UtcDateTimeField()
     schedule_status = serializers.ChoiceField(choices=("scheduled", "cancelled"))
@@ -82,6 +99,28 @@ class CourseSerializer(serializers.Serializer):
 
 class CourseEnvelopeSerializer(serializers.Serializer):
     data = CourseSerializer()
+
+
+class CourseMediaSerializer(serializers.Serializer):
+    id = serializers.CharField()
+    course_id = serializers.CharField()
+    media_type = serializers.ChoiceField(choices=("image", "video"))
+    access_url = serializers.URLField()
+    expires_at = UtcDateTimeField()
+    original_filename = serializers.CharField()
+    file_size = serializers.IntegerField()
+    uploaded_by_id = serializers.CharField()
+    sort_order = serializers.IntegerField()
+    created_at = UtcDateTimeField()
+    updated_at = UtcDateTimeField()
+
+
+class CourseMediaEnvelopeSerializer(serializers.Serializer):
+    data = CourseMediaSerializer()
+
+
+class CourseMediaListEnvelopeSerializer(serializers.Serializer):
+    data = CourseMediaSerializer(many=True)
 
 
 class CourseListEnvelopeSerializer(serializers.Serializer):
@@ -111,8 +150,13 @@ def serialize_course(course) -> dict:
         "coach_name": course.coach_name,
         "member_id": str(course.member_id),
         "member_name": course.member_name,
+        "member_ids": [str(value) for value in course.member_ids],
+        "member_names": list(course.member_names),
         "venue_id": str(course.venue_id),
         "venue_name": course.venue_name,
+        "title": course.title,
+        "description": course.description,
+        "practice_reminder": course.practice_reminder,
         "starts_at": _DATETIME.to_representation(course.starts_at),
         "ends_at": _DATETIME.to_representation(course.ends_at),
         "schedule_status": course.schedule_status,
@@ -131,4 +175,20 @@ def serialize_availability(item) -> dict:
         "start_at": _DATETIME.to_representation(item.starts_at),
         "end_at": _DATETIME.to_representation(item.ends_at),
         "is_available": item.is_available,
+    }
+
+
+def serialize_course_media(item) -> dict:
+    return {
+        "id": str(item.id),
+        "course_id": str(item.course_id),
+        "media_type": item.media_type,
+        "access_url": item.access_url,
+        "expires_at": _DATETIME.to_representation(item.expires_at),
+        "original_filename": item.original_filename,
+        "file_size": item.file_size,
+        "uploaded_by_id": str(item.uploaded_by_id),
+        "sort_order": item.sort_order,
+        "created_at": _DATETIME.to_representation(item.created_at),
+        "updated_at": _DATETIME.to_representation(item.updated_at),
     }

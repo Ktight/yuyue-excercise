@@ -181,6 +181,10 @@ def test_disabled_profile_scope_only_keeps_finished_and_cancelled_history(role) 
     Course.objects.filter(
         id__in=[in_progress.course_id, future.course_id, cancelled.course_id]
     ).update(**{relation_field: relation_value})
+    if role == "member":
+        TrainingRecord.objects.filter(
+            id__in=[in_progress.id, future.id, cancelled.id]
+        ).update(member=member)
     values = scope_values(
         role_codes={role},
         coach_id=coach.id if role == "coach" else None,

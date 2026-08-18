@@ -3,6 +3,7 @@ import { nextTick, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { ApiError } from '@newyoga/api-client';
 import { useSessionStore } from '../session';
+import AnimatedNotice from '../components/AnimatedNotice.vue';
 
 const login = ref('');
 const password = ref('');
@@ -19,6 +20,10 @@ const router = useRouter();
 const route = useRoute();
 let noticeTimer: number | undefined;
 let attentionTimer: number | undefined;
+let noticeLeaving = false;
+type NoticeTarget = typeof noticeTarget.value;
+type NoticeItem = { message: string; target: NoticeTarget; duration: number };
+const noticeQueue: NoticeItem[] = [];
 
 // 后台配置接口接入前使用本地兜底图；配置为空时应直接显示登录屏。
 const illustrationUrl = ref(new URL('../assets/student-welcome.webp', import.meta.url).href);
@@ -29,6 +34,8 @@ function revealLogin() {
 }
 
 function clearNotice() {
+  noticeQueue.splice(0);
+  noticeLeaving = Boolean(notice.value);
   notice.value = '';
   noticeTarget.value = null;
   if (noticeTimer !== undefined) {
@@ -37,12 +44,30 @@ function clearNotice() {
   }
 }
 
-function showNotice(message: string, target: typeof noticeTarget.value = null) {
-  clearNotice();
-  notice.value = message;
-  noticeTarget.value = target;
+function showNextNotice() {
+  if (notice.value || noticeTimer !== undefined || noticeLeaving) return;
+  const nextNotice = noticeQueue.shift();
+  if (!nextNotice) return;
+
+  notice.value = nextNotice.message;
+  noticeTarget.value = nextNotice.target;
   noticePulse.value += 1;
-  noticeTimer = window.setTimeout(clearNotice, 2600);
+  noticeTimer = window.setTimeout(() => {
+    noticeTimer = undefined;
+    noticeLeaving = true;
+    notice.value = '';
+    noticeTarget.value = null;
+  }, nextNotice.duration);
+}
+
+function handleNoticeAfterLeave() {
+  noticeLeaving = false;
+  showNextNotice();
+}
+
+function showNotice(message: string, target: NoticeTarget = null, duration = 2600) {
+  noticeQueue.push({ message, target, duration });
+  showNextNotice();
 }
 
 async function toggleLoginMode() {
@@ -72,6 +97,10 @@ function requestVerificationCode() {
 }
 
 onMounted(() => {
+  if (route.query.reason === 'expired') {
+    showForm.value = true;
+    showNotice('登录状态已失效，请重新登录', 'credentials', 4200);
+  }
   if (!illustrationUrl.value) {
     revealLogin();
   }
@@ -84,8 +113,11 @@ onMounted(() => {
       if (!initialized) return;
       stop?.();
       if (session.identity) {
-        await router.replace(session.hasRole('coach') ? '/coach' : session.hasRole('member') ? '/member' : '/profile');
-        return;
+        const destination = session.hasRole('coach') ? '/coach' : session.hasRole('member') ? '/member' : null;
+        if (destination) {
+          await router.replace(destination);
+          return;
+        }
       }
       if (showForm.value) return;
       const remaining = Math.max(0, 800 - (performance.now() - startedAt));
@@ -96,7 +128,6 @@ onMounted(() => {
 });
 
 async function submit() {
-  clearNotice();
   if (!login.value) {
     showNotice('请填写手机号', 'login');
     return;
@@ -119,7 +150,7 @@ async function submit() {
   busy.value = true;
   try {
     await session.login(login.value, password.value);
-    router.replace(session.hasRole('coach') ? '/coach' : session.hasRole('member') ? '/member' : '/profile');
+    router.replace(session.hasRole('coach') ? '/coach' : session.hasRole('member') ? '/member' : '/login');
   } catch (cause) {
     if (cause instanceof ApiError) {
       const target = ['account_not_found', 'unregistered'].includes(cause.body.code) ? 'registration' : 'credentials';
@@ -174,8 +205,8 @@ async function submit() {
       </div>
     </article>
 
-    <Transition name="notice-fade">
-      <p v-if="notice" class="login-notice" role="status">{{ notice }}</p>
+    <Transition name="notice-fade" @after-leave="handleNoticeAfterLeave">
+      <AnimatedNotice v-if="notice" :key="noticePulse" :text="notice" />
     </Transition>
 
     <Transition name="splash-fade">

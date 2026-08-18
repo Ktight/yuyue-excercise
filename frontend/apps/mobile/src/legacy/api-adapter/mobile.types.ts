@@ -7,16 +7,22 @@ export interface MobileGatewayOptions {
 
 export interface MobileSchedule {
   id: number;
+  sourceId?: string;
   date: string;
   startTime: string;
   endTime: string;
   name: string;
+  description?: string;
+  practiceReminder?: string;
   trainerName: string;
   roomName: string;
   capacity: number;
   bookingsCount: number;
   remainingCapacity: number;
+  participantIds?: number[];
+  participantNames?: string[];
   status: 'published' | 'cancelled' | 'completed';
+  recordEligible?: boolean;
 }
 
 export interface MobileBooking {
@@ -54,6 +60,8 @@ export interface StudentMobileProfile {
 
 export interface StudentClassRecord {
   id: number;
+  /** Scoped source course; null is reserved for legacy demo records. */
+  courseId?: number | null;
   classDate: string;
   theme: string;
   trainerName: string;
@@ -62,6 +70,14 @@ export interface StudentClassRecord {
   improvementTags: string[];
   homework: string;
   hasFeedback: boolean;
+  /** Present when the scoped records endpoint includes short-lived media URLs. */
+  media?: Array<{
+    id: number;
+    type: 'image' | 'video';
+    url: string;
+    thumbnailUrl: string;
+    caption: string;
+  }>;
 }
 
 export interface StudentClassRecordDetail extends StudentClassRecord {
@@ -205,7 +221,11 @@ export interface TrainerMobileGateway {
   fetchSchedules(): Promise<MobileSchedule[]>;
   fetchStudents(): Promise<TrainerMobileStudent[]>;
   fetchClassRecords(): Promise<TrainerClassRecord[]>;
-  createClassRecordsForSchedule(scheduleId: number, theme: string): Promise<TrainerClassRecord[]>;
+  createClassRecordForMember(
+    scheduleId: number,
+    memberId: number,
+    theme: string,
+  ): Promise<TrainerClassRecord>;
   updateClassRecord(recordId: number, input: TrainerClassRecordUpdate): Promise<TrainerClassRecord>;
   completeClassRecord(recordId: number): Promise<TrainerClassRecord>;
   uploadClassMediaFile(

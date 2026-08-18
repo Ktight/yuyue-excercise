@@ -7,6 +7,7 @@ export interface CourseMediaItem {
 
 export interface TrainerCourse {
   id: number;
+  sourceId?: string;
   date: string;
   time: string;
   endTime: string;
@@ -15,12 +16,14 @@ export interface TrainerCourse {
   duration: number;
   booked: number;
   capacity: number;
+  studentIds: number[];
+  studentNames: string[];
   state: string;
   stateTone: 'upcoming' | 'attention';
-  level: string;
   focus: string;
   note: string;
   mediaItems: CourseMediaItem[];
+  recordEligible: boolean;
 }
 
 export interface TrainerStudentAccount {

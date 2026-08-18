@@ -8,7 +8,7 @@ from django.utils import timezone
 
 from apps.accounts.models import UserAccount
 from apps.people.models import Coach, Member
-from apps.scheduling.models import Course
+from apps.scheduling.models import Course, CourseMedia, CourseParticipant
 from apps.venues.models import Venue
 
 
@@ -66,11 +66,16 @@ def test_course_is_the_only_scheduling_fact_and_persists_aware_times() -> None:
     )
 
     course.refresh_from_db()
-    assert list(apps.get_app_config("scheduling").get_models()) == [Course]
+    assert list(apps.get_app_config("scheduling").get_models()) == [
+        Course,
+        CourseParticipant,
+        CourseMedia,
+    ]
     assert {field.name for field in Course._meta.concrete_fields} == {
         "id", "coach", "member", "venue", "starts_at", "ends_at",
         "schedule_status", "cancelled_at", "cancelled_by",
-        "cancellation_reason", "created_at", "updated_at",
+        "cancellation_reason", "title", "description", "practice_reminder",
+        "created_at", "updated_at",
     }
     assert course.schedule_status == Course.ScheduleStatus.SCHEDULED
     assert course.cancelled_at is None
