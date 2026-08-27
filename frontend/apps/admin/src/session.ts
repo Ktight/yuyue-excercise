@@ -1,0 +1,2 @@
+import { defineStore } from 'pinia'; import { authApi,type Identity } from '@newyoga/api-client';
+export const useSessionStore=defineStore('admin-session',{state:()=>({identity:null as Identity|null,ready:false}),actions:{async restore(){try{this.identity=(await authApi.session()).data}catch{this.identity=null}finally{this.ready=true}},async login(login:string,password:string){this.identity=(await authApi.login(login,password)).data},async logout(){await authApi.logout();this.identity=null}}});

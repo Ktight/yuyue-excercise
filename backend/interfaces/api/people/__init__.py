@@ -1,0 +1,2 @@
+"""People API adapters."""
+

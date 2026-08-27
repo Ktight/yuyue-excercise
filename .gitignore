@@ -1,63 +1,37 @@
-# Python
+# Project Python environment
+.venv/
+
+# Python bytecode and tool caches
 __pycache__/
 *.py[cod]
-*.sqlite3
+*$py.class
 .pytest_cache/
+.mypy_cache/
+.ruff_cache/
 .coverage
+.coverage.*
 htmlcov/
-.codex_tmp/
-.tmp/
-backups/
-.deps/
-.tools/
-.pip-cache/
-.pycache/
-.pnpm-home/
-.token_seed*
 
-# Virtual environments and local configuration
-.venv/
-venv/
+# Local runtime data
+db.sqlite3
+db.sqlite3-journal
+*.sqlite3
+*.sqlite3-journal
+
+# Local secrets
 .env
 .env.*
 !.env.example
 
-# Django runtime data
-media/
-staticfiles/
+# Frontend dependencies and generated bundles
+node_modules/
+dist/
+*.tsbuildinfo
 
-# Editors and operating systems
-.idea/
-.vscode/
-.DS_Store
-Thumbs.db
-
-# Frontend dependencies and build artifacts
-frontend/node_modules/
-frontend/dist/
-frontend/coverage/
-frontend/.vite/
-frontend/.cache/
-
-# Frontend test and browser reports
-frontend/playwright-report/
-frontend/test-results/
-frontend/.nyc_output/
-
-# Frontend local environment files
-frontend/.env
-frontend/.env.*
-!frontend/.env.example
-
-# Frontend logs and package-manager caches
-frontend/*.log
-frontend/npm-debug.log*
-frontend/yarn-debug.log*
-frontend/yarn-error.log*
-frontend/pnpm-debug.log*
-frontend/.npm/
-frontend/.pnpm-store/
-
-# TypeScript incremental build information
-frontend/*.tsbuildinfo
-frontend/**/.tsbuildinfo
+# Local development process logs
+.scratch/**/*.log
+.scratch/preview-runtime/
+.scratch/preview/
+.scratch/runtime/
+.scratch/**/runserver.*.log
+frontend/.*-preview.*.log

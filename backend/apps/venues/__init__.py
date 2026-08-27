@@ -1,0 +1,1 @@
+"""Venues persistence application."""

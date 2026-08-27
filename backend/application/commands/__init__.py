@@ -1,0 +1,2 @@
+"""Application write use cases."""
+

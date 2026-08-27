@@ -1,0 +1,2 @@
+"""Session authentication HTTP adapter."""
+
