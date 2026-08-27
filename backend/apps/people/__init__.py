@@ -1,0 +1,1 @@
+"""People persistence application."""

@@ -1,0 +1,162 @@
+:root {
+  color-scheme: light;
+  --mobile-color-brand: #d43b0a;
+  --mobile-color-brand-hover: #d43b0a;
+  --mobile-color-brand-soft: #fff2ec;
+  --mobile-color-accent: #d43b0a;
+  --mobile-color-accent-soft: #fff2ec;
+  --mobile-color-success: #27a650;
+  --mobile-color-success-soft: #edf8f0;
+  --mobile-color-trainer: #d43b0a;
+  --mobile-color-trainer-soft: #fff2ec;
+  --mobile-color-ink: #1f1f1d;
+  --mobile-color-muted: #8b8985;
+  --mobile-color-line: #e9e6e1;
+  --mobile-color-page: #fdfcf9;
+  --mobile-color-surface: #ffffff;
+  --mobile-radius-sm: 12px;
+  --mobile-radius-md: 16px;
+  --mobile-shadow-card: 0 8px 24px rgb(63 88 126 / 7%);
+  --mobile-safe-bottom: env(safe-area-inset-bottom, 0px);
+  font-family:
+    Inter,
+    'PingFang SC',
+    'Microsoft YaHei',
+    system-ui,
+    -apple-system,
+    sans-serif;
+  color: var(--mobile-color-ink);
+  background: var(--mobile-color-page);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  width: 100%;
+  min-height: 100%;
+  margin: 0;
+}
+
+body {
+  min-width: 320px;
+  background: var(--mobile-color-page);
+}
+
+button,
+input {
+  font: inherit;
+}
+
+button {
+  border: 0;
+  cursor: pointer;
+}
+
+.mobile-page {
+  min-height: 100dvh;
+  padding-bottom: calc(78px + var(--mobile-safe-bottom));
+  background: var(--mobile-color-page);
+}
+
+.mobile-page__content {
+  width: min(100%, 768px);
+  margin: 0 auto;
+}
+
+.mobile-topbar {
+  position: sticky;
+  z-index: 10;
+  top: 0;
+  min-height: 56px;
+  padding: 0 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--mobile-color-line);
+  background: rgb(255 255 255 / 94%);
+  backdrop-filter: blur(14px);
+}
+
+.mobile-topbar strong {
+  font-size: 16px;
+}
+
+.mobile-card {
+  margin: 0 16px 14px;
+  padding: 16px;
+  border: 1px solid var(--mobile-color-line);
+  border-radius: var(--mobile-radius-md);
+  background: var(--mobile-color-surface);
+  box-shadow: var(--mobile-shadow-card);
+}
+
+.mobile-primary-button {
+  width: 100%;
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: #fff;
+  border-radius: var(--mobile-radius-sm);
+  background: var(--mobile-color-brand);
+  font-weight: 600;
+}
+
+.mobile-primary-button:active {
+  background: var(--mobile-color-brand-hover);
+}
+
+.mobile-bottom-nav {
+  position: fixed;
+  z-index: 20;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  min-height: calc(64px + var(--mobile-safe-bottom));
+  padding: 6px 12px calc(6px + var(--mobile-safe-bottom));
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  border-top: 1px solid var(--mobile-color-line);
+  background: rgb(255 255 255 / 96%);
+  backdrop-filter: blur(14px);
+}
+
+.mobile-bottom-nav button {
+  min-height: 48px;
+  display: grid;
+  place-content: center;
+  gap: 4px;
+  color: var(--mobile-color-muted);
+  background: transparent;
+  font-size: 11px;
+}
+
+.mobile-bottom-nav button[aria-current='page'] {
+  color: var(--mobile-color-brand);
+  font-weight: 600;
+}
+
+@media (min-width: 769px) {
+  body {
+    background: #e8ecef;
+  }
+
+  .mobile-page {
+    width: 768px;
+    margin: 0 auto;
+    box-shadow: 0 0 40px rgb(40 35 30 / 10%);
+  }
+
+  .mobile-bottom-nav {
+    right: 50%;
+    left: auto;
+    width: 768px;
+    translate: 50% 0;
+  }
+}
