@@ -11,6 +11,7 @@ from application.errors import (
     AuthorizationError,
     ConflictError,
     NotFoundError,
+    ServiceUnavailableError,
     ValidationError,
 )
 
@@ -51,6 +52,8 @@ def response_for_application_error(*, request, error: ApplicationError) -> Respo
         status_code = status.HTTP_400_BAD_REQUEST
     elif isinstance(error, ConflictError):
         status_code = status.HTTP_409_CONFLICT
+    elif isinstance(error, ServiceUnavailableError):
+        status_code = status.HTTP_503_SERVICE_UNAVAILABLE
     else:
         status_code = status.HTTP_500_INTERNAL_SERVER_ERROR
 

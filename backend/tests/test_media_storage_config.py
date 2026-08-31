@@ -21,7 +21,7 @@ def test_media_storage_can_be_disabled_but_limits_have_conservative_defaults():
     assert config.allowed_mime_types == (
         "image/jpeg", "image/png", "image/webp", "video/mp4", "video/quicktime",
     )
-    assert config.max_file_bytes == 100 * 1024 * 1024
+    assert config.max_file_bytes == 10 * 1024 * 1024
     assert config.max_items_per_record == 20
     assert config.get_url_ttl_seconds == 300
 

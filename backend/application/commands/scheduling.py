@@ -8,6 +8,7 @@ from application.errors import ConflictError, NotFoundError, PermissionDenied, V
 from apps.accounts.models import Role, UserAccount
 from apps.accounts.selectors import locked_accounts, role_codes_for_account
 from apps.people.models import Coach, Member
+from apps.people.selectors import member_for_account
 from apps.scheduling.models import Course, CourseParticipant
 from apps.scheduling.rules import course_can_be_scheduled, course_times_are_valid
 from apps.scheduling.selectors import (
@@ -24,12 +25,19 @@ from apps.venues.models import Venue
 Clock = Callable[[], datetime]
 
 
-def _actor(actor_account_id: int) -> UserAccount:
+def _active_actor(actor_account_id: int) -> tuple[UserAccount, tuple[str, ...]]:
     accounts = locked_accounts(account_ids=[actor_account_id])
     if not accounts:
         raise PermissionDenied()
     actor = accounts[0]
-    if not actor.is_active or Role.Code.OWNER not in role_codes_for_account(account=actor):
+    if not actor.is_active:
+        raise PermissionDenied()
+    return actor, role_codes_for_account(account=actor)
+
+
+def _actor(actor_account_id: int) -> UserAccount:
+    actor, role_codes = _active_actor(actor_account_id)
+    if Role.Code.OWNER not in role_codes:
         raise PermissionDenied()
     return actor
 
@@ -255,18 +263,60 @@ def update_course(*, actor_account_id: int, course_id: int,
 @transaction.atomic
 def cancel_course(*, actor_account_id: int, course_id: int,
                   cancellation_reason: str = "", clock: Clock = timezone.now) -> Course:
-    actor = _actor(actor_account_id)
+    actor, role_codes = _active_actor(actor_account_id)
     courses = {item.id: item for item in locked_courses(course_ids=[course_id])}
     course = _one(courses, course_id, "course")
+    participant = None
+    if Role.Code.OWNER not in role_codes:
+        if Role.Code.MEMBER not in role_codes:
+            raise PermissionDenied()
+        member_snapshot = member_for_account(account_id=actor.id)
+        if member_snapshot is None:
+            raise PermissionDenied()
+        members = {item.id: item for item in locked_members(member_ids=[member_snapshot.id])}
+        member = members.get(member_snapshot.id)
+        if member is None or member.account_id != actor.id or member.status != Member.Status.ACTIVE:
+            raise PermissionDenied()
+        participant = CourseParticipant.objects.select_for_update().filter(
+            course_id=course.id,
+            member_id=member.id,
+        ).first()
+        if participant is None and course.member_id == member.id:
+            participant, _ = CourseParticipant.objects.get_or_create(
+                course_id=course.id,
+                member_id=member.id,
+            )
+        if participant is None:
+            raise PermissionDenied()
     now = _now(clock)
     if not isinstance(cancellation_reason, str):
         raise ValidationError(details={"field": "cancellation_reason", "code": "invalid"})
     if course.schedule_status != Course.ScheduleStatus.SCHEDULED or now >= course.starts_at:
         raise _not_editable()
     _require_no_training_record(course_id=course.id)
+    if participant is not None:
+        if participant.status != CourseParticipant.Status.BOOKED:
+            raise ConflictError(code="booking_already_cancelled", message="该预约已经取消。")
+        participant.status = CourseParticipant.Status.CANCELLED
+        participant.cancelled_at = now
+        participant.cancelled_by = actor
+        participant.cancellation_reason = cancellation_reason
+        participant.save(update_fields=[
+            "status", "cancelled_at", "cancelled_by", "cancellation_reason",
+        ])
+        return course
     course.schedule_status = Course.ScheduleStatus.CANCELLED
     course.cancelled_at = now
     course.cancelled_by = actor
     course.cancellation_reason = cancellation_reason
     course.save(update_fields=["schedule_status", "cancelled_at", "cancelled_by", "cancellation_reason", "updated_at"])
+    CourseParticipant.objects.select_for_update().filter(
+        course_id=course.id,
+        status=CourseParticipant.Status.BOOKED,
+    ).update(
+        status=CourseParticipant.Status.CANCELLED,
+        cancelled_at=now,
+        cancelled_by=actor,
+        cancellation_reason=cancellation_reason,
+    )
     return course

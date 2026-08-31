@@ -47,11 +47,17 @@ def _resource_filter(
         query |= Q(coach_id=coach_id)
         supplied = True
     if member_id is not None:
-        query |= Q(member_id=member_id) | Q(participants__id=member_id)
+        query |= (
+            Q(participant_links__member_id=member_id, participant_links__status="booked")
+            | Q(member_id=member_id, participant_links__isnull=True)
+        )
         supplied = True
     if member_ids:
         ids = sorted(set(member_ids))
-        query |= Q(member_id__in=ids) | Q(participants__id__in=ids)
+        query |= (
+            Q(participant_links__member_id__in=ids, participant_links__status="booked")
+            | Q(member_id__in=ids, participant_links__isnull=True)
+        )
         supplied = True
     if venue_id is not None:
         query |= Q(venue_id=venue_id)

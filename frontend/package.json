@@ -1,27 +1,40 @@
 {
   "name": "newyoga-frontend",
   "private": true,
-  "version": "0.1.0",
+  "version": "2.0.0",
   "type": "module",
-  "workspaces": ["apps/*", "packages/*"],
   "scripts": {
-    "dev:mobile": "npm --workspace @newyoga/mobile run dev",
-    "dev:admin": "npm --workspace @newyoga/admin run dev",
-    "build": "npm run build:mobile && npm run build:admin",
-    "build:mobile": "npm --workspace @newyoga/mobile run build",
-    "build:admin": "npm --workspace @newyoga/admin run build",
-    "typecheck": "npm run typecheck --workspaces --if-present"
+    "dev": "vite",
+    "build": "vue-tsc --noEmit && vite build",
+    "build:app": "npm run build && npx cap sync",
+    "cap:sync": "npx cap sync",
+    "cap:open:android": "npx cap open android",
+    "cap:open:ios": "npx cap open ios",
+    "cap:run:android": "npx cap run android",
+    "cap:run:ios": "npx cap run ios",
+    "typecheck": "vue-tsc --noEmit",
+    "test": "vitest run"
   },
   "dependencies": {
-    "@phosphor-icons/vue": "^2.2.1",
+    "@capacitor/core": "7.6.8",
+    "axios": "^1.11.0",
+    "chart.js": "4.4.9",
     "pinia": "^3.0.3",
+    "vant": "^4.9.21",
     "vue": "^3.5.22",
     "vue-router": "^4.6.3"
   },
   "devDependencies": {
-    "@vitejs/plugin-vue": "^6.0.1",
+    "@capacitor/android": "7.6.8",
+    "@capacitor/cli": "7.6.8",
+    "@capacitor/ios": "7.6.8",
+    "@vitejs/plugin-vue": "5.2.4",
+    "@vue/test-utils": "^2.4.6",
+    "happy-dom": "^20.11.6",
+    "terser": "5.44.0",
     "typescript": "~5.9.3",
-    "vite": "^7.1.12",
+    "vite": "6.4.3",
+    "vitest": "^3.2.4",
     "vue-tsc": "^3.1.1"
   }
 }

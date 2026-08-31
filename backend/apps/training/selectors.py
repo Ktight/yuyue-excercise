@@ -15,7 +15,10 @@ from apps.training.models import (
 
 
 def training_plan_for_member(*, member_id: int) -> TrainingPlan | None:
-    return TrainingPlan.objects.filter(member_id=member_id).first()
+    return TrainingPlan.objects.filter(
+        model_version=TrainingPlan.ModelVersion.LEGACY,
+        member_id=member_id,
+    ).first()
 
 
 def lock_training_plans_by_ids(*, plan_ids: Iterable[int]) -> list[TrainingPlan]:

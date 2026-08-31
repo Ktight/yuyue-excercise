@@ -6,11 +6,41 @@ from .managers import UserAccountManager
 
 
 class UserAccount(AbstractBaseUser, PermissionsMixin):
+    class PlatformRole(models.TextChoices):
+        SUPER_ADMIN = "super_admin", "超级管理员"
+        COMPANY_ADMIN = "company_admin", "公司管理员"
+        STORE_MANAGER = "store_manager", "门店经理"
+        TRAINER = "trainer", "训练师"
+        STUDENT = "student", "学员"
+
     class Status(models.TextChoices):
         ACTIVE = "active", "正常"
         DISABLED = "disabled", "停用"
 
     mobile = models.CharField(max_length=32, unique=True)
+    name = models.CharField(max_length=100, blank=True, default="")
+    avatar = models.CharField(max_length=1024, blank=True, default="")
+    platform_role = models.CharField(
+        max_length=24,
+        choices=PlatformRole.choices,
+        null=True,
+        blank=True,
+        default=None,
+    )
+    company = models.ForeignKey(
+        "venues.Company",
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="accounts",
+    )
+    primary_store = models.ForeignKey(
+        "venues.Store",
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="primary_accounts",
+    )
     status = models.CharField(
         max_length=16,
         choices=Status.choices,
@@ -36,7 +66,37 @@ class UserAccount(AbstractBaseUser, PermissionsMixin):
                 condition=models.Q(status__in=["active", "disabled"]),
                 name="accounts_user_status_valid",
             ),
+            models.CheckConstraint(
+                condition=(
+                    models.Q(platform_role__isnull=True)
+                    | models.Q(platform_role__in=[
+                        "super_admin", "company_admin", "store_manager", "trainer", "student",
+                    ])
+                ),
+                name="accounts_platform_role_valid",
+            ),
+            models.CheckConstraint(
+                condition=(
+                    models.Q(platform_role__isnull=True, company__isnull=True, primary_store__isnull=True)
+                    | models.Q(platform_role="super_admin", company__isnull=True, primary_store__isnull=True)
+                    | models.Q(platform_role="company_admin", company__isnull=False, primary_store__isnull=True)
+                    | models.Q(platform_role="trainer", company__isnull=False)
+                    | models.Q(platform_role="store_manager", company__isnull=False, primary_store__isnull=False)
+                    | models.Q(platform_role="student", company__isnull=False, primary_store__isnull=False)
+                ),
+                name="accounts_role_tenant_scope_valid",
+            ),
         ]
+        indexes = [
+            models.Index(fields=["company", "platform_role", "status"], name="accounts_tenant_role_idx"),
+        ]
+
+    def clean(self) -> None:
+        super().clean()
+        if self.primary_store_id and self.company_id and self.primary_store.company_id != self.company_id:
+            from django.core.exceptions import ValidationError
+
+            raise ValidationError({"primary_store": "主门店必须属于账号公司。"})
 
     @property
     def is_active(self) -> bool:

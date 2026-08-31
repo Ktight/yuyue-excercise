@@ -36,7 +36,7 @@ class MediaStorageConfig:
     secret_access_key: str | None = field(default=None, repr=False)
     bucket: str | None = None
     allowed_mime_types: tuple[str, ...] = DEFAULT_ALLOWED_MIME_TYPES
-    max_file_bytes: int = 100 * 1024 * 1024
+    max_file_bytes: int = 10 * 1024 * 1024
     max_items_per_record: int = 20
     get_url_ttl_seconds: int = 300
 
@@ -84,7 +84,7 @@ def load_media_storage_config(values: Mapping[str, str]) -> MediaStorageConfig:
 
     common = {
         "allowed_mime_types": allowed,
-        "max_file_bytes": _positive_int(values, "MEDIA_MAX_FILE_BYTES", 100 * 1024 * 1024, 5 * 1024**3),
+        "max_file_bytes": _positive_int(values, "MEDIA_MAX_FILE_BYTES", 10 * 1024 * 1024, 5 * 1024**3),
         "max_items_per_record": _positive_int(values, "MEDIA_MAX_ITEMS_PER_RECORD", 20, 1000),
         "get_url_ttl_seconds": _positive_int(values, "MEDIA_GET_URL_TTL_SECONDS", 300, 604800),
     }

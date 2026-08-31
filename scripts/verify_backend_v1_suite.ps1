@@ -115,8 +115,8 @@ try {
     Invoke-Checked $python @($manage, 'makemigrations', '--check', '--dry-run')
     $schemaA = Join-Path $taskRoot 'schema-a.json'
     $schemaB = Join-Path $taskRoot 'schema-b.json'
-    Invoke-Checked $python @($manage, 'spectacular', '--validate', '--format', 'openapi-json', '--file', $schemaA)
-    Invoke-Checked $python @($manage, 'spectacular', '--validate', '--format', 'openapi-json', '--file', $schemaB)
+    Invoke-Checked $python @($manage, 'spectacular', '--urlconf', 'config.v1_urls', '--validate', '--format', 'openapi-json', '--file', $schemaA)
+    Invoke-Checked $python @($manage, 'spectacular', '--urlconf', 'config.v1_urls', '--validate', '--format', 'openapi-json', '--file', $schemaB)
     if ((Get-FileHash $schemaA -Algorithm SHA256).Hash -ne (Get-FileHash $schemaB -Algorithm SHA256).Hash) { throw 'OpenAPI generation is not deterministic' }
     if ([Convert]::ToBase64String([IO.File]::ReadAllBytes($schemaA)) -cne [Convert]::ToBase64String([IO.File]::ReadAllBytes($schemaB))) { throw 'OpenAPI byte comparison failed' }
     if ([Convert]::ToBase64String([IO.File]::ReadAllBytes($schemaA)) -cne [Convert]::ToBase64String([IO.File]::ReadAllBytes((Join-Path $repo 'openapi\backend-v1.json')))) { throw 'OpenAPI artifact differs from generator' }

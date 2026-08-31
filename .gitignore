@@ -35,3 +35,12 @@ dist/
 .scratch/runtime/
 .scratch/**/runserver.*.log
 frontend/.*-preview.*.log
+
+# Local verification environments and disposable test output
+.scratch/phase13-venv/
+.scratch/pytest-*/
+.scratch/**/pytest-*/
+.scratch/test-class-media/
+.scratch/toolchains/
+.scratch/preview-server/
+.scratch/auth-contract-schema.json

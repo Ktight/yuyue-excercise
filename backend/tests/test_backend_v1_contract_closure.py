@@ -1,9 +1,10 @@
 import json
 from pathlib import Path
 
-from django.urls import get_resolver
 from drf_spectacular.generators import SchemaGenerator
 from drf_spectacular.renderers import OpenApiJsonRenderer
+
+from config.v1_urls import urlpatterns as v1_urlpatterns
 
 
 ARTIFACT = Path(__file__).resolve().parents[2] / "openapi" / "backend-v1.json"
@@ -11,7 +12,7 @@ ARTIFACT = Path(__file__).resolve().parents[2] / "openapi" / "backend-v1.json"
 
 def test_release_contract_is_reproducible_and_not_http_published() -> None:
     generated = OpenApiJsonRenderer().render(
-        SchemaGenerator(patterns=get_resolver().url_patterns).get_schema(
+        SchemaGenerator(patterns=v1_urlpatterns).get_schema(
             request=None,
             public=True,
         )

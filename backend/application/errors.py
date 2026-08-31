@@ -60,3 +60,7 @@ class ConflictError(ApplicationError):
     code = "business_conflict"
     default_message = "当前状态不允许执行此操作。"
 
+
+class ServiceUnavailableError(ApplicationError):
+    code = "service_unavailable"
+    default_message = "服务暂时不可用，请稍后重试。"

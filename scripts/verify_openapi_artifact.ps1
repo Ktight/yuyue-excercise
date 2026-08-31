@@ -104,8 +104,8 @@ try {
     Invoke-Checked $python @($managePath, 'check')
     $pytestArguments = @('-m', 'pytest') + $testPaths + @('-q', '-p', 'no:cacheprovider')
     Invoke-Checked $python $pytestArguments
-    Invoke-Checked $python @($managePath, 'spectacular', '--validate', '--format', 'openapi-json', '--file', $schemaA)
-    Invoke-Checked $python @($managePath, 'spectacular', '--validate', '--format', 'openapi-json', '--file', $schemaB)
+    Invoke-Checked $python @($managePath, 'spectacular', '--urlconf', 'config.v1_urls', '--validate', '--format', 'openapi-json', '--file', $schemaA)
+    Invoke-Checked $python @($managePath, 'spectacular', '--urlconf', 'config.v1_urls', '--validate', '--format', 'openapi-json', '--file', $schemaB)
 
     $hashA = (Get-FileHash -LiteralPath $schemaA -Algorithm SHA256).Hash
     $hashB = (Get-FileHash -LiteralPath $schemaB -Algorithm SHA256).Hash

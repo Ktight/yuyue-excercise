@@ -55,7 +55,7 @@ def _assert_invalid_course(constraint_name: str, **overrides) -> None:
     _assert_check_error(exc_info.value, constraint_name)
 
 
-def test_course_is_the_only_scheduling_fact_and_persists_aware_times() -> None:
+def test_legacy_course_models_remain_registered_and_persist_aware_times() -> None:
     coach, member, venue, starts_at, ends_at = _course_parts()
     course = Course.objects.create(
         coach=coach,
@@ -66,11 +66,8 @@ def test_course_is_the_only_scheduling_fact_and_persists_aware_times() -> None:
     )
 
     course.refresh_from_db()
-    assert list(apps.get_app_config("scheduling").get_models()) == [
-        Course,
-        CourseParticipant,
-        CourseMedia,
-    ]
+    registered_models = set(apps.get_app_config("scheduling").get_models())
+    assert {Course, CourseParticipant, CourseMedia}.issubset(registered_models)
     assert {field.name for field in Course._meta.concrete_fields} == {
         "id", "coach", "member", "venue", "starts_at", "ends_at",
         "schedule_status", "cancelled_at", "cancelled_by",

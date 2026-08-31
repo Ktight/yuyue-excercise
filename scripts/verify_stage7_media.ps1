@@ -25,6 +25,7 @@ $objectPrefix = "training-records/$objectRecordId/"
 $deadline = [DateTime]::UtcNow.AddSeconds($TotalTimeoutSeconds)
 $children = [System.Collections.Generic.List[int]]::new()
 $ownedDatabases = [System.Collections.Generic.HashSet[string]]::new()
+$mediaCleanupRequired = $false
 $previous = @{}
 $cleanupErrors = [System.Collections.Generic.List[string]]::new()
 
@@ -184,6 +185,7 @@ try {
     Invoke-Bounded 'media-check' $python @((Join-Path $repo 'backend\manage.py'),'check')
     Invoke-Bounded 'media-migration-drift' $python @((Join-Path $repo 'backend\manage.py'),'makemigrations','--check','--dry-run')
     Invoke-Bounded 'media-pg-identity' $python @('-c',"import django; django.setup(); from django.db import connection; print('stage7_media_database_vendor='+connection.vendor); print('stage7_media_database_name='+connection.settings_dict['NAME'])")
+    $mediaCleanupRequired = $true
     foreach($round in 1..2) {
         Invoke-Bounded "minio-$round" $python @('-m','pytest',(Join-Path $repo 'backend\tests\test_stage7_media_minio.py'),'-q','-p','no:cacheprovider')
     }
@@ -195,9 +197,11 @@ try {
         catch { $cleanupErrors.Add($_.Exception.Message) }
     }
     Remove-StageDatabases
-    try {
-        [void](Invoke-CleanupBounded 'minio-prefix' 'docker' @('run','--rm','--network','newyoga_default','--entrypoint','/bin/sh','quay.io/minio/mc:RELEASE.2025-04-16T18-13-26Z','-c',"mc alias set local http://minio:9000 newyoga-minio newyoga-minio-local-secret >/dev/null && mc rm --recursive --force local/newyoga-media/$objectPrefix >/dev/null 2>&1 || true; mc find local/newyoga-media --path '$objectPrefix' > /tmp/stage7-prefix; test ! -s /tmp/stage7-prefix"))
-    } catch { $cleanupErrors.Add($_.Exception.Message) }
+    if ($mediaCleanupRequired) {
+        try {
+            [void](Invoke-CleanupBounded 'minio-prefix' 'docker' @('run','--rm','--network','newyoga_default','--entrypoint','/bin/sh','quay.io/minio/mc:RELEASE.2025-04-16T18-13-26Z','-c',"mc alias set local http://minio:9000 newyoga-minio newyoga-minio-local-secret >/dev/null && mc rm --recursive --force local/newyoga-media/$objectPrefix >/dev/null 2>&1 || true; mc find local/newyoga-media --path '$objectPrefix' > /tmp/stage7-prefix; test ! -s /tmp/stage7-prefix"))
+        } catch { $cleanupErrors.Add($_.Exception.Message) }
+    }
     foreach($name in $environment.Keys){[Environment]::SetEnvironmentVariable($name,$previous[$name],'Process')}
     foreach($name in $environment.Keys){
         if([Environment]::GetEnvironmentVariable($name,'Process') -ne $previous[$name]){$cleanupErrors.Add("Environment was not restored: $name")}

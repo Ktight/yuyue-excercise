@@ -1,38 +1,58 @@
+name: newyoga
+
 services:
   postgres:
     image: postgres:16-alpine
     environment:
-      POSTGRES_DB: newyoga
-      POSTGRES_USER: newyoga
-      POSTGRES_PASSWORD: newyoga-local
+      POSTGRES_DB: ${POSTGRES_DB:-newyoga}
+      POSTGRES_USER: ${POSTGRES_USER:-newyoga}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-newyoga-local-only}
     ports:
-      - "127.0.0.1:54329:5432"
+      - "127.0.0.1:${POSTGRES_PORT:-54329}:5432"
     volumes:
       - newyoga-postgres-data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U newyoga -d newyoga"]
-      interval: 2s
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 3s
       timeout: 5s
       retries: 20
       start_period: 5s
+    restart: unless-stopped
+
+  redis:
+    build:
+      context: .
+      dockerfile: infrastructure/redis/Dockerfile
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "127.0.0.1:${REDIS_PORT:-56379}:6379"
+    volumes:
+      - newyoga-redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
 
   minio:
     image: quay.io/minio/minio:RELEASE.2025-04-22T22-12-26Z
     command: server /data --console-address ":9001"
     environment:
-      MINIO_ROOT_USER: newyoga-minio
-      MINIO_ROOT_PASSWORD: newyoga-minio-local-secret
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-newyoga-minio}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-newyoga-minio-local-only}
     ports:
-      - "127.0.0.1:59000:9000"
-      - "127.0.0.1:59001:9001"
+      - "127.0.0.1:${MINIO_API_PORT:-59000}:9000"
+      - "127.0.0.1:${MINIO_CONSOLE_PORT:-59001}:9001"
     volumes:
       - newyoga-minio-data:/data
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
-      interval: 2s
+      interval: 3s
       timeout: 5s
       retries: 30
       start_period: 5s
+    restart: unless-stopped
 
   minio-init:
     image: quay.io/minio/mc:RELEASE.2025-04-16T18-13-26Z
@@ -42,11 +62,80 @@ services:
     entrypoint: ["/bin/sh", "-c"]
     command:
       - >-
-        mc alias set local http://minio:9000 newyoga-minio newyoga-minio-local-secret &&
-        mc mb --ignore-existing local/newyoga-media &&
-        mc anonymous set none local/newyoga-media
+        mc alias set local http://minio:9000 "$${MINIO_ROOT_USER}" "$${MINIO_ROOT_PASSWORD}" &&
+        mc mb --ignore-existing "local/$${MEDIA_S3_BUCKET}" &&
+        mc anonymous set none "local/$${MEDIA_S3_BUCKET}"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-newyoga-minio}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-newyoga-minio-local-only}
+      MEDIA_S3_BUCKET: ${MEDIA_S3_BUCKET:-newyoga-media}
     restart: "no"
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+      args:
+        PYPI_INDEX_URL: ${PYPI_INDEX_URL:-https://pypi.org/simple}
+    environment:
+      DJANGO_SETTINGS_MODULE: config.settings.prod
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:-local-compose-only-secret-Vk9-Q2m-L7s-X4p-N8c-R5t-B1y-F6u}
+      DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-localhost,127.0.0.1,backend}
+      DJANGO_CSRF_TRUSTED_ORIGINS: ${DJANGO_CSRF_TRUSTED_ORIGINS:-http://localhost:8080,http://127.0.0.1:8080}
+      DJANGO_CORS_ALLOWED_ORIGINS: ${DJANGO_CORS_ALLOWED_ORIGINS:-http://localhost:8080,http://127.0.0.1:8080}
+      DJANGO_SECURE_SSL_REDIRECT: ${DJANGO_SECURE_SSL_REDIRECT:-false}
+      DJANGO_DATABASE_URL: postgresql://${POSTGRES_USER:-newyoga}:${POSTGRES_PASSWORD:-newyoga-local-only}@postgres:5432/${POSTGRES_DB:-newyoga}
+      REDIS_URL: redis://redis:6379/1
+      MEDIA_S3_ENDPOINT_URL: http://minio:9000
+      MEDIA_S3_PUBLIC_ENDPOINT_URL: ${MEDIA_S3_PUBLIC_ENDPOINT_URL:-http://127.0.0.1:59000}
+      MEDIA_S3_REGION: ${MEDIA_S3_REGION:-us-east-1}
+      MEDIA_S3_ACCESS_KEY_ID: ${MINIO_ROOT_USER:-newyoga-minio}
+      MEDIA_S3_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD:-newyoga-minio-local-only}
+      MEDIA_S3_BUCKET: ${MEDIA_S3_BUCKET:-newyoga-media}
+      GUNICORN_WORKERS: ${GUNICORN_WORKERS:-3}
+      GUNICORN_THREADS: ${GUNICORN_THREADS:-2}
+    command:
+      - /bin/sh
+      - -c
+      - >-
+        python manage.py migrate --noinput &&
+        python manage.py collectstatic --noinput &&
+        exec gunicorn -c gunicorn.conf.py config.wsgi:application
+    ports:
+      - "127.0.0.1:${BACKEND_PORT:-58000}:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      minio-init:
+        condition: service_completed_successfully
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - >-
+          import urllib.request;
+          urllib.request.urlopen('http://127.0.0.1:8000/api/', timeout=3)
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    ports:
+      - "127.0.0.1:${FRONTEND_PORT:-8080}:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
 
 volumes:
   newyoga-postgres-data:
+  newyoga-redis-data:
   newyoga-minio-data:

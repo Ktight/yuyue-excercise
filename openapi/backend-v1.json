@@ -2042,10 +2042,9 @@
                 "x-authorization": {
                     "roles": [
                         "owner",
-                        "coach",
                         "member"
                     ],
-                    "scope": "owner_all;coach_assigned_courses;member_own_courses",
+                    "scope": "owner_all;member_own_courses",
                     "decision_order": [
                         "401_authentication_required",
                         "404_parent_or_resource_out_of_scope",
@@ -2053,7 +2052,7 @@
                         "409_business_state_conflict"
                     ],
                     "out_of_scope": "404_not_found_before_action_permission",
-                    "action": "owner_only"
+                    "action": "owner_or_course_member"
                 }
             }
         },

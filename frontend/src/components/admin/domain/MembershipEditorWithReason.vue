@@ -1,0 +1,15 @@
+<script setup lang="ts">
+import type { MembershipChangeType, MembershipKind } from '@/api/modules/members'
+export interface MembershipEditValue{type:MembershipChangeType;reason:string;kind:MembershipKind;starts_on:string;expires_on:string;balance:number}
+const props=defineProps<{modelValue:MembershipEditValue;submitting?:boolean}>()
+const emit=defineEmits<{ 'update:modelValue':[value:MembershipEditValue];submit:[] }>()
+function set<Key extends keyof MembershipEditValue>(key:Key,value:MembershipEditValue[Key]){emit('update:modelValue',{...props.modelValue,[key]:value})}
+function changeType(type:MembershipChangeType){
+  const next={...props.modelValue,type}
+  if(type==='renew'){next.kind='count';next.balance=0}
+  if(type==='balance_correction'){next.kind='count';next.starts_on='';next.expires_on=''}
+  emit('update:modelValue',next)
+}
+</script>
+<template><form class="membership-editor" @submit.prevent="$emit('submit')"><label>变更类型<select data-testid="membership-type" :value="modelValue.type" @change="changeType(($event.target as HTMLSelectElement).value as MembershipChangeType)"><option value="renew">续期</option><option value="replace">换卡</option><option value="balance_correction">余额更正</option></select></label><label v-if="modelValue.type==='replace'">卡类型<select data-testid="membership-kind" :value="modelValue.kind" @change="set('kind',($event.target as HTMLSelectElement).value as MembershipKind)"><option value="count">次卡</option><option value="month">月卡</option><option value="quarter">季卡</option><option value="year">年卡</option><option value="stored_value">储值卡</option></select></label><label v-if="modelValue.type!=='balance_correction'">开始日<input data-testid="membership-starts" :value="modelValue.starts_on" type="date" required @input="set('starts_on',($event.target as HTMLInputElement).value)"></label><label v-if="modelValue.type!=='balance_correction'">到期日<input data-testid="membership-expires" :value="modelValue.expires_on" type="date" required @input="set('expires_on',($event.target as HTMLInputElement).value)"></label><label v-if="modelValue.type!=='renew'">余额<input data-testid="membership-balance" :value="modelValue.balance" type="number" min="0" required @input="set('balance',Number(($event.target as HTMLInputElement).value))"></label><label class="full">变更原因<textarea data-testid="membership-reason" :value="modelValue.reason" required @input="set('reason',($event.target as HTMLTextAreaElement).value)"/></label><button :disabled="submitting||!modelValue.reason.trim()">{{submitting?'提交中…':'保存权益变更'}}</button><p class="full">续期只改日期；换卡可改权益字段；余额更正只改余额。审计记录不可编辑或删除。</p></form></template>
+<style scoped>.membership-editor{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;padding:20px;border:1px solid #e8edf5;border-radius:18px;background:#fff}.membership-editor label{display:grid;gap:6px;color:#596171;font-size:13px}.membership-editor .full{grid-column:1/-1}.membership-editor p{margin:0;color:#737b89;font-size:12px}@media(max-width:720px){.membership-editor{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:520px){.membership-editor{grid-template-columns:1fr}}</style>

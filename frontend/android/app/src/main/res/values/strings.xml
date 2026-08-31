@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">瑜伽私教</string>
+    <string name="title_activity_main">瑜伽私教</string>
+    <string name="package_name">com.ruijui.yoga</string>
+    <string name="custom_url_scheme">com.ruijui.yoga</string>
+</resources>

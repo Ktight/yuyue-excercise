@@ -91,7 +91,9 @@ def _view(plan: TrainingPlan) -> TrainingPlanView:
 
 def list_training_plans(*, actor_account_id: int) -> tuple[TrainingPlanView, ...]:
     account, roles = _actor(actor_account_id)
-    queryset = TrainingPlan.objects.select_related("member", "member__current_coach").order_by("id")
+    queryset = TrainingPlan.objects.filter(
+        model_version=TrainingPlan.ModelVersion.LEGACY,
+    ).select_related("member", "member__current_coach").order_by("id")
     if Role.Code.OWNER in roles:
         pass
     elif Role.Code.COACH in roles:

@@ -13,7 +13,7 @@ from application.ports import StorageUnavailableError, TemporaryAccess
 from config.media_storage import MediaStorageConfig
 
 
-_KEY = compile_re(r"^(?:training-records|courses)/[1-9][0-9]*/[0-9a-f]{32}$")
+_KEY = compile_re(r"^(?:(?:training-records|courses|class-records|class-thumbnails)/[1-9][0-9]*|media-(?:references|thumbnails))/[0-9a-f]{32}$")
 
 
 class S3FileStorage:

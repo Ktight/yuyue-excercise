@@ -9,7 +9,7 @@ from rest_framework.test import APIClient
 
 from apps.accounts.models import AccountRole, Role, UserAccount
 from apps.people.models import Coach, Member
-from apps.scheduling.models import Course
+from apps.scheduling.models import Course, CourseParticipant
 from apps.venues.models import Venue
 
 
@@ -62,6 +62,57 @@ def test_anonymous_401_and_role_scopes_use_string_ids_utc_and_explicit_status() 
         assert data["venue_name"] == course.venue.name
         assert data["display_status"] == "scheduled"
         assert data["starts_at"].endswith("Z") and data["ends_at"].endswith("Z")
+
+
+@pytest.mark.urls(__name__)
+def test_member_cancels_only_their_booking_without_cancelling_the_course() -> None:
+    owner, _, member_user, coach, member, venue, course, now = fixture()
+
+    cancelled = client_for(member_user).post(
+        f"/api/v1/courses/{course.id}/cancellation",
+        {"cancellation_reason": "会员取消预约"},
+        format="json",
+    )
+    assert cancelled.status_code == 200
+    assert cancelled.json()["data"]["schedule_status"] == "scheduled"
+    course.refresh_from_db()
+    assert course.schedule_status == Course.ScheduleStatus.SCHEDULED
+    booking = CourseParticipant.objects.get(course=course, member=member)
+    assert booking.status == CourseParticipant.Status.CANCELLED
+    assert booking.cancelled_by_id == member_user.id
+    assert booking.cancellation_reason == "会员取消预约"
+
+    other_member_user = account("13800003403", "member")
+    other_member = Member.objects.create(
+        name="其他会员", account=other_member_user, current_coach=coach,
+    )
+    other_course = Course.objects.create(
+        coach=coach,
+        member=other_member,
+        venue=venue,
+        starts_at=now + timedelta(hours=4),
+        ends_at=now + timedelta(hours=5),
+    )
+    hidden = client_for(member_user).post(
+        f"/api/v1/courses/{other_course.id}/cancellation", {}, format="json",
+    )
+    assert hidden.status_code == 404
+    other_course.refresh_from_db()
+    assert other_course.schedule_status == Course.ScheduleStatus.SCHEDULED
+
+    started = Course.objects.create(
+        coach=coach,
+        member=member,
+        venue=venue,
+        starts_at=now - timedelta(minutes=10),
+        ends_at=now + timedelta(minutes=50),
+    )
+    too_late = client_for(member_user).post(
+        f"/api/v1/courses/{started.id}/cancellation", {}, format="json",
+    )
+    assert too_late.status_code == 409
+    started.refresh_from_db()
+    assert started.schedule_status == Course.ScheduleStatus.SCHEDULED
 
 
 @pytest.mark.urls(__name__)

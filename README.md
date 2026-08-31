@@ -22,7 +22,7 @@ compose.yaml                     PostgreSQL 与 MinIO 本地服务
 
 ## 本地环境
 
-- Python 3.12.10
+- Python 3.12（当前 Codex bundled Python 验收版本为 3.12.13）
 - Node.js 与 npm
 - 可选：Docker Desktop（PostgreSQL、MinIO）
 
@@ -30,36 +30,43 @@ compose.yaml                     PostgreSQL 与 MinIO 本地服务
 
 ## 启动后端
 
+当前仓库若已有可用 `.venv`，可继续使用它。若 `.venv/pyvenv.cfg` 指向已经删除的
+系统 Python，禁止静默覆盖该环境；使用下面的启动入口，它会优先尝试 `.venv`，失败时
+明确切换到 Codex bundled Python，并复用现有 site-packages：
+
 ```powershell
-py -3.12 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements\dev.txt
-.\.venv\Scripts\python.exe backend\manage.py migrate
-.\.venv\Scripts\python.exe backend\manage.py runserver
+.\scripts\start_local_preview.ps1
 ```
 
 默认地址：`http://127.0.0.1:8000/`
+
+首次创建五角色本地预览账号时使用：
+
+```powershell
+.\scripts\start_local_preview.ps1 -SeedPreviewAccounts
+```
+
+该命令只允许在 `DEBUG + SQLite` 下初始化账号，不可用于生产。需要主动轮换本地预览
+密码时显式增加 `-RotatePreviewPassword`；命令会输出新生成的一次性密码。
 
 ## 启动前端
 
 ```powershell
 cd frontend
 npm install
-npm run dev:mobile
+npm run dev
 ```
 
-移动端默认使用 `4173` 端口。管理后台可在另一个终端运行：
-
-```powershell
-cd frontend
-npm run dev:admin
-```
+统一 Vue 应用默认使用 `http://127.0.0.1:5173/`，并把 `/api` 代理到
+`http://127.0.0.1:8000/`。
 
 ## 验证
 
 ```powershell
-.\.venv\Scripts\python.exe backend\manage.py check
-.\.venv\Scripts\python.exe -m pytest backend\tests -q
+.\scripts\start_local_preview.ps1 -CheckOnly
 cd frontend
+npm run typecheck
+npm test -- --run
 npm run build
 ```
 

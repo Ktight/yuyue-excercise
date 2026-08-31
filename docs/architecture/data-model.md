@@ -1,5 +1,26 @@
 # Django 数据模型与约束设计
 
+> V2 更新（2026-08-25）：以下 V1 章节保留用于兼容迁移。新增实现以
+> `Company → Store → Room`、`StudentProfile → MembershipEntitlement` 和
+> `CourseTemplate → CourseSchedule → Booking → Attendance` 为主链。`UserAccount.platform_role`
+> 是 V2 唯一授权角色，取值为 `super_admin`、`company_admin`、`store_manager`、`trainer`、
+> `student`；旧 `Role/AccountRole` 仅供 V1 接口过渡读取，不得用于新增 V2 授权。迁移后仍由
+> V1 流程创建的账号其 `platform_role` 暂为空，V2 命令一律拒绝，避免错误继承超级管理员权限。
+
+## V2 核心实现边界
+
+| 应用 | V2 模型 | 一致性边界 |
+|---|---|---|
+| `venues` | `Company`、`Store`、`Room` | 公司是租户边界；门店同公司唯一；教室同门店唯一且容量为正数 |
+| `accounts` | `UserAccount.platform_role/company/primary_store` | 一个非空平台角色；超级管理员无租户；其他账号具有公司范围；门店经理必须有主门店 |
+| `people` | `StudentProfile`、`MembershipEntitlement` | 学员账号一对一；权益一对一；公司、门店、训练师归属由命令和模型校验 |
+| `scheduling` | `CourseTemplate`、`CourseSchedule`、`Booking`、`Attendance` | 场次保存模板快照；同场次同学员唯一预约；一预约唯一签到；状态与取消/预占/扣减字段由检查约束保护 |
+
+V1 `Venue`、`Member`、`Course` 和 `CourseParticipant` 暂不删除。V1 学员取消时只取消自己的
+`CourseParticipant`，只有管理端取消才改变整个 `Course`，并批量取消仍有效的参与关系。
+迁移 `accounts.0003_v2_identity_scope` 会为旧训练师和学员建立 `Legacy V1` 公司/门店范围，
+保证旧数据进入 V2 后不会成为无租户业务数据。
+
 ## 目的与建模约定
 
 本文把领域对象映射为 Django 模型，并明确事实所有权、数据库约束、删除行为、索引意图和迁移依赖。模型仍遵守五个持久化应用的边界；`application` 与 `interfaces/api` 不持有模型。
@@ -22,9 +43,11 @@
 | `people` | `Coach`、`Member` | 教练档案、会员档案、会员当前教练、当前训练资料 |
 | `venues` | `Venue` | 场馆资料与运营状态 |
 | `scheduling` | `Course` | 课程安排、课程取消信息 |
-| `training` | `TrainingPlan`、`TrainingRecord`、`TrainingRecordMedia` | 当前训练规划、一课一档、媒体元数据与顺序 |
+| `training` | V1/V2 `TrainingPlan`、`TrainingRecord`/`ClassRecord`、媒体与课时模板 | 兼容旧规划/档案，并承载 V2 历史规划、一人一课一档、私有媒体元数据与模板 |
+| `feedback` | `StudentFeedback`、`StageReport` | 一课一份学员反馈，以及不可覆盖的草稿/已发布阶段报告快照 |
+| `analytics` | `AlertReceipt` | 看板与提醒均实时派生；只持久化账号对稳定提醒键的已读/已忽略回执 |
 
-以下事实不持久化：课程的待上课/进行中/已结束展示状态、教练/会员/场馆的空闲或占用状态、教练会员分配历史、训练规划历史版本、媒体物理文件内容。它们分别由当前时间查询、课程实时查询、当前外键或外部存储得出。
+以下事实不持久化：课程的待上课/进行中/已结束展示状态、教练/会员/场馆的空闲或占用状态、教练会员分配历史、训练规划内容的逐次修订版本、媒体物理文件内容。V2 暂停和完成的规划行本身会作为业务历史保留；未保存的是每次字段修改的版本快照。
 
 ## `accounts` 应用
 
@@ -184,7 +207,7 @@
 
 ## `training` 应用
 
-### `TrainingPlan`
+### Legacy V1 `TrainingPlan`
 
 | 字段 | Django 类型 | 说明 |
 |---|---|---|
@@ -194,6 +217,14 @@
 | `created_at`、`updated_at` | 日期时间 | `updated_at` 是领域中的规划更新时间 |
 
 `member` 的一对一唯一约束是并发创建的最终数据库防线。应用命令捕获该约束冲突并转换为稳定业务错误。规划不提供删除；会员关系使用 `PROTECT`。
+
+以上是兼容旧 `/api/training-plans/{member_id}/` 会话接口的 V1 形态，不是 V2 规划合同。共享表通过 `model_version=legacy/v2` 和形态检查约束隔离两套字段，V2 查询必须显式过滤 `model_version=v2`。
+
+### V2 `TrainingPlan`
+
+V2 行使用 `company`、`student`、`trainer`、`title`、`start_date`、`end_date`、`target_frequency_per_week`、`goal_description`、`focus_tags`、`status` 和 `next_session_number`；`member` 为空。状态为 `active/paused/completed`，同一 `StudentProfile` 最多一份 `active`，由条件唯一约束 `training_plan_one_active_student` 保证。
+
+一个学员可以保留多份已暂停或已完成历史规划。`ClassRecord.plan` 可空；有关联时必须同公司、同学员且规划日期覆盖 `class_date`，`session_number` 与规划组成条件唯一键。序号从锁定规划的 `next_session_number` 分配并只增不减，解除关联不会回收。
 
 ### `TrainingRecord`
 
@@ -242,6 +273,20 @@
 
 媒体行允许通过媒体管理命令删除；所属记录和上传人使用 `PROTECT`。数据库删除与物理文件删除不是同一事务，命令按媒体设计约定在提交后调用存储端口；本模型只保存一份文件定位事实。
 
+## `feedback` 应用
+
+`StudentFeedback` 以 `class_record` 一对一保证每份已完成 V2 课时档案最多一份反馈，冗余保存同公司的 `student` 便于租户查询；跨对象一致性由反馈命令在公司、场次、学员、签到和档案锁内重校验。照片字段只保存最多 9 个已绑定 `student_feedback` 私有媒体引用，移除引用创建持久化清理操作，模型不保存永久访问 URL。
+
+`StageReport` 保存公司、学员、生成人、单调版本、日期范围、聚合快照、训练师报告评语、下阶段建议和 `draft/published` 状态。`(student, version)` 唯一，日期和发布字段形态受数据库约束保护。发布时重新聚合并同时写入快照和 `published_at`；已发布行没有修改、刷新、撤回或删除命令。
+
+报告快照包含固定 schema 版本、生成时间、周期、已完成课时数、完成场次四状态出勤与出勤率、1–5 分趋势、期初/期末评估、反馈感受分布、课时训练师评语和学员反馈摘要。评估照片只保存稳定引用；临时授权 URL 永不进入快照。
+
+## `analytics` 应用
+
+经营、门店、训练师和学员看板都是从学员、排课、预约、签到、权益变更、训练规划和课时档案实时计算的读模型，不建立可变聚合表。统计区间统一使用 Asia/Shanghai 左闭右开时间边界，权限范围在查询源头按平台、公司、主门店、训练师或学员本人收窄。
+
+`AlertReceipt` 只保存 `account`、稳定 `alert_key`、`read/ignored` 状态和处置时间，不复制提醒正文、严重级别或跳转链接。`(account, alert_key)` 唯一；状态受数据库检查约束，稳定键格式由模型和处置命令验证。提醒事实消失后列表实时消失，但历史回执继续保留；新业务触发窗口生成新键，不继承旧回执。
+
 ## 数据库可保证与服务层必须保证的边界
 
 ### 数据库约束负责
@@ -250,7 +295,7 @@
 - 课程状态与取消字段的合法组合。
 - 账号手机号、角色编码、账号角色组合的唯一性。
 - 一个账号最多绑定一个教练档案和一个会员档案。
-- 一名会员最多一份训练规划、一节课程最多一份训练记录。
+- Legacy V1 一名会员最多一份文本规划；V2 一名学员最多一份进行中规划，但可保留暂停/完成历史；一节 V1 课程最多一份旧训练记录。
 - 训练记录三类教学内容至少一个非空字符串。
 - 通过外键与 `PROTECT` 保留历史关联，阻止被引用对象硬删除。
 
@@ -286,5 +331,8 @@
 4. `venues.0001_initial`：创建 `Venue`；与第 3 步无数据依赖，但编号顺序用于说明部署执行意图。
 5. `scheduling.0001_initial`：依赖 `accounts` 的用户初始迁移、`people.0001_initial` 和 `venues.0001_initial`，创建 `Course`、检查约束和时间查询索引。
 6. `training.0001_initial`：依赖 `accounts` 的用户初始迁移、`people.0001_initial` 和 `scheduling.0001_initial`，创建 `TrainingPlan`、`TrainingRecord`、`TrainingRecordMedia` 及约束和索引。
+7. `training.0008_alter_trainingplan_options_trainingplan_company_and_more`：在保留 legacy 行的前提下把共享表改名为 `training_plans`，增加 V2 规划字段、索引、形态/日期检查与条件唯一 active 约束；依赖 V2 学员、账号和公司迁移。
+8. `feedback.0001_initial`：依赖 `training.0008`、V2 学员、账号与公司迁移，创建学员反馈和阶段报告、状态/日期/发布形态约束、单份反馈唯一键及报告版本唯一键。
+9. `analytics.0001_initial`：依赖账号迁移，创建提醒回执、账号与提醒键唯一约束、处置状态检查和账号状态时间索引；不创建看板聚合或提醒正文表。
 
 首版不存在旧业务数据迁移。若实际骨架已经产生迁移文件，实施时必须保持上述依赖关系和自定义用户首迁移原则，不能通过跨应用直接导入模型来绕开历史模型或迁移依赖。

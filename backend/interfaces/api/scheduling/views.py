@@ -72,6 +72,13 @@ _COURSE_OWNER_WRITE = authorization_contract(
     scope="owner_all;coach_assigned_courses;member_own_courses",
     hides_parent=True, action="owner_only", state_conflicts=True,
 )
+_COURSE_CANCELLATION = authorization_contract(
+    roles=("owner", "member"),
+    scope="owner_all;member_own_courses",
+    hides_parent=True,
+    action="owner_or_course_member",
+    state_conflicts=True,
+)
 _COURSE_CREATE = authorization_contract(
     roles=("owner",), scope="owner_global", action="owner_only", state_conflicts=True,
 )
@@ -240,7 +247,7 @@ class CourseDetailView(SchedulingAPIView):
 
 
 class CourseCancellationView(SchedulingAPIView):
-    @extend_schema(operation_id="course_cancellation_create", parameters=[id_parameter("course_id")], request=CourseCancellationSerializer, responses={200: CourseEnvelopeSerializer, **error_responses(400, 401, 403, 404, 409, 415, 500)}, extensions=_COURSE_OWNER_WRITE)
+    @extend_schema(operation_id="course_cancellation_create", parameters=[id_parameter("course_id")], request=CourseCancellationSerializer, responses={200: CourseEnvelopeSerializer, **error_responses(400, 401, 403, 404, 409, 415, 500)}, extensions=_COURSE_CANCELLATION)
     def post(self, request, course_id: int):
         course_id = int(course_id)
         get_course(actor_account_id=request.user.id, course_id=course_id, now=django_timezone.now())

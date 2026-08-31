@@ -1,0 +1,381 @@
+.admin-page-renderer {
+  --cal-ink: var(--color-text);
+  --cal-body: #374151;
+  --cal-muted: var(--color-text-secondary);
+  --cal-hairline: var(--color-border);
+  --cal-hairline-soft: var(--color-border-light);
+  --cal-canvas: var(--color-surface);
+  --cal-soft: var(--color-bg);
+  --cal-card: var(--color-surface-soft);
+  --cal-blue: var(--color-link);
+  --cal-success: var(--color-success);
+  --cal-warning: var(--color-warning);
+  --cal-error: var(--color-danger);
+  width: 100%;
+  min-width: 0;
+  color: var(--cal-ink);
+  font-family: Inter, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+
+.admin-page-renderer,
+.admin-page-renderer * {
+  box-sizing: border-box;
+}
+
+.admin-page-renderer > :is(.schedule-page, .booking-page, .form-page) {
+  width: min(100%, 1280px);
+  margin: 0 auto;
+  padding: 32px;
+}
+
+.admin-page-renderer .admin-workspace-page:not(.dashboard-page) {
+  width: min(100%, 1280px);
+  gap: 16px;
+  padding: 28px 32px 40px;
+}
+
+.admin-page-renderer .admin-workspace-page:not(.dashboard-page) > .workspace-hero {
+  align-items: center;
+  min-height: 78px;
+  padding: 0 0 20px;
+  border: 0;
+  border-bottom: 1px solid var(--cal-hairline);
+  border-radius: 0;
+  background: var(--cal-canvas);
+  box-shadow: none;
+}
+
+.admin-page-renderer .admin-workspace-page:not(.dashboard-page) .workspace-eyebrow {
+  margin-bottom: 5px;
+  color: var(--cal-muted);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: .04em;
+}
+
+.admin-page-renderer .admin-workspace-page:not(.dashboard-page) .workspace-hero h1,
+.admin-page-renderer > :is(.schedule-page, .booking-page, .form-page) > header h1 {
+  color: var(--cal-ink);
+  font-size: clamp(24px, 2.4vw, 30px);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -.04em;
+}
+
+.admin-page-renderer .admin-workspace-page:not(.dashboard-page) .workspace-summary,
+.admin-page-renderer > :is(.schedule-page, .booking-page, .form-page) > header p {
+  margin-top: 6px;
+  color: var(--cal-muted);
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.admin-page-renderer .maturity-badge,
+.admin-page-renderer :is(.account-status, .status-badge, .readonly-badge),
+.admin-page-renderer :is(.record-summary, .report-cover, .trainer-profile) > span {
+  border: 1px solid var(--cal-hairline) !important;
+  border-radius: 999px !important;
+  background: var(--cal-canvas) !important;
+  color: var(--cal-body) !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .04);
+}
+
+.admin-page-renderer .maturity-badge.live {
+  border-color: #bfdbfe !important;
+  background: #eff6ff !important;
+  color: #2563eb !important;
+}
+
+.admin-page-renderer :is(.scope-indicator, .scope-banner, .scope-note, .readonly-note, .readonly, .readonly-banner) {
+  border: 1px solid var(--cal-hairline) !important;
+  border-radius: 8px !important;
+  background: var(--cal-soft) !important;
+  color: var(--cal-body) !important;
+  box-shadow: none !important;
+}
+
+.admin-page-renderer :is(.pending-notice, .partial-notice, .notice, .atomic-failure, .state-error, .error, [role="alert"]) {
+  border-radius: 8px !important;
+  box-shadow: none !important;
+}
+
+.admin-page-renderer :is(input, select, textarea) {
+  width: 100%;
+  min-width: 0;
+  min-height: 40px;
+  border: 1px solid var(--cal-hairline) !important;
+  border-radius: 8px !important;
+  background: var(--cal-canvas) !important;
+  color: var(--cal-ink) !important;
+  font: inherit;
+  box-shadow: none !important;
+}
+
+.admin-page-renderer :is(input, select, textarea):focus {
+  border-color: var(--cal-ink) !important;
+  outline: 2px solid rgba(17, 17, 17, .08);
+  outline-offset: 1px;
+}
+
+.admin-page-renderer :is(input, select, textarea):disabled {
+  background: var(--cal-card) !important;
+  color: var(--cal-muted) !important;
+}
+
+.admin-page-renderer label {
+  color: var(--cal-body) !important;
+  font-size: 13px !important;
+  font-weight: 500;
+}
+
+.admin-page-renderer :is(button, .primary-link, .van-button) {
+  min-height: 40px;
+  border-radius: 8px !important;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.admin-page-renderer :is(button:not(.secondary):not(.danger):not(.van-button--danger):not(.van-button--success), .primary-link, .van-button--primary) {
+  border-color: var(--cal-ink) !important;
+  background: var(--cal-ink) !important;
+  color: #fff !important;
+}
+
+.admin-page-renderer :is(button.secondary, .van-button--plain, .actions .van-button:first-child) {
+  border: 1px solid var(--cal-hairline) !important;
+  background: var(--cal-canvas) !important;
+  color: var(--cal-ink) !important;
+}
+
+.admin-page-renderer :is(button, .primary-link, .van-button):disabled,
+.admin-page-renderer .van-button--disabled {
+  border-color: var(--cal-hairline) !important;
+  background: var(--cal-hairline) !important;
+  color: var(--cal-muted) !important;
+  opacity: 1 !important;
+}
+
+.admin-page-renderer button.danger,
+.admin-page-renderer .van-button--danger {
+  border-color: #fecaca !important;
+  background: #fff !important;
+  color: #dc2626 !important;
+}
+
+.admin-page-renderer .van-button--success {
+  border-color: var(--cal-success) !important;
+  background: var(--cal-success) !important;
+  color: #fff !important;
+}
+
+.admin-page-renderer :is(
+  .account-toolbar, .account-form, .organization-form, .organization-toolbar,
+  .record-filters, .template-filters, .student-filters, .course-filters,
+  .registration-filters, .plan-filters, .feedback-filters, .report-filters,
+  .filter-bar, .records-filter, .feedback-filter, .report-filter, .template-toolbar,
+  .toolbar, .schedule-form, .proxy-form, .schedule-cancel
+) {
+  gap: 12px !important;
+  padding: 16px !important;
+  border: 1px solid var(--cal-hairline) !important;
+  border-radius: 12px !important;
+  background: var(--cal-canvas) !important;
+  box-shadow: none !important;
+}
+
+.admin-page-renderer :is(
+  .account-table, .organization-table, .record-table, .student-table, .course-table,
+  .registration-table, .template-list, .table-shell, .people-list, .records-table,
+  .feedback-inbox, .report-list, .attendance-roster
+) {
+  overflow: hidden;
+  border: 1px solid var(--cal-hairline) !important;
+  border-radius: 12px !important;
+  background: var(--cal-canvas) !important;
+  box-shadow: none !important;
+}
+
+.admin-page-renderer :is(
+  .account-head, .organization-head, .record-table > header, .student-table > header,
+  .course-table > header, .registration-table > header, .table-shell > header,
+  .people-list > header, .records-table > header, .feedback-inbox > header,
+  .report-list > header, .attendance-roster > header
+) {
+  background: var(--cal-soft) !important;
+  color: var(--cal-muted) !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+}
+
+.admin-page-renderer :is(
+  .account-row, .organization-row, .record-table > a, .student-row, .course-row,
+  .registration-row, .template-card, .schedule-card, .roster > ul > li
+) {
+  border-color: var(--cal-hairline-soft) !important;
+}
+
+.admin-page-renderer :is(
+  .partition, .detail-card, .summary-card, .record-summary, .record-facts > section,
+  .pose-panel, .media-panel, .feedback-panel, .plan-detail, .plan-list > button,
+  .template-card, .application-card, .review-form, .identity-shell, .trainer-profile,
+  .trainer-panels > section, .attendance-head, .batch-panel, .plan-overview,
+  .template-library, .template-editor, .feedback-detail, .report-detail,
+  .immutable-facts, .created-results, .schedule-facts, .roster, .course-list,
+  .resource-card, .detail-columns > section, .resource-form,
+  .student-toolbar, .responsive-table, .student-summary, .detail-tabs > section,
+  .assessment-grid > article, .audit-panel, .membership-editor, .workspace-form,
+  .course-toolbar, .course-form, .course-card, .course-detail
+) {
+  border: 1px solid var(--cal-hairline) !important;
+  border-radius: 12px !important;
+  background: var(--cal-canvas) !important;
+  box-shadow: none !important;
+}
+
+.admin-page-renderer .skeleton {
+  background: var(--cal-hairline-soft) !important;
+}
+
+.admin-page-renderer :is(.plan-list > button.active, .course-list > button.active, .calendar-day.selected) {
+  border-color: var(--cal-ink) !important;
+  background: var(--cal-soft) !important;
+  color: var(--cal-ink) !important;
+  box-shadow: inset 3px 0 0 var(--cal-ink) !important;
+}
+
+.admin-page-renderer :is(.table-empty, .people-empty, .mail-empty, .template-empty, .empty, .van-empty) {
+  min-height: 176px;
+  color: var(--cal-muted) !important;
+  background: var(--cal-canvas) !important;
+}
+
+.admin-page-renderer :is(.record-facts dl div, .plan-detail dl div, .linked, .pose-columns article, .soft-empty, .quote-empty, .mode-lock) {
+  border-radius: 8px !important;
+  background: var(--cal-soft) !important;
+}
+
+.admin-page-renderer :is(h2, h3, strong) {
+  color: var(--cal-ink);
+}
+
+.admin-page-renderer :is(h2, h3) {
+  font-weight: 600;
+  letter-spacing: -.025em;
+}
+
+.admin-page-renderer :is(p, small, dt, .subtle) {
+  line-height: 1.55;
+}
+
+.admin-page-renderer .calendar {
+  border: 1px solid var(--cal-hairline) !important;
+  border-radius: 12px !important;
+  background: var(--cal-canvas) !important;
+}
+
+.admin-page-renderer .calendar-day {
+  min-height: 106px;
+  border-color: var(--cal-hairline-soft) !important;
+  border-radius: 0 !important;
+  background: var(--cal-canvas) !important;
+  color: var(--cal-body) !important;
+}
+
+.admin-page-renderer .calendar-day i {
+  border-radius: 4px !important;
+  background: var(--cal-card) !important;
+  color: var(--cal-body) !important;
+}
+
+.admin-page-renderer .schedule-card {
+  text-align: left;
+  background: var(--cal-canvas) !important;
+  color: var(--cal-body) !important;
+}
+
+.admin-page-renderer .schedule-card:hover,
+.admin-page-renderer .record-table > a:hover,
+.admin-page-renderer .template-card:hover {
+  background: var(--cal-soft) !important;
+}
+
+.admin-page-renderer .media-grid :is(img, video, figure, .media-unavailable) {
+  border-radius: 8px !important;
+}
+
+.admin-page-renderer .field-error {
+  color: var(--cal-error) !important;
+}
+
+@media (max-width: 850px) {
+  .admin-page-renderer > :is(.schedule-page, .booking-page, .form-page),
+  .admin-page-renderer .admin-workspace-page:not(.dashboard-page) {
+    padding: 22px 18px 32px;
+  }
+}
+
+@media (max-width: 560px) {
+  .admin-page-renderer {
+    overflow-x: clip;
+  }
+
+  .admin-page-renderer > :is(.schedule-page, .booking-page, .form-page),
+  .admin-page-renderer .admin-workspace-page:not(.dashboard-page) {
+    width: 100%;
+    max-width: 100%;
+    padding: 18px 14px 28px;
+  }
+
+  .admin-page-renderer .admin-workspace-page:not(.dashboard-page) > .workspace-hero {
+    min-height: auto;
+    padding-bottom: 16px;
+  }
+
+  .admin-page-renderer :is(
+    .account-toolbar, .account-form, .organization-form, .organization-toolbar,
+    .record-filters, .template-filters, .student-filters, .course-filters,
+    .registration-filters, .plan-filters, .feedback-filters, .report-filters,
+    .filter-bar, .records-filter, .feedback-filter, .report-filter, .template-toolbar,
+    .toolbar, .schedule-form
+  ) {
+    grid-template-columns: minmax(0, 1fr) !important;
+    padding: 13px !important;
+  }
+
+  .admin-page-renderer :is(.account-row, .organization-row, .record-table > a, .student-row, .course-row, .registration-row) {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 8px !important;
+    padding: 14px !important;
+  }
+
+  .admin-page-renderer :is(.account-head, .organization-head, .record-table > header, .student-table > header, .course-table > header, .registration-table > header) {
+    display: none !important;
+  }
+
+  .admin-page-renderer :is(.booking-layout, .record-facts, .plan-grid, .record-detail, .review-grid, .attendance-layout, .report-detail) {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  .admin-page-renderer :is(.course-list, .plan-list) {
+    max-width: 100%;
+  }
+
+  .admin-page-renderer .calendar {
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+  }
+
+  .admin-page-renderer .calendar.month,
+  .admin-page-renderer .calendar.week {
+    min-width: 0 !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+
+  .admin-page-renderer .calendar .weekday {
+    display: none;
+  }
+
+  .admin-page-renderer .calendar-day {
+    min-height: 88px;
+  }
+}

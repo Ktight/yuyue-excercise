@@ -93,7 +93,7 @@ AUTHORIZATION = {
     ("/api/v1/courses", "post"): (("owner",), "owner_global", False, "owner_only", True),
     ("/api/v1/courses/{course_id}", "get"): (("owner", "coach", "member"), "owner_all;coach_assigned_courses;member_own_courses", True, None, False),
     ("/api/v1/courses/{course_id}", "patch"): (("owner", "coach", "member"), "owner_all;coach_assigned_courses;member_own_courses", True, "owner_only", True),
-    ("/api/v1/courses/{course_id}/cancellation", "post"): (("owner", "coach", "member"), "owner_all;coach_assigned_courses;member_own_courses", True, "owner_only", True),
+    ("/api/v1/courses/{course_id}/cancellation", "post"): (("owner", "member"), "owner_all;member_own_courses", True, "owner_or_course_member", True),
     ("/api/v1/venues/{venue_id}/availability", "get"): (("owner",), "owner_only", True, "owner_only", False, True),
     ("/api/v1/venues/{venue_id}/courses", "get"): (("owner",), "owner_only", True, "owner_only", False, True),
     ("/api/v1/training-plans", "get"): (("owner", "coach", "member"), "owner_all;coach_current_members;member_self", False, None, False),

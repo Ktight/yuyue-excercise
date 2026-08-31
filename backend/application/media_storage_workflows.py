@@ -4,7 +4,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
-from django.db import transaction
+from django.db import models, transaction
 from django.utils import timezone
 
 from application.commands.training import (
@@ -14,7 +14,7 @@ from application.commands.training import (
 )
 from application.errors import ConflictError
 from application.ports import FileStoragePort, StorageUnavailableError
-from apps.training.models import MediaStorageOperation, TrainingRecordMedia
+from apps.training.models import ClassMedia, MediaReference, MediaStorageOperation, TrainingRecordMedia
 from apps.training.rules import media_storage_operation_is_due
 from apps.training.selectors import (
     due_media_storage_operations,
@@ -106,6 +106,22 @@ def _locked_operation(operation_id: int) -> MediaStorageOperation | None:
 
 
 def _upload_cleanup_has_valid_reference(operation: MediaStorageOperation) -> bool:
+    if operation.media_reference_id is not None:
+        reference = MediaReference.objects.filter(
+            id=operation.media_reference_id,
+            state__in=(MediaReference.State.AVAILABLE, MediaReference.State.PENDING_DELETE),
+        ).first()
+        return reference is not None and operation.storage_key in {
+            reference.storage_key,
+            reference.thumbnail_storage_key,
+        }
+    if operation.class_record_id is not None:
+        return ClassMedia.objects.filter(
+            class_record_id=operation.class_record_id,
+            storage_state__in=(ClassMedia.StorageState.AVAILABLE, ClassMedia.StorageState.PENDING_DELETE),
+        ).filter(
+            models.Q(storage_key=operation.storage_key) | models.Q(thumbnail_storage_key=operation.storage_key)
+        ).exists()
     return TrainingRecordMedia.objects.filter(
         storage_key=operation.storage_key,
         storage_state__in=(
@@ -132,7 +148,7 @@ def _finish_upload_cleanup_without_storage(operation_id: int) -> bool:
         if (
             operation.operation_type
             != MediaStorageOperation.OperationType.UPLOAD_CLEANUP
-            or operation.record_id is None
+            or (operation.record_id is None and operation.media_reference_id is None and operation.class_record_id is None)
         ):
             return False
         if not _upload_cleanup_has_valid_reference(operation):
@@ -153,7 +169,7 @@ def _delete_upload_cleanup_object(
             or
             operation.operation_type
             != MediaStorageOperation.OperationType.UPLOAD_CLEANUP
-            or operation.record_id is None
+            or (operation.record_id is None and operation.media_reference_id is None and operation.class_record_id is None)
             or _upload_cleanup_has_valid_reference(operation)
         ):
             return False
@@ -168,11 +184,40 @@ def _delete_upload_cleanup_object(
         if _upload_cleanup_has_valid_reference(operation):
             operation.delete()
             return True
+        media_reference_id = operation.media_reference_id
         operation.delete()
+        if media_reference_id is not None and not MediaStorageOperation.objects.filter(
+            media_reference_id=media_reference_id,
+            operation_type=MediaStorageOperation.OperationType.UPLOAD_CLEANUP,
+        ).exists():
+            MediaReference.objects.filter(
+                id=media_reference_id,
+                state__in=(
+                    MediaReference.State.UPLOADING,
+                    MediaReference.State.UPLOAD_FAILED,
+                ),
+            ).delete()
     return True
 
 
 def _delete_operation_is_valid(operation: MediaStorageOperation) -> bool:
+    if operation.media_reference_id is not None:
+        reference = MediaReference.objects.filter(
+            id=operation.media_reference_id,
+            state=MediaReference.State.PENDING_DELETE,
+        ).first()
+        return reference is not None and operation.storage_key in {
+            reference.storage_key,
+            reference.thumbnail_storage_key,
+        }
+    if operation.class_media_id is not None:
+        media = ClassMedia.objects.filter(id=operation.class_media_id).first()
+        return (
+            media is not None
+            and operation.class_record_id == media.class_record_id
+            and operation.storage_key in {media.storage_key, media.thumbnail_storage_key}
+            and media.storage_state == ClassMedia.StorageState.PENDING_DELETE
+        )
     if (
         operation.operation_type != MediaStorageOperation.OperationType.DELETE
         or operation.record_id is None
@@ -236,10 +281,42 @@ def _retry_one(
                 )
         else:
             storage.delete(storage_key=operation.storage_key)
-            _finalize_media_delete(
-                operation_id=operation_id,
-                expected_lease_until=claim.lease_until,
-            )
+            if operation.media_reference_id is not None:
+                with transaction.atomic():
+                    current = _locked_operation(operation_id)
+                    if current is None or not _claim_is_current(current, claim):
+                        return MediaStorageRetryResult(operation_id, "skipped", "media_lease_lost")
+                    reference = MediaReference.objects.select_for_update().filter(
+                        id=current.media_reference_id,
+                        state=MediaReference.State.PENDING_DELETE,
+                    ).first()
+                    media_reference_id = current.media_reference_id
+                    current.delete()
+                    if reference is not None and not MediaStorageOperation.objects.filter(
+                        media_reference_id=media_reference_id,
+                        operation_type=MediaStorageOperation.OperationType.DELETE,
+                    ).exists():
+                        reference.delete()
+            elif operation.class_media_id is not None:
+                with transaction.atomic():
+                    current = _locked_operation(operation_id)
+                    if current is None or not _claim_is_current(current, claim):
+                        return MediaStorageRetryResult(operation_id, "skipped", "media_lease_lost")
+                    class_media_id = current.class_media_id
+                    current.delete()
+                    if not MediaStorageOperation.objects.filter(
+                        class_media_id=class_media_id,
+                        operation_type=MediaStorageOperation.OperationType.DELETE,
+                    ).exists():
+                        ClassMedia.objects.filter(
+                            id=class_media_id,
+                            storage_state=ClassMedia.StorageState.PENDING_DELETE,
+                        ).delete()
+            else:
+                _finalize_media_delete(
+                    operation_id=operation_id,
+                    expected_lease_until=claim.lease_until,
+                )
     except StorageUnavailableError:
         marked = _mark_media_operation_failed(
             operation_id=operation_id,

@@ -77,7 +77,8 @@ def test_media_state_and_storage_operation_store_only_frozen_facts():
     assert item.record_id == record.id and item.media_id == media.id
     assert item.created_at and item.updated_at
     assert {field.name for field in MediaStorageOperation._meta.fields} == {
-        "id", "operation_type", "state", "record", "media", "storage_key",
+        "id", "operation_type", "state", "company", "record", "media", "media_reference",
+        "class_record", "class_media", "storage_key",
         "attempts", "next_attempt_at", "last_error", "created_at", "updated_at",
     }
     assert isinstance(MediaStorageOperation._meta.get_field("attempts"), models.BigIntegerField)
@@ -101,7 +102,10 @@ def test_named_constraints_and_due_index_exist_on_exact_columns():
         "training_op_type_valid": ["operation_type"],
         "training_op_state_valid": ["state"],
         "training_op_attempts_nonneg": ["attempts"],
-        "training_op_required_refs": ["operation_type", "record_id", "media_id"],
+        "training_op_required_refs": [
+            "operation_type", "record_id", "media_id", "media_reference_id",
+            "class_record_id", "class_media_id",
+        ],
     }
     for name, columns in expected_checks.items():
         assert operation_constraints[name]["check"] is True

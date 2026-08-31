@@ -19,7 +19,7 @@ from apps.accounts.models import Role, UserAccount
 from apps.accounts.selectors import locked_accounts, role_codes_for_account
 from apps.people.models import Coach, Member
 from apps.people.selectors import locked_coaches, locked_members
-from apps.scheduling.models import Course
+from apps.scheduling.models import Course, CourseParticipant
 from apps.scheduling.selectors import locked_courses
 from apps.training.models import (
     MediaStorageOperation,
@@ -54,17 +54,18 @@ _UNSET = object()
 
 def _training_plan_unique_conflict(error: IntegrityError) -> bool:
     cause = error.__cause__
+    table_name = TrainingPlan._meta.db_table
     if connection.vendor == "postgresql":
         diagnostics = getattr(cause, "diag", None)
         if (
             getattr(cause, "sqlstate", None) != "23505"
             or getattr(diagnostics, "table_name", None)
-            != "training_trainingplan"
+            != table_name
         ):
             return False
         with connection.cursor() as cursor:
             constraints = connection.introspection.get_constraints(
-                cursor, "training_trainingplan"
+                cursor, table_name
             )
         member_constraints = {
             name
@@ -74,7 +75,7 @@ def _training_plan_unique_conflict(error: IntegrityError) -> bool:
         return getattr(diagnostics, "constraint_name", None) in member_constraints
     if connection.vendor == "sqlite":
         return str(cause or error) == (
-            "UNIQUE constraint failed: training_trainingplan.member_id"
+            f"UNIQUE constraint failed: {table_name}.member_id"
         )
     return False
 
@@ -166,7 +167,10 @@ def _locked_course_member(*, course: Course, member_id: int) -> Member:
         member is not None
         and (
             course.member_id == member.id
-            or course.participant_links.filter(member_id=member.id).exists()
+            or course.participant_links.filter(
+                member_id=member.id,
+                status=CourseParticipant.Status.BOOKED,
+            ).exists()
         )
     )
     if not participates:

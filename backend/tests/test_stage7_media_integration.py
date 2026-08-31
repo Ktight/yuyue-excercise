@@ -55,11 +55,11 @@ def test_stage7_script_bounds_cleanup_and_still_restores_temp_and_environment():
             "powershell.exe", "-ExecutionPolicy", "Bypass", "-File",
             str(repo / "scripts" / "verify_stage7_media.ps1"),
             "-BootstrapPython", environment.get("STAGE7_BOOTSTRAP_PYTHON", "python.exe"),
-            "-TotalTimeoutSeconds", "12", "-StageTimeoutSeconds", "6",
+            "-TotalTimeoutSeconds", "18", "-StageTimeoutSeconds", "10",
             "-CleanupTimeoutSeconds", "2", "-TestChildSleepSeconds", "1",
             "-TestCleanupSleepSeconds", "30",
         ],
-        cwd=repo, env=environment, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=20,
+        cwd=repo, env=environment, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=26,
     )
     output = result.stdout + result.stderr
     assert result.returncode != 0

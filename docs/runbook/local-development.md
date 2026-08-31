@@ -1,7 +1,18 @@
 # 本地开发运行手册
 
 本文命令均已在 Windows PowerShell、工作目录 `D:\newyoga` 中实际执行成功。
-仓库 `.venv` 使用 Python 3.12.10。PostgreSQL 仅使用下述本地示例凭证，不能用于生产环境。
+项目要求 Python 3.12。当前工作副本的 `.venv/pyvenv.cfg` 可能仍指向已经删除的系统
+Python；不要静默重建或覆盖用户环境。PostgreSQL 仅使用下述本地示例凭证，不能用于生产环境。
+
+当前本地 SQLite 后端的一条可重复启动命令为：
+
+```powershell
+.\scripts\start_local_preview.ps1
+```
+
+脚本优先使用可启动的 `.venv`；若其解释器断链，则明确使用 Codex bundled Python 并复用
+`.venv\Lib\site-packages`，随后执行 `check`、`migrate` 和前台 `runserver --noreload`。
+它不创建、删除或覆盖虚拟环境。五角色预览账号只在显式传入 `-SeedPreviewAccounts` 时初始化。
 
 ## 环境变量
 

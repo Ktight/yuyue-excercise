@@ -1,0 +1,7 @@
+<script setup lang="ts">
+import type { Assessment } from '@/api/modules/members'
+import PrivateMediaImage from '@/components/common/PrivateMediaImage.vue'
+defineProps<{items:Assessment[];studentId:string;canEdit?:boolean}>()
+</script>
+<template><div class="assessment-timeline"><article v-for="item in items" :key="item.id"><header><strong>{{item.assess_date}}</strong><small>录入：{{item.recorder.name}}</small></header><p>{{item.height??'-'}} cm / {{item.weight??'-'}} kg · 柔韧 {{item.flexibility_score??'-'}} · 核心 {{item.core_strength_score??'-'}}</p><div class="photos"><PrivateMediaImage v-for="photo in item.photos" :key="photo" :reference="photo" :alt="`${item.assess_date}体测照片`"/></div><router-link :to="`/admin/students/${studentId}/assessments/${item.id}`">{{canEdit?'查看或修正':'只读查看'}}</router-link></article><p v-if="!items.length" class="empty">暂无身体评估。</p><p class="immutable">身体评估不可删除。</p></div></template>
+<style scoped>.assessment-timeline{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.assessment-timeline article,.empty,.immutable{padding:18px;border:1px solid #e8edf5;border-radius:16px;background:#fff}.assessment-timeline header{display:flex;justify-content:space-between;gap:12px}.photos{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}.photos :deep(.private-image){aspect-ratio:1;overflow:hidden;border-radius:8px}.immutable{grid-column:1/-1;color:#66584f;background:#f7f4f0}@media(max-width:720px){.assessment-timeline{grid-template-columns:1fr}}</style>

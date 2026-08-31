@@ -6,6 +6,7 @@ from django.views.decorators.csrf import ensure_csrf_cookie
 from rest_framework import exceptions, status
 from rest_framework.authentication import SessionAuthentication
 from rest_framework.permissions import AllowAny, IsAuthenticated
+from rest_framework.pagination import PageNumberPagination
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from drf_spectacular.utils import extend_schema
@@ -77,6 +78,19 @@ class ApplicationAPIView(APIView):
         if not serializer.is_valid():
             raise ValidationError(details=validation_details(serializer))
         return serializer.validated_data
+
+    @staticmethod
+    def paginate(request, items):
+        paginator = PageNumberPagination()
+        page = paginator.paginate_queryset(items, request)
+        return paginator, page
+
+    @classmethod
+    def paginated_response(cls, request, items, serialize):
+        """Apply the API-wide fixed page-number contract to a collection."""
+
+        paginator, page = cls.paginate(request, items)
+        return paginator.get_paginated_response([serialize(item) for item in page])
 
 
 @method_decorator(ensure_csrf_cookie, name="dispatch")

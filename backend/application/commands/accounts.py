@@ -1,4 +1,5 @@
 from collections.abc import Collection
+from datetime import date
 
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
@@ -9,8 +10,11 @@ from apps.accounts.models import AccountRole, Role, UserAccount
 from apps.accounts.policies import account_is_active, can_manage_accounts
 from apps.accounts.rules import ROLE_CODES, role_combination_is_valid
 from apps.accounts.selectors import locked_accounts, locked_role, locked_roles
-from apps.people.models import Coach, Member
+from apps.people.models import (
+    Coach, Member, MembershipEntitlement, MembershipEntitlementChange, StudentProfile,
+)
 from apps.people.selectors import locked_coaches, locked_members
+from apps.venues.models import Company, Store
 
 
 def _locked_accounts(*account_ids: int) -> dict[int, UserAccount]:
@@ -37,6 +41,158 @@ def _is_mobile_unique_conflict(exc: IntegrityError) -> bool:
 
 def _role_codes(account: UserAccount) -> set[str]:
     return set(account.roles.values_list("code", flat=True))
+
+
+@transaction.atomic
+def create_v2_account(
+    *,
+    actor_account_id: int,
+    mobile: str,
+    password: str,
+    name: str,
+    platform_role: str,
+    company_id: int | None = None,
+    primary_store_id: int | None = None,
+    status: str = UserAccount.Status.ACTIVE,
+    membership_kind: str | None = None,
+    membership_starts_on: date | None = None,
+    membership_expires_on: date | None = None,
+    membership_balance: int = 0,
+) -> UserAccount:
+    """Create an account using the single-role, tenant-scoped V2 identity model."""
+
+    actor = UserAccount.objects.select_for_update().filter(id=actor_account_id).first()
+    if actor is None or actor.status != UserAccount.Status.ACTIVE:
+        raise PermissionDenied()
+    if platform_role not in UserAccount.PlatformRole.values:
+        raise ValidationError(details={"field": "platform_role", "code": "invalid_choice"})
+    if status not in UserAccount.Status.values:
+        raise ValidationError(details={"field": "status", "code": "invalid_choice"})
+    if actor.platform_role == UserAccount.PlatformRole.SUPER_ADMIN:
+        pass
+    elif actor.platform_role == UserAccount.PlatformRole.COMPANY_ADMIN:
+        if company_id != actor.company_id or platform_role in [
+            UserAccount.PlatformRole.SUPER_ADMIN,
+            UserAccount.PlatformRole.COMPANY_ADMIN,
+        ]:
+            raise PermissionDenied()
+    elif actor.platform_role == UserAccount.PlatformRole.STORE_MANAGER:
+        if (
+            company_id != actor.company_id
+            or primary_store_id != actor.primary_store_id
+            or platform_role not in [
+                UserAccount.PlatformRole.TRAINER,
+                UserAccount.PlatformRole.STUDENT,
+            ]
+        ):
+            raise PermissionDenied()
+    else:
+        raise PermissionDenied()
+
+    company = None
+    primary_store = None
+    if platform_role == UserAccount.PlatformRole.SUPER_ADMIN:
+        if company_id is not None or primary_store_id is not None:
+            raise ValidationError(details={"field": "company_id", "code": "super_admin_has_no_tenant"})
+    else:
+        company = Company.objects.select_for_update().filter(id=company_id).first()
+        if company is None:
+            raise NotFoundError(details={"resource": "company", "id": company_id})
+        if primary_store_id is not None:
+            primary_store = Store.objects.select_for_update().filter(id=primary_store_id).first()
+            if primary_store is None:
+                raise NotFoundError(details={"resource": "store", "id": primary_store_id})
+            if primary_store.company_id != company.id:
+                raise ValidationError(details={"field": "primary_store_id", "code": "store_company_mismatch"})
+        if platform_role == UserAccount.PlatformRole.STORE_MANAGER and primary_store is None:
+            raise ValidationError(details={"field": "primary_store_id", "code": "required"})
+        if platform_role == UserAccount.PlatformRole.STUDENT and primary_store is None:
+            raise ValidationError(details={"field": "primary_store_id", "code": "student_home_store_required"})
+
+    if platform_role == UserAccount.PlatformRole.STUDENT:
+        today = date.today()
+        if company.status != Company.Status.ACTIVE or not (company.contract_starts_on <= today <= company.contract_ends_on):
+            raise ConflictError(code="company_not_operational", message="公司未启用或合同不在有效期内。")
+        if membership_kind not in MembershipEntitlement.Kind.values:
+            raise ValidationError(details={"field": "membership_kind", "code": "invalid_choice"})
+        if membership_starts_on is None or membership_expires_on is None:
+            raise ValidationError(details={"field": "membership_period", "code": "required"})
+        if membership_starts_on > membership_expires_on:
+            raise ValidationError(details={"field": "membership_period", "code": "invalid_order"})
+        if membership_balance < 0:
+            raise ValidationError(details={"field": "membership_balance", "code": "nonnegative"})
+        if (
+            membership_kind in [
+                MembershipEntitlement.Kind.MONTH,
+                MembershipEntitlement.Kind.QUARTER,
+                MembershipEntitlement.Kind.YEAR,
+            ]
+            and membership_balance != 0
+        ):
+            raise ValidationError(details={"field": "membership_balance", "code": "period_membership_zero"})
+    elif (
+        any(value is not None for value in [membership_kind, membership_starts_on, membership_expires_on])
+        or membership_balance != 0
+    ):
+        raise ValidationError(details={"field": "membership_kind", "code": "student_only"})
+
+    normalized_mobile = mobile.strip()
+    if not normalized_mobile:
+        raise ValidationError(details={"field": "mobile", "code": "required"})
+    normalized_name = name.strip()
+    if not normalized_name:
+        raise ValidationError(code="account_name_required", details={"field": "name", "code": "required"})
+    account = UserAccount(
+        mobile=normalized_mobile,
+        name=normalized_name,
+        platform_role=platform_role,
+        company=company,
+        primary_store=primary_store,
+        status=status,
+    )
+    try:
+        validate_password(password, user=account)
+    except DjangoValidationError as exc:
+        raise ValidationError(details={"fields": {"password": [
+            {"code": "invalid_password", "message": message} for message in exc.messages
+        ]}}) from None
+    account.set_password(password)
+    try:
+        with transaction.atomic():
+            account.save()
+    except IntegrityError as exc:
+        if not _is_mobile_unique_conflict(exc):
+            raise
+        raise ConflictError(code="account_mobile_conflict", message="手机号已被使用。") from None
+    if platform_role == UserAccount.PlatformRole.STUDENT:
+        profile = StudentProfile.objects.create(
+            company=company,
+            account=account,
+            home_store=primary_store,
+        )
+        entitlement = MembershipEntitlement.objects.create(
+            company=company,
+            student=profile,
+            kind=membership_kind,
+            starts_on=membership_starts_on,
+            expires_on=membership_expires_on,
+            balance=membership_balance,
+        )
+        MembershipEntitlementChange.objects.create(
+            company=company,
+            entitlement=entitlement,
+            kind=MembershipEntitlementChange.Kind.CREATE,
+            before_snapshot=None,
+            after_snapshot={
+                "kind": entitlement.kind,
+                "starts_on": entitlement.starts_on.isoformat(),
+                "expires_on": entitlement.expires_on.isoformat(),
+                "balance": entitlement.balance,
+            },
+            reason="创建学员账号时建立初始会员权益。",
+            actor=actor,
+        )
+    return account
 
 
 def _authorize_owner(accounts: dict[int, UserAccount], actor_id: int) -> UserAccount:
